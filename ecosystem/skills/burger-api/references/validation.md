@@ -69,7 +69,7 @@ export const POST = defineRoute(PostSchema, async (ctx) => {
 Form values are text: use `export const coerce = true` or `z.coerce.*` for
 numbers and booleans. JSON sent to a `form` route gets `415`. `ctx.formData()`
 still works in the handler after validation. OpenAPI lists the request as
-`multipart/form-data`, with file fields as file inputs.
+`multipart/form-data`, with file fields marked as binary.
 
 ## Accessing Validated Data
 
