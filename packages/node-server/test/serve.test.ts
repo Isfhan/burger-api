@@ -503,3 +503,68 @@ describe('serve() — response headers and HEAD', () => {
         }
     });
 });
+
+describe('serve() — form bodies', () => {
+    // A minimal Standard Schema: `name` text and an `upload` file.
+    const formSchema = {
+        '~standard': {
+            version: 1 as const,
+            vendor: 'test',
+            validate(value: unknown) {
+                const v = value as Record<string, unknown> | undefined;
+                if (typeof v?.name !== 'string' || !(v.upload instanceof File)) {
+                    return { issues: [{ message: 'name and upload required' }] };
+                }
+                return { value: v };
+            },
+        },
+    };
+    const formApp = () =>
+        new Burger({
+            apiRoutes: [
+                {
+                    path: '/api/upload',
+                    handlers: {
+                        POST: async (ctx: any) => {
+                            const { name, upload } = ctx.validated.form;
+                            return Response.json({
+                                name,
+                                file: upload.name,
+                                text: await upload.text(),
+                            });
+                        },
+                    },
+                    schema: { POST: { form: formSchema } },
+                } as unknown as RouteDefinition,
+            ],
+        });
+
+    test('validates a multipart upload', async () => {
+        const { baseUrl, close } = await listenOnFreePort(formApp());
+        try {
+            const form = new FormData();
+            form.set('name', 'Ada');
+            form.set('upload', new File(['hello'], 'hi.txt'));
+            const res = await fetch(`${baseUrl}/api/upload`, {
+                method: 'POST',
+                body: form,
+            });
+            assert.equal(res.status, 200);
+            assert.deepEqual(await res.json(), {
+                name: 'Ada',
+                file: 'hi.txt',
+                text: 'hello',
+            });
+
+            const missing = new FormData();
+            missing.set('name', 'Ada');
+            const bad = await fetch(`${baseUrl}/api/upload`, {
+                method: 'POST',
+                body: missing,
+            });
+            assert.equal(bad.status, 422);
+        } finally {
+            await close();
+        }
+    });
+});

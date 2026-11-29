@@ -53,9 +53,9 @@ export interface StandardSchemaV1Issue {
  */
 export type SchemaInput = z.ZodTypeAny | StandardSchemaV1;
 
-/** The five request slots that can carry a schema. */
+/** The request slots that can carry a schema. */
 export type ValidationSlot =
-    'params' | 'query' | 'headers' | 'cookies' | 'body';
+    'params' | 'query' | 'headers' | 'cookies' | 'body' | 'form';
 
 /** The kinds of validator providers known to the adapter layer. */
 export type ValidatorKind = 'zod' | 'standard';
@@ -104,7 +104,7 @@ export type CoercionOp = 'number' | 'boolean' | 'date' | 'none';
  * runtime with no extra checks on each request.
  */
 export interface CoercionPlan {
-    slot: 'query' | 'params' | 'headers' | 'cookies';
+    slot: 'query' | 'params' | 'headers' | 'cookies' | 'form';
     fields: Record<string, CoercionOp>;
     /**
      * Array fields (`z.array(...)`) → element op. A single value is wrapped
@@ -158,11 +158,13 @@ export interface CompiledRouteValidators {
                 headers?: CompiledValidator;
                 cookies?: CompiledValidator;
                 body?: CompiledValidator;
+                form?: CompiledValidator;
                 coercion?: {
                     query?: CoercionPlan;
                     params?: CoercionPlan;
                     headers?: CoercionPlan;
                     cookies?: CoercionPlan;
+                    form?: CoercionPlan;
                 };
             }
         >

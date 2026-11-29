@@ -412,13 +412,100 @@ function validateMethodSlots(
             // 415 Unsupported Media Type (RFC 9457 via onError).
             throw new HTTPError(
                 415,
-                `Unsupported Media Type "${mediaType}" — this endpoint expects application/json`
+                `Unsupported Media Type "${mediaType}". This endpoint expects application/json.`
+            );
+        }
+    }
+
+    // Form (multipart or urlencoded; opt-in per method, so JSON-only
+    // routes never accept a cross-site HTML form post).
+    const formValidator = methodValidators.form;
+    if (formValidator && !isHead) {
+        const rawContentType = ctx.headers.get('content-type') ?? '';
+        const mediaType = mediaTypeOf(rawContentType);
+        const formCoercion = coercion?.form;
+
+        const validateFormValue = (formData: unknown): void => {
+            const result = formValidator.validate(formData);
+            if (result.success) {
+                validated.form = result.data;
+            } else {
+                if (!errorsBySlot) errorsBySlot = {};
+                errorsBySlot.form = result.issues;
+            }
+        };
+
+        if (
+            mediaType === 'multipart/form-data' ||
+            mediaType === 'application/x-www-form-urlencoded'
+        ) {
+            return ctx.formData().then(
+                (formData) => {
+                    const record = formDataToRecord(formData);
+                    validateFormValue(
+                        formCoercion
+                            ? applyCoercion(formCoercion, record)
+                            : record
+                    );
+                    finish();
+                },
+                (error: unknown) => {
+                    throw new HTTPError(
+                        400,
+                        `Malformed form body: ${
+                            error instanceof Error ? error.message : String(error)
+                        }`,
+                        { cause: error }
+                    );
+                }
+            );
+        } else if (isBlank(rawContentType)) {
+            return ctx.text().then((raw) => {
+                if (isBlank(raw)) {
+                    validateFormValue(undefined);
+                } else {
+                    if (!errorsBySlot) errorsBySlot = {};
+                    errorsBySlot.form = [
+                        {
+                            path: [],
+                            message:
+                                'Content-Type header required for form validation',
+                        },
+                    ];
+                }
+                finish();
+            });
+        } else {
+            throw new HTTPError(
+                415,
+                `Unsupported Media Type "${mediaType}". This endpoint expects multipart/form-data or application/x-www-form-urlencoded.`
             );
         }
     }
 
     finish();
     return undefined;
+}
+
+/**
+ * Turns `FormData` into a plain record for validation. A repeated field
+ * becomes an array; files stay `File`. Null prototype: field names are
+ * attacker-controlled.
+ */
+function formDataToRecord(formData: FormData): Record<string, unknown> {
+    const out: Record<string, unknown> = Object.create(null);
+    for (const [key, value] of formData as unknown as Iterable<
+        [string, FormDataEntryValue]
+    >) {
+        if (!(key in out)) {
+            out[key] = value;
+            continue;
+        }
+        const current = out[key];
+        if (Array.isArray(current)) current.push(value);
+        else out[key] = [current, value];
+    }
+    return out;
 }
 
 /**
