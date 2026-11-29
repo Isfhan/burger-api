@@ -31,6 +31,7 @@ export interface RouteMethodSchema {
     headers?: SchemaInput;
     cookies?: SchemaInput;
     body?: SchemaInput;
+    form?: SchemaInput;
 }
 
 /**
@@ -57,6 +58,7 @@ export interface DefaultValidated {
     headers?: unknown;
     cookies?: unknown;
     body?: unknown;
+    form?: unknown;
 }
 
 /**
@@ -68,8 +70,9 @@ type SlotOutput<T> = T extends SchemaInput ? InferSchemaOutput<T> : unknown;
 /**
  * A slot that is ALWAYS populated after validation when the route declares
  * it: `query`/`headers`/`cookies` validate on every request, `params`
- * whenever the route has `[param]` segments, and `body` whenever the handler
- * runs (a non-JSON or missing body is rejected with 415/422 first). Declared
+ * whenever the route has `[param]` segments, and `body` / `form` whenever
+ * the handler runs (a wrong media type or missing body is rejected with
+ * 415/422 first). Declared
  * slots are therefore non-optional; undeclared slots stay optional `unknown`
  * and are never set at runtime.
  */
@@ -89,6 +92,7 @@ export type InferValidated<TRoute> = TRoute extends object
               AlwaysSlot<TRoute, 'query'> &
               AlwaysSlot<TRoute, 'headers'> &
               AlwaysSlot<TRoute, 'cookies'> &
-              AlwaysSlot<TRoute, 'body'>
+              AlwaysSlot<TRoute, 'body'> &
+              AlwaysSlot<TRoute, 'form'>
         : DefaultValidated
     : DefaultValidated;

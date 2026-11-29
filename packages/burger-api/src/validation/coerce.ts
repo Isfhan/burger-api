@@ -122,7 +122,7 @@ function tryParseDate(raw: string): Date | null {
  */
 export function buildPlan(
     slotSchema: SchemaInput,
-    slot: 'query' | 'params' | 'headers' | 'cookies'
+    slot: 'query' | 'params' | 'headers' | 'cookies' | 'form'
 ): CoercionPlan | undefined {
     if (!isZodSchema(slotSchema)) return undefined;
     const shape = (slotSchema as { shape?: unknown }).shape;
@@ -154,7 +154,7 @@ export function buildPlan(
  */
 export function apply(
     plan: CoercionPlan,
-    raw: Record<string, string | string[]>
+    raw: Record<string, unknown>
 ): Record<string, unknown> {
     // Null prototype: input keys are attacker-controlled.
     const out: Record<string, unknown> = Object.create(null);
@@ -163,7 +163,7 @@ export function apply(
         const value = raw[key];
         const elementOp = plan.arrays?.[key];
         if (elementOp !== undefined) {
-            const list = Array.isArray(value) ? value : [value as string];
+            const list = (Array.isArray(value) ? value : [value]) as unknown[];
             if (elementOp === 'none') {
                 out[key] = list;
                 continue;
@@ -171,7 +171,10 @@ export function apply(
             // Plain loop: element coercion runs per request, no `map` closure.
             const coerced: unknown[] = new Array(list.length);
             for (let i = 0; i < list.length; i++) {
-                coerced[i] = coerceValue(elementOp, list[i]!);
+                const item = list[i];
+                // Form files are not text: never coerce them.
+                coerced[i] =
+                    typeof item === 'string' ? coerceValue(elementOp, item) : item;
             }
             out[key] = coerced;
             continue;
@@ -186,7 +189,8 @@ export function apply(
             out[key] = value;
             continue;
         }
-        out[key] = coerceValue(op, value as string);
+        out[key] =
+            typeof value === 'string' ? coerceValue(op, value) : value;
     }
     return out;
 }

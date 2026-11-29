@@ -35,10 +35,41 @@ When a method declares a `body` schema, a non-JSON body is rejected with
 |---|---|---|
 | `params` | URL path segments (`[id]`) | Always |
 | `query` | URL query string | Any request with a query |
-| `body` | Request body | When the method has a body |
+| `body` | JSON request body | When the method has a body |
+| `form` | Form body (`multipart/form-data` or urlencoded), files included | When the method has a body |
 | `headers` | Request headers | Always |
 | `cookies` | Cookie values | Always |
 | `response` | Handler response (per status code) | Optional, mode-gated |
+
+## Forms and File Uploads
+
+Use `form` instead of `body` to accept a `multipart/form-data` or
+`application/x-www-form-urlencoded` body. Only routes with a `form` schema
+accept forms; `body` routes stay JSON-only. A method has `body` or `form`,
+not both (startup error).
+
+```typescript
+// api/avatars/schema.ts
+export const POST = {
+    form: z.object({
+        name: z.string(),
+        avatar: z.file().max(2_000_000).mime(['image/png', 'image/jpeg']),
+        tags: z.array(z.string()).optional(), // a repeated field is an array
+    }),
+};
+
+// api/avatars/route.ts
+export const POST = defineRoute(PostSchema, async (ctx) => {
+    const { name, avatar } = ctx.validated.form; // avatar is a File
+    await Bun.write(`uploads/${avatar.name}`, avatar);
+    return Response.json({ name, size: avatar.size }, { status: 201 });
+});
+```
+
+Form values are text: use `export const coerce = true` or `z.coerce.*` for
+numbers and booleans. JSON sent to a `form` route gets `415`. `ctx.formData()`
+still works in the handler after validation. OpenAPI lists the request as
+`multipart/form-data`, with file fields as file inputs.
 
 ## Accessing Validated Data
 

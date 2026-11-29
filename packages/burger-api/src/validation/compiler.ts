@@ -42,6 +42,7 @@ const REQUEST_SLOTS: ValidationSlot[] = [
     'headers',
     'cookies',
     'body',
+    'form',
 ];
 
 /**
@@ -81,6 +82,12 @@ export function compileRouteSchema(
         const coerceEnabled =
             config.coerce === true || topLevelCoerce || m.coerce === true;
 
+        if (m.body !== undefined && m.form !== undefined) {
+            throw new Error(
+                `[burger-api] ${route ?? 'Route'} ${rawMethod.toUpperCase()}: a method can have a body or a form schema, not both.`
+            );
+        }
+
         for (const slot of REQUEST_SLOTS) {
             const raw = m[slot];
             if (raw === undefined) continue;
@@ -100,6 +107,7 @@ export function compileRouteSchema(
                 'params',
                 'headers',
                 'cookies',
+                'form',
             ] as const) {
                 const raw = m[slot];
                 if (raw === undefined) continue;

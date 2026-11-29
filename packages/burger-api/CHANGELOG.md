@@ -1,5 +1,17 @@
 # Changelog: burger-api
 
+## Unreleased
+
+- **Forms and file uploads.** A new `form` schema slot validates
+  `multipart/form-data` and `application/x-www-form-urlencoded` bodies into
+  `ctx.validated.form`, typed by `defineRoute`. Files arrive as `File`, and a
+  repeated field becomes an array. Only routes with a `form` schema accept
+  forms, so `body` routes stay JSON-only. OpenAPI lists form routes as
+  `multipart/form-data`, with file fields as file inputs.
+- `ctx.formData()` works after the body was read (for example by form
+  validation or `ctx.arrayBuffer()`).
+- The `415` message for a non-JSON body no longer contains a dash.
+
 ## 1.0.0-beta.3 (November 28, 2026)
 
 - **HTTPS from `serve()`.** Pass a certificate and key with the new `tls`

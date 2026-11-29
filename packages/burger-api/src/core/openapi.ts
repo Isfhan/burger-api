@@ -178,9 +178,16 @@ interface StandardJsonSchemaConverter {
  * configured converter) still emits a body with `schema: {}`, matching how
  * parameters fall back — never a silent omission.
  */
+/** Media types a `form` schema accepts. */
+const FORM_MEDIA_TYPES = [
+    'multipart/form-data',
+    'application/x-www-form-urlencoded',
+];
+
 function buildRequestBody(
     zodSchema: unknown,
-    mapJsonSchema?: Record<string, JsonSchemaConverter>
+    mapJsonSchema?: Record<string, JsonSchemaConverter>,
+    mediaTypes: string[] = ['application/json']
 ): any {
     if (!(zodSchema instanceof ZodType) && !isStandardSchema(zodSchema))
         return undefined;
@@ -189,12 +196,12 @@ function buildRequestBody(
         mapJsonSchema,
         'input'
     );
+    const content: Record<string, { schema: unknown }> = {};
+    for (const mediaType of mediaTypes) {
+        content[mediaType] = { schema: jsonSchema ?? {} };
+    }
     return {
-        content: {
-            'application/json': {
-                schema: jsonSchema ?? {},
-            },
-        },
+        content,
         description: 'Request body',
         // Required unless the schema itself accepts `undefined`.
         required: !acceptsUndefined(zodSchema),
@@ -423,6 +430,12 @@ export function generateOpenAPIDocument(
                     requestBody = buildRequestBody(
                         schema[lowerMethod].body,
                         config?.mapJsonSchema
+                    );
+                } else if (schema[lowerMethod]?.form) {
+                    requestBody = buildRequestBody(
+                        schema[lowerMethod].form,
+                        config?.mapJsonSchema,
+                        FORM_MEDIA_TYPES
                     );
                 }
 

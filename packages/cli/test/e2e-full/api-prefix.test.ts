@@ -4,7 +4,7 @@
  * and cloudflare (wrangler dev). Missing runtimes skip with a clear record.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import { existsSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { getAvailablePort } from '../test-utils';
 import {
@@ -43,6 +43,7 @@ beforeAll(async () => {
     if (generate.code !== 0) {
         throw new Error(`generate route ping failed:\n${generate.out}`);
     }
+    writeUploadRoute(dir);
 
     // `--target=node` resolves @burger-api/node-server from the project.
     const dist = join(
@@ -80,6 +81,74 @@ async function runPrefixSmoke(base: string): Promise<void> {
         unknownPath: '/v1/nope',
     });
     expect((await fetch(`${base}/api/ping`)).status).toBe(404);
+    await runFormSmoke(base);
+}
+
+/** A route with a `form` schema: a text field and an optional file. */
+function writeUploadRoute(projectDir: string): void {
+    const routeDir = join(projectDir, 'src', 'api', 'upload');
+    mkdirSync(routeDir, { recursive: true });
+    writeFileSync(
+        join(routeDir, 'schema.ts'),
+        `import { z } from 'zod';
+
+export const POST = {
+    form: z.object({
+        name: z.string(),
+        file: z.file().max(1000).mime(['image/png']).optional(),
+    }),
+};
+`
+    );
+    writeFileSync(
+        join(routeDir, 'route.ts'),
+        `import { defineRoute } from 'burger-api';
+import { POST as PostSchema } from './schema';
+
+export const POST = defineRoute(PostSchema, async (ctx) => {
+    const { name, file } = ctx.validated.form;
+    return Response.json({
+        name,
+        file: file ? { name: file.name, size: file.size } : null,
+    });
+});
+`
+    );
+}
+
+/** Multipart with a file, urlencoded, a bad file (422) and JSON (415). */
+async function runFormSmoke(base: string): Promise<void> {
+    const url = `${base}/v1/upload`;
+    const form = new FormData();
+    form.set('name', 'Ada');
+    form.set('file', new File([new Uint8Array(5)], 'hi.png', { type: 'image/png' }));
+    const multipart = await fetch(url, { method: 'POST', body: form });
+    expect(multipart.status).toBe(200);
+    expect(await multipart.json()).toEqual({
+        name: 'Ada',
+        file: { name: 'hi.png', size: 5 },
+    });
+
+    const urlencoded = await fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: 'name=Bo',
+    });
+    expect(urlencoded.status).toBe(200);
+    expect(await urlencoded.json()).toEqual({ name: 'Bo', file: null });
+
+    const badFile = new FormData();
+    badFile.set('name', 'Ada');
+    badFile.set('file', new File([new Uint8Array(2000)], 'big.png', { type: 'image/png' }));
+    const rejected = await fetch(url, { method: 'POST', body: badFile });
+    expect(rejected.status).toBe(422);
+
+    const json = await fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{"name":"Ada"}',
+    });
+    expect(json.status).toBe(415);
 }
 
 async function resolveWrangler(): Promise<string[] | undefined> {
@@ -109,7 +178,7 @@ describe('e2e-full: api-prefix', () => {
                 const result = await inspectJson(dir, env);
                 expect(result.config.apiPrefix).toBe('/v1');
                 expect(result.apiRoutes.map((r) => r.routePath).sort()).toEqual(
-                    ['/v1', '/v1/ping']
+                    ['/v1', '/v1/ping', '/v1/upload']
                 );
             }),
         T
