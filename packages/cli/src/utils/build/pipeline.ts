@@ -261,7 +261,7 @@ export function scanAppConventions(
             if (!existsSync(file)) continue;
             if (found) {
                 throw new Error(
-                    `Conflicting convention files "${found}" and "${file}" — keep only one ${stem}.ts/.js/.mjs.`
+                    `Conflicting convention files "${found}" and "${file}". Keep only one ${stem}.ts/.js/.mjs.`
                 );
             }
             found = file;
@@ -376,7 +376,7 @@ export async function runVirtualEntryBuild(options: {
                 `--target=${platformTarget} does not support WebSocket routes, ` +
                     `but ${wsEntries.length} were found under ${config.wsDir}. ` +
                     'This platform has no persistent-connection model for ' +
-                    'WebSocket upgrades — see the compatibility docs for what ' +
+                    'WebSocket upgrades. See the compatibility docs for what ' +
                     'each runtime supports.'
             );
         }

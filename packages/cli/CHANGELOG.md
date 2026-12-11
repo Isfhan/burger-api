@@ -1,5 +1,10 @@
 # Changelog: @burger-api/cli
 
+## Unreleased
+
+- All CLI messages and the files `create` writes are plain sentences, without
+  dashes.
+
 ## 1.0.0-beta.6 (November 28, 2026)
 
 - `build:exec` has `--no-minify` to turn minifying off. Its `--minify` flag is

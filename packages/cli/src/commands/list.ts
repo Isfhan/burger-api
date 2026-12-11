@@ -44,7 +44,7 @@ export const listCommand = new Command('list')
 
                     if (stale) {
                         warning(
-                            'GitHub is unreachable — showing a cached list, which may be out of date.'
+                            'GitHub is unreachable. Showing a cached list, which may be out of date.'
                         );
                         newline();
                     }

@@ -48,7 +48,7 @@ export function validatePort(raw: string): { port: string } | { error: string } 
     const n = Number(trimmed);
     if (!/^\d+$/.test(trimmed) || !Number.isInteger(n) || n < 1 || n > 65535) {
         return {
-            error: `Invalid port "${raw}" — use an integer between 1 and 65535.`,
+            error: `Invalid port "${raw}". Use an integer between 1 and 65535.`,
         };
     }
     return { port: String(n) };

@@ -151,7 +151,7 @@ export const createCommand = new Command('create')
                 !hasFeatureFlags &&
                 Boolean(process.stdin.isTTY);
             if (!options.yes && !options.defaults && !hasFeatureFlags && !interactive) {
-                info('No interactive terminal detected — using default answers (pass --yes to silence this).');
+                info('No interactive terminal found, so default answers are used (pass --yes to hide this message).');
             }
             const answered = interactive
                 ? await askQuestions(projectName)
@@ -291,7 +291,7 @@ export const createCommand = new Command('create')
                     `    Skill installed at ${highlight('.agents/skills/burger-api/')} and ${highlight('.claude/skills/burger-api/')}`
                 );
             } else if (created.skillsInstalled === false) {
-                console.log(`    AI skills could not be downloaded — install them later:`);
+                console.log(`    AI skills could not be downloaded. Install them later:`);
                 command('burger-api skills install');
             } else {
                 console.log(`    Add AI skills (optional):`);

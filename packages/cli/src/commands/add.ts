@@ -163,7 +163,7 @@ export const addCommand = new Command('add')
                     if (!process.stdin.isTTY) {
                         // No terminal to answer the prompt — never hang.
                         warning(
-                            `${name} already exists — skipped (pass --force to overwrite without a prompt).`
+                            `${name} already exists, skipped. Pass --force to overwrite without a prompt.`
                         );
                         results.skipped.push(name);
                         continue;

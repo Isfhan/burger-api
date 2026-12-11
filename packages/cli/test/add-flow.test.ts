@@ -120,7 +120,7 @@ describe('add command flow', () => {
         );
 
         expect(result.exitCode).toBeNull();
-        expect(result.output).toContain('already exists — skipped');
+        expect(result.output).toContain('already exists, skipped');
         expect(rawDownloads).toBe(0);
         expect(readFileSync(join(existing, 'cors.ts'), 'utf8')).toBe(
             '// local edit\n'
@@ -190,7 +190,7 @@ describe('add command flow', () => {
             const target = join(dir, 'ecosystem', 'hooks', 'partial');
             expect(failed.exitCode).toBe(1);
             // Neither the target nor its staging dir may survive, or the
-            // next `add` would report "already exists — skipped".
+            // next `add` would report "already exists, skipped".
             expect(existsSync(target)).toBe(false);
             expect(existsSync(`${target}.download`)).toBe(false);
 

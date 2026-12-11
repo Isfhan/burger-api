@@ -89,7 +89,7 @@ describe('scanApiRoutes', () => {
         await expect(
             scanApiRoutes(namedWildcardFixturesDir, './api', '/api')
         ).rejects.toThrow(
-            "Named wildcard folder '[...slug]' is not supported — use '[...]' (anonymous) instead."
+            "Named wildcard folder '[...slug]' is not supported. Use '[...]' (anonymous) instead."
         );
     });
 
