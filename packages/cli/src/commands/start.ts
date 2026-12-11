@@ -116,7 +116,7 @@ export const startCommand = new Command('start')
             );
         }
         info('Press Ctrl+C to stop');
-        dim('No hot reload — production mode');
+        dim('No hot reload (production mode)');
         newline();
 
         try {

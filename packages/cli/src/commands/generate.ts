@@ -65,7 +65,7 @@ async function warnIfEcosystemComponentExists(name: string): Promise<void> {
                 `A real "${existing.kind}" named "${name}" already exists in the ecosystem catalog.`
             );
             info(
-                `Consider "burger-api add ${name}" instead — it downloads the real, working implementation rather than a blank stub.`
+                `Consider "burger-api add ${name}" instead. It downloads the real, working implementation rather than a blank stub.`
             );
             newline();
         }
@@ -117,7 +117,7 @@ export function validateRoutePath(input: string): string | undefined {
             return `Path "${input}" cannot contain "." or ".." segments.`;
         }
         if (/^\[\.\.\..+\]$/.test(seg)) {
-            return `Named wildcard folder "${seg}" is not supported — use "[...]" (the matched rest is available as ctx.wildcardParams).`;
+            return `Named wildcard folder "${seg}" is not supported. Use "[...]" (the matched rest is available as ctx.wildcardParams).`;
         }
         if (/^\[[^\].]*\]$/.test(seg) && !/^\[[A-Za-z_$][\w$]*\]$/.test(seg)) {
             return `Dynamic segment "${seg}" must be a valid identifier, e.g. [id].`;
@@ -132,7 +132,7 @@ export function validateRoutePath(input: string): string | undefined {
 /** `rate-limit`, `myHook`, `cors_v2` — a directory/file name that maps to a JS identifier. */
 export function validateComponentName(name: string): string | undefined {
     if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(name)) {
-        return `Invalid name "${name}" — use letters, digits, "-" or "_", starting with a letter (e.g. rate-limit).`;
+        return `Invalid name "${name}". Use letters, digits, "-" or "_", starting with a letter (e.g. rate-limit).`;
     }
     return undefined;
 }
@@ -414,7 +414,7 @@ const wsCommand = new Command('ws')
         ) {
             newline();
             warning(
-                `${entryFile} does not serve WebSocket routes from ${rel(resolvedWsRoot)}/ — \`burger-api dev\` will not see this route.`
+                `${entryFile} does not serve WebSocket routes from ${rel(resolvedWsRoot)}/, so \`burger-api dev\` will not see this route.`
             );
             info(`Add this to the options in ${entryFile}:`);
             code(`const app = new Burger({`);

@@ -87,7 +87,7 @@ async function doInstall(skillName: string, force = false): Promise<void> {
         if (!process.stdin.isTTY) {
             // No terminal to answer the prompt (CI, pipes) — never hang.
             warning(
-                `${skillName} is already installed in .agents/skills/ or .claude/skills/ — pass --force to overwrite.`
+                `${skillName} is already installed in .agents/skills/ or .claude/skills/. Pass --force to overwrite.`
             );
             process.exit(0);
         }
@@ -127,7 +127,7 @@ async function doInstall(skillName: string, force = false): Promise<void> {
 
         header('How It Works');
         info('The agent loads the skill when relevant to your task.');
-        info('Just start working — the skill activates automatically.');
+        info('Just start working. The skill activates automatically.');
         newline();
 
         clack.outro('Skills ready!');
@@ -177,7 +177,7 @@ const listCommand = new Command('list')
             info(' burger-api skills install');
         } else {
             for (const s of skills) {
-                info(` ${s.name} — ${s.description}`);
+                info(` ${s.name}: ${s.description}`);
                 info(`   installed in ${s.locations.join(', ')}`);
             }
             newline();
@@ -221,7 +221,7 @@ const availableCommand = new Command('available')
 
         if (stale) {
             warning(
-                'GitHub is unreachable — showing a cached list, which may be out of date.'
+                'GitHub is unreachable. Showing a cached list, which may be out of date.'
             );
             newline();
         }

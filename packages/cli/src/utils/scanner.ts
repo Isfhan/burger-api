@@ -91,8 +91,8 @@ function findConventionFile(
         if (!existsSync(candidate)) continue;
         if (found) {
             throw new Error(
-                `Conflicting convention files "${found}" and "${candidate}" in "${dir}" — ` +
-                    `a route directory must not contain both ${stem}.ts and ${stem}.js (or .mjs).`
+                `Conflicting convention files "${found}" and "${candidate}" in "${dir}". ` +
+                    `A route directory must not contain both ${stem}.ts and ${stem}.js (or .mjs).`
             );
         }
         found = candidate;
@@ -246,8 +246,8 @@ async function scanApiDir(
                 entry.name !== ROUTE_CONSTANTS.WILDCARD_SIMPLE
             ) {
                 throw new Error(
-                    `Named wildcard folder '${entry.name}' is not supported — ` +
-                        `use '${ROUTE_CONSTANTS.WILDCARD_SIMPLE}' (anonymous) instead.`
+                    `Named wildcard folder '${entry.name}' is not supported. ` +
+                        `Use '${ROUTE_CONSTANTS.WILDCARD_SIMPLE}' (anonymous) instead.`
                 );
             }
 

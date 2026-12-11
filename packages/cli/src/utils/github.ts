@@ -80,14 +80,14 @@ async function throwForGitHubError(response: Response): Promise<never> {
     let detail = '';
     try {
         const body = (await response.json()) as { message?: string };
-        if (body?.message) detail = ` — ${body.message}`;
+        if (body?.message) detail = `: ${body.message}`;
     } catch {
         // Non-JSON error body — fall back to the bare status.
     }
     throw new Error(
         `GitHub request failed (HTTP ${response.status}${detail}).` +
             (response.status === 403 || response.status === 429
-                ? ' GitHub API rate limit likely exceeded — set GITHUB_TOKEN to raise it, or retry later.'
+                ? ' GitHub API rate limit likely exceeded. Set GITHUB_TOKEN to raise it, or retry later.'
                 : '')
     );
 }

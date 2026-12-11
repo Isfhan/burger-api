@@ -222,12 +222,12 @@ export const buildCommand = new Command('build')
     )
     .option(
         '--outfile <path>',
-        'Output path (default depends on --target — see docs/cli/build)'
+        'Output path (default depends on --target, see docs/cli/build)'
     )
     .option('--minify', 'Minify the output (bun/node targets only)')
     .option(
         '--sourcemap <type>',
-        'Generate sourcemaps (inline, linked, or none — bun/node targets only)'
+        'Generate sourcemaps: inline, linked or none (bun and node targets only)'
     )
     .option(
         '--target <platform>',
@@ -328,7 +328,7 @@ export const buildCommand = new Command('build')
                     if (size > 0) info(`Size: ${formatSize(size)}`);
                     newline();
                     info(
-                        'Standalone binary — copy it anywhere, no Bun required on the target.'
+                        'Standalone binary. Copy it anywhere, no Bun needed on the target.'
                     );
                     newline();
                     if (process.platform !== 'win32') {
@@ -348,38 +348,38 @@ export const buildCommand = new Command('build')
                 newline();
 
                 if (platformTarget === 'cloudflare') {
-                    info('Cloudflare Workers — bundled by wrangler, not this CLI.');
+                    info('Cloudflare Workers: wrangler bundles it, not this CLI.');
                     dim(`Run: wrangler dev`);
                     dim(`Deploy: wrangler deploy`);
                 } else if (platformTarget === 'deno') {
-                    info('Deno — bundled by deno, not this CLI.');
+                    info('Deno: deno bundles it, not this CLI.');
                     dim(`Run: deno serve --port 4000 ${outfile}`);
                 } else if (platformTarget === 'vercel') {
-                    info('Vercel — bundled by vercel, not this CLI.');
+                    info('Vercel: vercel bundles it, not this CLI.');
                     dim('Deploy: vercel deploy');
                 } else if (platformTarget === 'node') {
                     if (result.hasPages) {
-                        info(`Node.js — pages and assets are in: ${dirname(outfile)}/`);
+                        info(`Node.js: pages and assets are in ${dirname(outfile)}/`);
                         dim('Deploy the entire directory.');
                         warning(
                             'HTML page routes are served by the Bun adapter; check the runtime compatibility docs before relying on them under Node.'
                         );
                     } else {
-                        info('Node.js — self-contained single file.');
+                        info('Node.js: one self-contained file.');
                     }
                     dim(`Run: node ${outfile}`);
                 } else if (result.hasPages) {
                     const bundleDir = dirname(outfile);
                     info(`Pages and assets are in: ${bundleDir}/`);
                     dim(
-                        'Deploy the entire directory — HTML pages depend on their chunks.'
+                        'Deploy the whole directory, because HTML pages depend on their chunks.'
                     );
                     dim(`Run: bun ${outfile}`);
                 } else {
                     info(
                         result.hasWs
                             ? 'Self-contained single file (API + WebSocket routes).'
-                            : 'API-only bundle — self-contained single file.'
+                            : 'API-only bundle: one self-contained file.'
                     );
                     dim(`Run anywhere: bun ${outfile}`);
                 }
@@ -455,7 +455,7 @@ export const buildExecutableCommand = new Command('build:exec')
                 if (size > 0) info(`Size: ${formatSize(size)}`);
                 newline();
                 info(
-                    'Standalone binary — copy it anywhere, no Bun required on the target.'
+                    'Standalone binary. Copy it anywhere, no Bun needed on the target.'
                 );
                 dim(
                     'All routes, pages, and assets are embedded inside the binary.'

@@ -1,6 +1,6 @@
 /**
  * Regression: a non-`--compile` bun build is advertised as a
- * "self-contained single file" — the copy must run with no node_modules
+ * "one self-contained file": the copy must run with no node_modules
  * next to it. The virtual entry statically imports the Bun adapter for
  * bun-target builds (the runtime's computed dynamic import cannot be
  * embedded by Bun.build).
@@ -72,7 +72,7 @@ describe('bun bundle is self-contained', () => {
                 cwd: project,
             });
             expect(build.exitCode).toBe(0);
-            expect(build.stdout).toContain('self-contained single file');
+            expect(build.stdout).toContain('one self-contained file');
 
             // Only the bundle is copied — no node_modules, no package.json.
             const standalone = tempDir('burger-standalone-');

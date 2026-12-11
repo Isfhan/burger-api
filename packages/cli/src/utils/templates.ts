@@ -353,9 +353,9 @@ export function generateBurgerConfig(options: CreateOptions): string {
 
     const header = [
         '/**',
-        ' * BurgerAPI build config — read by the CLI only (build, inspect, doctor,',
+        ' * BurgerAPI build config, read by the CLI only (build, inspect, doctor,',
         ' * generate); not loaded at runtime. dev/start use the options in',
-        ' * src/index — keep dirs and prefixes identical in both files',
+        ' * src/index. Keep dirs and prefixes identical in both files',
         ' * (burger-api doctor warns when they differ).',
         ' */',
     ];
@@ -1293,7 +1293,7 @@ ${commandRows}
 export function generateHooksFile(lang: 'ts' | 'js' = 'ts'): string {
     if (lang === 'js') {
         return `/**
- * Global lifecycle hooks — apply to every request.
+ * Global lifecycle hooks. They apply to every request.
  * Hook points: onRequest, transform, beforeRoute, afterRoute, mapResponse, onError
  */
 
@@ -1302,7 +1302,7 @@ export const beforeRoute = [];
 `;
     }
     return `/**
- * Global lifecycle hooks — apply to every request.
+ * Global lifecycle hooks. They apply to every request.
  * Hook points: onRequest, transform, beforeRoute, afterRoute, mapResponse, onError
  */
 
@@ -1314,7 +1314,7 @@ export const beforeRoute: GlobalHooks['beforeRoute'] = [];
 
 export function generatePluginsFile(lang: 'ts' | 'js' = 'ts'): string {
     if (lang === 'js') {
-        return `// Register plugins here — apply to every request.
+        return `// Register plugins here. They apply to every request.
 // burger.usePlugin(myPlugin);
 
 /** @param {import('burger-api').PluginRegistrar} burger */
@@ -1333,7 +1333,7 @@ export default (burger: PluginRegistrar) => {
 
 export function generateProvidersFile(lang: 'ts' | 'js' = 'ts'): string {
     if (lang === 'js') {
-        return `// Register services here — injected into ctx.services.
+        return `// Register services here. They are injected into ctx.services.
 // burger.provide('db', myDatabase);
 
 /** @param {import('burger-api').ProviderRegistrar} burger */

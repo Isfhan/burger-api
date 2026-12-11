@@ -13,10 +13,10 @@ export function validateEcosystemName(name: string): string | undefined {
         return 'Name cannot be empty.';
     }
     if (name.includes('..')) {
-        return `Invalid name "${name}" — ".." path segments are not allowed.`;
+        return `Invalid name "${name}". ".." path segments are not allowed.`;
     }
     if (!ECOSYSTEM_NAME_PATTERN.test(name)) {
-        return `Invalid name "${name}" — use lowercase letters, digits, ".", "-" or "_", starting with a letter or digit (e.g. jwt-auth).`;
+        return `Invalid name "${name}". Use lowercase letters, digits, ".", "-" or "_", starting with a letter or digit (e.g. jwt-auth).`;
     }
     return undefined;
 }

@@ -160,7 +160,7 @@ describe('skills install command (mocked GitHub, non-TTY)', () => {
         expect(result.output).toContain(
             'demo is already installed in .agents/skills/ or .claude/skills/'
         );
-        expect(result.output).toContain('pass --force to overwrite');
+        expect(result.output).toContain('Pass --force to overwrite');
         expect(readFileSync(join(installed, 'SKILL.md'), 'utf8')).toBe(
             '# mine'
         );
@@ -177,7 +177,7 @@ describe('skills install command (mocked GitHub, non-TTY)', () => {
         );
 
         expect(result.exitCode).toBe(0);
-        expect(result.output).toContain('pass --force to overwrite');
+        expect(result.output).toContain('Pass --force to overwrite');
         expect(readFileSync(join(installed, 'SKILL.md'), 'utf8')).toBe(
             '# mine'
         );

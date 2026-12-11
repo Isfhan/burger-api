@@ -183,7 +183,7 @@ export function compareEntryAndBuildConfig(
                 ? `"${entryValue}"`
                 : `not set (runtime default "${entryValue}")`;
         messages.push(
-            `${key}: ${entryFile} has ${entryShown} but burger.build has "${buildValue}" — ` +
+            `${key}: ${entryFile} has ${entryShown} but burger.build has "${buildValue}", so ` +
                 `dev/start and build would serve different routes. Use the same value in both files.`
         );
     }
