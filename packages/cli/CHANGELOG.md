@@ -1,6 +1,6 @@
 # Changelog: @burger-api/cli
 
-## Unreleased
+## 1.0.0-beta.7 (December 12, 2026)
 
 - All CLI messages and the files `create` writes are plain sentences, without
   dashes.
