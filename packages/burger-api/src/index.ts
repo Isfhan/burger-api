@@ -1212,13 +1212,14 @@ export class Burger {
 
     /**
      * Starts the server and listens for requests.
-     * @param port Port to listen on (default `4000`).
+     * @param port Port to listen on (default `4000`). `0` picks a free port.
      * @param cb Called when the server is listening.
+     * @returns the port the server bound.
      */
-    public async serve(port: number = 4000, cb?: () => void): Promise<void> {
+    public async serve(port: number = 4000, cb?: () => void): Promise<number> {
         if (!Number.isInteger(port) || port < 0 || port > 65535) {
             throw new Error(
-                `[burger-api] Invalid port ${JSON.stringify(port)} — expected an integer from 0 to 65535.`
+                `[burger-api] Invalid port ${JSON.stringify(port)}. Use an integer from 0 to 65535.`
             );
         }
         // Process API routes first so convention files (plugins.ts, providers.ts)
@@ -1278,7 +1279,7 @@ export class Burger {
                 }
             }
 
-            await this.server.start({
+            return this.server.start({
                 staticRoutes: this.routes,
                 fetch: combinedFetch,
                 websocket: wsOptions,

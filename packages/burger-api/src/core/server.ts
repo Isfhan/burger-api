@@ -33,10 +33,11 @@ export class Server {
      * Starts the server via the configured adapter, loading the Bun adapter
      * lazily on first use.
      * @param opts adapter bootstrap options (static routes, fetch fallback, port).
+     * @returns the port the server bound.
      */
     public async start(
         opts: AdapterStartOptions | BunAdapterStartOptions
-    ): Promise<void> {
+    ): Promise<number> {
         if (!this.adapter) {
             const { BunAdapter } = (await import(adapterModuleId())) as typeof import('../adapter/bun/index.js');
             this.adapter = new BunAdapter();
@@ -49,6 +50,7 @@ export class Server {
                 opts.maxRequestBodySize ?? this.options.maxRequestBodySize,
             tls: opts.tls ?? this.options.tls,
         });
+        return this.handle.port ?? opts.port;
     }
 
     /**
