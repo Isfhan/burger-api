@@ -1,6 +1,6 @@
 # Changelog: burger-api
 
-## Unreleased
+## 1.0.0-beta.4 (December 12, 2026)
 
 - **Forms and file uploads.** A new `form` schema slot validates
   `multipart/form-data` and `application/x-www-form-urlencoded` bodies into
