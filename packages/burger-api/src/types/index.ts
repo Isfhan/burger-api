@@ -319,6 +319,7 @@ export interface RouteDefinition {
  * - params: for URL parameters,
  * - query: for query string parameters,
  * - headers / cookies / body: for the corresponding request data,
+ * - form: for a `multipart/form-data` or urlencoded form body,
  * - response: per-status response schemas validated after the handler.
  */
 export interface MethodSchema {
@@ -327,6 +328,13 @@ export interface MethodSchema {
     headers?: SchemaInput;
     cookies?: SchemaInput;
     body?: SchemaInput;
+    /**
+     * A form body (`multipart/form-data` or
+     * `application/x-www-form-urlencoded`). Files arrive as `File`; a
+     * repeated field becomes an array. A method has `body` or `form`,
+     * not both.
+     */
+    form?: SchemaInput;
     /** Per-route opt-in override for coercion. */
     coerce?: boolean;
     /** Per-status-code response schemas, validated after the handler. */

@@ -51,6 +51,7 @@ export interface BurgerValidated {
     body?: unknown;
     headers?: unknown;
     cookies?: unknown;
+    form?: unknown;
 }
 
 /**
@@ -653,8 +654,18 @@ export class BurgerContext<TRoute = unknown> {
         return this._raw.blob();
     }
 
+    /**
+     * Parses the cached body bytes, so it works after form validation (or
+     * `ctx.arrayBuffer()`) has read the body. Each call returns a new
+     * `FormData`.
+     */
     formData(): Promise<FormData> {
-        return this._raw.formData();
+        const contentType = this._raw.headers.get('content-type') ?? '';
+        return this.arrayBuffer().then((buffer) =>
+            new Response(buffer, {
+                headers: { 'content-type': contentType },
+            }).formData()
+        );
     }
 
     clone(): Request {

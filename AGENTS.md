@@ -42,7 +42,7 @@ otherwise). It receives a narrow registrar: `usePlugin` / `provide` only.
 | File        | Role                                                                          |
 | ----------- | ----------------------------------------------------------------------------- |
 | `route.*`   | Handlers: `export async function GET(ctx: BurgerContext)` → `Response`        |
-| `schema.*`  | Per-method exports: `export const GET = { body, query, params, headers, cookies, response }`; optional top-level `export const coerce = true` |
+| `schema.*`  | Per-method exports: `export const GET = { body, form, query, params, headers, cookies, response }` (`form`: multipart/urlencoded, opt-in, not with `body`); optional top-level `export const coerce = true` |
 | `hooks.*`   | Route hooks for that route only (no `onRequest`: it runs before routing)      |
 | `openapi.*` | Per-method OpenAPI metadata                                                   |
 | `config.*`  | `export default { ... }` route-wide; `export const POST = { ... }` per-method override (shallow merge) |
