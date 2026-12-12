@@ -3,7 +3,8 @@
 </p>
 
 <p align="center">
-  <strong>A fast, file-based API framework for Bun, with TypeScript and JavaScript</strong>
+  <strong>AI-native. Bun-fast. Type-safe.</strong><br />
+  A file-based API framework for Bun, built for you and your coding agent.
 </p>
 
 <p align="center">
@@ -39,6 +40,24 @@ export async function GET(ctx: BurgerContext) {
     return Response.json({ id: ctx.params.id });
 }
 ```
+
+## Built for coding agents
+
+Every project is ready for coding agents from the first command:
+
+- **`AGENTS.md`:** `burger-api create` writes the project rules agents read
+  first: commands, layout and conventions.
+- **Agent skill:** installed for Claude Code, Codex, OpenCode and other tools
+  that read the agentskills.io format.
+- **Docs in the package:** `node_modules/burger-api/dist/docs/` matches the
+  version you installed, so agents stop guessing from old examples.
+- **One file, one job:** `route.ts`, `schema.ts`, `hooks.ts` and
+  `config.ts` keep each concern in a predictable place.
+- **Feedback agents can act on:** typed `ctx.validated`, startup errors that
+  say how to fix the problem, and `burger-api doctor --json` /
+  `inspect --json` for machine-readable checks.
+- **Markdown docs:** every page at [burger-api.com](https://burger-api.com) is
+  also available as Markdown, plus `llms.txt`.
 
 ## Features
 
