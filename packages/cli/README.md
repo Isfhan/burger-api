@@ -1,7 +1,8 @@
 # @burger-api/cli
 
-The official CLI for [BurgerAPI](https://burger-api.com): create projects, add
-hooks and plugins, run a dev server, and build for production.
+The official CLI for [BurgerAPI](https://burger-api.com), the AI-native API
+framework for Bun: create projects that are ready for coding agents, add hooks
+and plugins, run a dev server, and build for production.
 
 > **1.0.0-beta is a new CLI for the new BurgerAPI.** It is a rewrite that goes
 > with `burger-api@1.0.0-beta`. Coming from `0.9.9`? Read the

@@ -1,5 +1,10 @@
 # Changelog: @burger-api/cli
 
+## Unreleased
+
+- The `AGENTS.md` that `create` writes points coding agents to the docs
+  bundled with the installed burger-api (`node_modules/burger-api/dist/docs/`).
+
 ## 1.0.0-beta.7 (December 12, 2026)
 
 - All CLI messages and the files `create` writes are plain sentences, without

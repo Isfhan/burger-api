@@ -352,8 +352,12 @@ ecosystem/skills/
 
 `BurgerRequest`, `Middleware` type, `beforeHandle`/`afterHandle`/`onResponse`, lifecycle `provide`, `globalMiddleware`, `burger.config.ts`, route `use.ts`/`webhook.ts`, lowercase schema `get`/`post` as primary pattern, group inheritance.
 
-Prefer: `BurgerContext`, vision hook names, `burger.build.ts`, `config.ts`, uppercase method exports.
+Prefer: `BurgerContext`, the six hook names, `burger.build.ts`, `config.ts`, uppercase method exports.
 
 ## References
 
-- `references/routing.md`, `validation.md`, `hooks.md`, `openapi.md`, `cli.md` (update if they lag the docs)
+- `references/routing.md`: routes, params, groups, pages, WebSocket
+- `references/validation.md`: schemas, forms, coercion
+- `references/hooks.md`: lifecycle hooks and plugins
+- `references/openapi.md`: OpenAPI and the docs UI
+- `references/cli.md`: CLI commands
