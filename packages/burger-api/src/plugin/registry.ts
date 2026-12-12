@@ -133,7 +133,7 @@ export class PluginRegistry {
 function warnDuplicate(name: string, seed?: string): void {
     console.warn(
         `[burger-api] Plugin "${name}"${seed !== undefined ? ` (seed "${seed}")` : ''} ` +
-            'is already registered — this registration is ignored. Pass a ' +
+            'is already registered. This registration is ignored. Pass a ' +
             'distinct seed (usePlugin(plugin, scope, seed)) to register it twice.'
     );
 }

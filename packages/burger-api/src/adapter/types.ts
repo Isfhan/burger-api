@@ -51,6 +51,8 @@ export interface AdapterStartOptions {
  */
 export interface ServerHandle {
     stop(): void;
+    /** The port the server bound (the real port when asked for port 0). */
+    port?: number;
 }
 
 /**

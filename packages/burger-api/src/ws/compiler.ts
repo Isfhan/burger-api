@@ -100,7 +100,7 @@ export class WebSocketCompiler {
                     console.warn(
                         `[burger-api] WebSocket route "${scanned.path}": config.${key} ` +
                             'is connection-level and can only be set globally via ' +
-                            'burger.wsConfig() — the per-route value is ignored.'
+                            'burger.wsConfig(). The per-route value is ignored.'
                     );
                 }
             }

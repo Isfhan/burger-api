@@ -91,8 +91,8 @@ export class DirectoryScanner {
             const existing = conventionByStem.get(split.stem);
             if (existing) {
                 throw new Error(
-                    `Conflicting convention files "${existing}" and "${abs}" in "${dir}" — ` +
-                        `a route directory must not contain both ${split.stem}.ts and ${split.stem}.js (or .mjs).`
+                    `Conflicting convention files "${existing}" and "${abs}" in "${dir}". ` +
+                        `A route directory must not contain both ${split.stem}.ts and ${split.stem}.js (or .mjs).`
                 );
             }
             conventionByStem.set(split.stem, abs);
@@ -108,8 +108,8 @@ export class DirectoryScanner {
                 name !== ROUTE_CONSTANTS.WILDCARD_SIMPLE
             ) {
                 throw new Error(
-                    `Named wildcard folder '${name}' is not supported — ` +
-                        `use '${ROUTE_CONSTANTS.WILDCARD_SIMPLE}' (anonymous) instead.`
+                    `Named wildcard folder '${name}' is not supported. ` +
+                        `Use '${ROUTE_CONSTANTS.WILDCARD_SIMPLE}' (anonymous) instead.`
                 );
             }
             assertUsableFolderName(name, dir);
@@ -262,8 +262,8 @@ async function collectAppConventionFiles(
         const existing = rootFiles[stem];
         if (existing) {
             throw new Error(
-                `Conflicting app-level convention files "${existing}" and "${path.join(appRoot, entry.name)}" — ` +
-                    `use only one of .ts/.js/.mjs per convention file.`
+                `Conflicting app-level convention files "${existing}" and "${path.join(appRoot, entry.name)}". ` +
+                    `Use only one of .ts/.js/.mjs per convention file.`
             );
         }
         rootFiles[stem] = path.resolve(path.join(appRoot, entry.name));

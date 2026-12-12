@@ -1,5 +1,11 @@
 # Changelog: burger-api
 
+## Unreleased
+
+- `serve()` returns the port it is listening on. With `serve(0)` the system
+  picks a free port, and the startup log shows that port instead of `0`.
+- All burger-api errors and warnings are plain sentences, without dashes.
+
 ## 1.0.0-beta.4 (December 12, 2026)
 
 - **Forms and file uploads.** A new `form` schema slot validates

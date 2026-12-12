@@ -81,12 +81,13 @@ export class BunAdapter implements RuntimeAdapter {
             console.log(
                 `🍔 BurgerAPI is running at: ${opts.tls ? 'https' : 'http'}://${
                     opts.hostname || 'localhost'
-                }:${opts.port}`
+                }:${server.port}`
             );
         }
 
         return {
             stop: () => server.stop(),
+            port: server.port,
         };
     }
 }

@@ -92,8 +92,8 @@ export class PageRouter {
                         entry.name !== ROUTE_CONSTANTS.WILDCARD_SIMPLE
                     ) {
                         throw new Error(
-                            `Named wildcard folder '${entry.name}' is not supported — ` +
-                                `use '${ROUTE_CONSTANTS.WILDCARD_SIMPLE}' (anonymous) instead.`
+                            `Named wildcard folder '${entry.name}' is not supported. ` +
+                                `Use '${ROUTE_CONSTANTS.WILDCARD_SIMPLE}' (anonymous) instead.`
                         );
                     }
                     if (entry.name.startsWith(ROUTE_CONSTANTS.WILDCARD_START)) {

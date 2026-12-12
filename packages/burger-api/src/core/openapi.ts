@@ -469,7 +469,7 @@ export function generateOpenAPIDocument(
                 // the whole document (or startup) down — document the
                 // operation with an empty object and warn once.
                 console.warn(
-                    `[burger-api] OpenAPI: could not build ${method.toUpperCase()} ${route.path} — documenting it without schema details:`,
+                    `[burger-api] OpenAPI: could not build ${method.toUpperCase()} ${route.path}. Documenting it without schema details:`,
                     error
                 );
                 (doc.paths[openApiPath] as any)[lowerMethod] = {};
