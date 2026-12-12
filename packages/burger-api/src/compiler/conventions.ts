@@ -98,7 +98,7 @@ export function warnUnknownHookExports(
         }
         const hint =
             key === 'onRequest'
-                ? ' onRequest runs before routing, so it cannot be route-scoped — move it to the app-level src/hooks.ts or a plugin.'
+                ? ' onRequest runs before routing, so it cannot be route-scoped. Move it to the app-level src/hooks.ts or a plugin.'
                 : ` Valid names: ${valid.join(', ')}.`;
         console.warn(
             `[burger-api] ${file}: export "${key}" is not a hook name and is ignored.${hint}`
@@ -120,11 +120,11 @@ export function warnUnknownRouteExports(
         if (!methods.includes(upper)) continue;
         if (key !== upper) {
             console.warn(
-                `[burger-api] ${file}: export "${key}" is ignored — handler exports must be uppercase (${upper}). Valid names: ${methods.join(', ')}.`
+                `[burger-api] ${file}: export "${key}" is ignored. Handler exports must be uppercase (${upper}). Valid names: ${methods.join(', ')}.`
             );
         } else if (typeof mod[key] !== 'function') {
             console.warn(
-                `[burger-api] ${file}: export "${key}" is not a function and is ignored — export a handler: export async function ${key}(ctx) { ... }`
+                `[burger-api] ${file}: export "${key}" is not a function and is ignored. Export a handler: export async function ${key}(ctx) { ... }`
             );
         }
     }
@@ -146,7 +146,7 @@ export function requireDefaultFunctionExport(
     if (typeof fn !== 'function') {
         throw new Error(
             `[burger-api] ${label}${filePath ? ` (${filePath})` : ''} must ` +
-                'default-export a function — add: ' +
+                'default-export a function. Add: ' +
                 'export default function (burger) { ... }'
         );
     }
@@ -161,7 +161,7 @@ export function assertConventionFile(stem: string): void {
     if ((FORBIDDEN_FILES as readonly string[]).includes(stem)) {
         throw new Error(
             `Forbidden convention file "${stem}" discovered (any of .ts/.js/.mjs). ` +
-                `BurgerAPI has no middleware or webhook concept — write ` +
+                `BurgerAPI has no middleware or webhook concept. Write ` +
                 `infrastructure code as hooks in "hooks.ts" instead.`
         );
     }

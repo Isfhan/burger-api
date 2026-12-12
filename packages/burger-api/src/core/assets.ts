@@ -72,7 +72,7 @@ export function diskAssetHandler(route: DiskAssetRoute): RequestHandler {
             throw new Error(
                 `[burger-api] Disk-backed asset serving ("${route.routePath}") ` +
                     'requires Bun. Use `burger-api build` to embed assets ' +
-                    'for other runtimes — see EmbeddedAsset / embeddedAssetHandler.'
+                    'for other runtimes. See EmbeddedAsset / embeddedAssetHandler.'
             );
         }
         const file = Bun.file(route.file);

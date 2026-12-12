@@ -135,8 +135,8 @@ export class WebSocketScanner {
             if (!split || split.stem !== 'hooks') continue;
             if (globalHooks) {
                 throw new Error(
-                    `Conflicting app-level hooks files "${globalHooks}" and "${path.join(parentDir, entry.name)}" — ` +
-                        `use only one of .ts/.js/.mjs.`
+                    `Conflicting app-level hooks files "${globalHooks}" and "${path.join(parentDir, entry.name)}". ` +
+                        `Use only one of .ts/.js/.mjs.`
                 );
             }
             globalHooks = path.resolve(path.join(parentDir, entry.name));
@@ -168,8 +168,8 @@ export class WebSocketScanner {
                 name !== ROUTE_CONSTANTS.WILDCARD_SIMPLE
             ) {
                 throw new Error(
-                    `Named wildcard folder '${name}' is not supported — ` +
-                        `use '${ROUTE_CONSTANTS.WILDCARD_SIMPLE}' (anonymous) instead.`
+                    `Named wildcard folder '${name}' is not supported. ` +
+                        `Use '${ROUTE_CONSTANTS.WILDCARD_SIMPLE}' (anonymous) instead.`
                 );
             }
             const isDynamic =
@@ -217,8 +217,8 @@ export class WebSocketScanner {
             const existing = wsFiles.get(split.stem);
             if (existing) {
                 throw new Error(
-                    `Conflicting convention files "${existing}" and "${abs}" in "${dir}" — ` +
-                        `use only one of .ts/.js/.mjs per convention file.`
+                    `Conflicting convention files "${existing}" and "${abs}" in "${dir}". ` +
+                        `Use only one of .ts/.js/.mjs per convention file.`
                 );
             }
             wsFiles.set(split.stem, abs);

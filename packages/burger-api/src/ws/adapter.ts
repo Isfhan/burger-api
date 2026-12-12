@@ -256,7 +256,7 @@ export class WebSocketAdapter {
         const route = this.getRouteFromWs(ws);
         if (!route) {
             console.warn(
-                '[burger-api] WebSocket connection has no matched route (socket data missing) — handlers will not run.'
+                '[burger-api] WebSocket connection has no matched route (socket data missing). Handlers will not run.'
             );
             return;
         }

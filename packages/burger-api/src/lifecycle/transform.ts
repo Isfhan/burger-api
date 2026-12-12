@@ -64,7 +64,7 @@ export function assertTransformKeys(
         if (RESERVED_TRANSFORM_KEYS.has(key)) {
             throw new Error(
                 `[burger-api] transform key "${key}" (${source}) is reserved ` +
-                    'by BurgerContext and would shadow a context member — rename it.'
+                    'by BurgerContext and would shadow a context member. Rename it.'
             );
         }
     }
@@ -103,7 +103,7 @@ function runTransformFrom(
         if (RESERVED.has(key)) {
             if (debug) {
                 console.warn(
-                    `[burger-api] transform key "${key}" is reserved — dropped`
+                    `[burger-api] transform key "${key}" is reserved and was dropped`
                 );
             }
             continue;

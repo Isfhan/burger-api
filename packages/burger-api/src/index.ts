@@ -1274,7 +1274,7 @@ export class Burger {
             for (const wsRoute of this.wsRouter?.getRoutes() ?? []) {
                 if (this.routes[wsRoute.path]) {
                     console.warn(
-                        `[burger-api] WebSocket route "${wsRoute.path}" is shadowed by an HTTP route on the same path — upgrades never reach it. Move one of them.`
+                        `[burger-api] WebSocket route "${wsRoute.path}" is shadowed by an HTTP route on the same path. Upgrades never reach it. Move one of them.`
                     );
                 }
             }
@@ -1292,7 +1292,7 @@ export class Burger {
             // Nothing to serve is a startup error, never a silent no-op.
             throw new Error(
                 this.emptyApiDir
-                    ? `[burger-api] No routes configured — the API directory "${this.emptyApiDir}" has no route files. ` +
+                    ? `[burger-api] No routes configured. The API directory "${this.emptyApiDir}" has no route files. ` +
                           'Each endpoint is a folder with a route.ts, e.g. src/api/hello/route.ts: ' +
                           'export async function GET(ctx) { return Response.json({ hello: "world" }); }'
                     : '[burger-api] No routes configured! Please provide apiDir/pageDir (for dev) or apiRoutes/pageRoutes (for production builds) when initializing the Burger class.'
@@ -1330,10 +1330,10 @@ export class Burger {
         if (!this.wsAdapter) {
             throw new Error(
                 this.routesProcessed
-                    ? '[burger-api] createNodeWsBridge(): no WebSocket routes are configured — ' +
-                          'add wsDir / wsRoutes / burger.websocket() first.'
+                    ? '[burger-api] createNodeWsBridge(): no WebSocket routes are configured. ' +
+                          'Add wsDir / wsRoutes / burger.websocket() first.'
                     : '[burger-api] createNodeWsBridge() was called too early. Call it after ' +
-                          '`const fetch = await burger.fetchHandler();` (or `await burger.serve()`) — ' +
+                          '`const fetch = await burger.fetchHandler();` (or `await burger.serve()`). ' +
                           'WebSocket routes are processed there.'
             );
         }
@@ -1387,7 +1387,7 @@ function warnTransportLevelWsConfig(
             console.warn(
                 `[burger-api] WebSocket route "${path}": config.${key} is ` +
                     'connection-level and can only be set globally via ' +
-                    'burger.wsConfig() — the per-route value is ignored.'
+                    'burger.wsConfig(). The per-route value is ignored.'
             );
         }
     }

@@ -215,8 +215,8 @@ export class Trie {
             ) {
                 if (i < segments.length - 1) {
                     throw new Error(
-                        `Wildcard segment "*" must be the last segment in route path "${path}" — ` +
-                            `segments after a wildcard can never be matched.`
+                        `Wildcard segment "*" must be the last segment in route path "${path}". ` +
+                            `Segments after a wildcard can never be matched.`
                     );
                 }
                 wildcardIndex = i;
@@ -581,8 +581,8 @@ class LegacyTrie {
             ) {
                 if (i < segments.length - 1) {
                     throw new Error(
-                        `Wildcard segment "*" must be the last segment in route path "${path}" — ` +
-                            `segments after a wildcard can never be matched.`
+                        `Wildcard segment "*" must be the last segment in route path "${path}". ` +
+                            `Segments after a wildcard can never be matched.`
                     );
                 }
                 if (!node.wildcardChild) {
