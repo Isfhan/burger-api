@@ -1,0 +1,93 @@
+name: Publish MCP server to npm
+
+on:
+    push:
+        tags:
+            - 'mcp/v*'
+    workflow_dispatch:
+        inputs:
+            version:
+                description: 'Version to publish (e.g., mcp/v0.1.0)'
+                required: true
+                type: string
+
+env:
+    BUN_VERSION: 1.4.4
+
+jobs:
+    publish:
+        name: Publish to npm
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            id-token: write
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+            - name: Setup Bun
+              uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+              with:
+                  bun-version: ${{ env.BUN_VERSION }}
+
+            - name: Setup Node.js (for npm)
+              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+              with:
+                  node-version: '24'
+                  registry-url: 'https://registry.npmjs.org'
+
+            - name: Install dependencies
+              run: bun install --frozen-lockfile
+
+            - name: Get version from tag
+              run: |
+                  if [ "${{ github.event.inputs.version }}" != "" ]; then
+                    VERSION="${{ github.event.inputs.version }}"
+                  else
+                    VERSION="${GITHUB_REF#refs/tags/}"
+                  fi
+                  VERSION="${VERSION#mcp/}"
+                  VERSION="${VERSION#v}"
+                  echo "VERSION=${VERSION}" >> $GITHUB_ENV
+              shell: bash
+
+            - name: Verify package.json version matches tag
+              run: |
+                  cd packages/mcp
+                  PACKAGE_VERSION=$(bun -e "console.log(require('./package.json').version)")
+                  if [ "$PACKAGE_VERSION" != "${{ env.VERSION }}" ]; then
+                    echo "Version mismatch: package.json has $PACKAGE_VERSION but tag is ${{ env.VERSION }}"
+                    exit 1
+                  fi
+              shell: bash
+
+            - name: Build framework (the tests run a dev server)
+              run: |
+                  cd packages/burger-api
+                  bun run build
+              shell: bash
+
+            - name: Run MCP tests
+              run: |
+                  cd packages/mcp
+                  bun run typecheck
+                  bun run test
+              shell: bash
+
+            # bun pm pack turns the workspace:^ dependency on the CLI into a
+            # real version range; npm publish would ship it unchanged.
+            - name: Pack
+              run: |
+                  cd packages/mcp
+                  bun pm pack --destination ../../dist-mcp
+                  tar -xOzf ../../dist-mcp/*.tgz package/package.json | grep '"@burger-api/cli"'
+                  if tar -xOzf ../../dist-mcp/*.tgz package/package.json | grep -q 'workspace:'; then
+                    echo "workspace: protocol left in package.json"
+                    exit 1
+                  fi
+              shell: bash
+
+            - name: Publish to npm
+              run: npm publish dist-mcp/*.tgz --access public --provenance --tag latest
+              env:
+                  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

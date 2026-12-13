@@ -7,6 +7,10 @@
   "bin": {
     "burger-api": "src/index.ts"
   },
+  "exports": {
+    "./api": "./src/api.ts",
+    "./package.json": "./package.json"
+  },
   "files": [
     "src",
     "README.md",

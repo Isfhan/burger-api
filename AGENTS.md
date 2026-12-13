@@ -12,7 +12,8 @@ hook-based request lifecycle, small core + rich ecosystem.
 - **Tech:** Bun >= 1.4.4 (primary), Node 24+ / edge where practical.
   TypeScript and JavaScript ESM (`.ts` / `.js` / `.mjs`). Zod ^4 / Standard Schema.
 - **Packages:** `burger-api` (framework), `@burger-api/cli`,
-  `@burger-api/node-server` (plain Node 24+ server, WebSocket via `ws`).
+  `@burger-api/node-server` (plain Node 24+ server, WebSocket via `ws`),
+  `@burger-api/mcp` (MCP server for coding agents, stdio).
 - **Status:** 1.0.0-beta. The public API below is locked; core uses
   `BurgerContext` and the six hook names.
 - **Homepage:** https://burger-api.com
@@ -184,8 +185,14 @@ runs `test:all` on Bun 1.4.4 + Node 24 and 26.
   `adapter/web-standard/` (`toFetchHandler`, WinterCG).
 - `packages/cli/`: create, add, list, skills, generate, dev, start, build,
   build:exec, inspect, doctor. `create` scaffolds `AGENTS.md` (no CLAUDE.md) and
-  `src/types.ts`; `--lang ts|js`, `--defaults`, `--local`.
+  `src/types.ts` and `.mcp.json`; `--lang ts|js`, `--defaults`, `--local`.
+  `dev` writes `.burger/dev.json` and `.burger/dev.log` for the MCP server.
+  `src/api.ts` (`@burger-api/cli/api`) is the programmatic API the MCP uses.
 - `packages/node-server/`: Node `http` bridge + WebSocket for `fetchHandler`.
+- `packages/mcp/`: `@burger-api/mcp`, built on the official MCP SDK
+  (`@modelcontextprotocol/server`, `serveStdio`: MCP 2026-07-28 and 2025).
+  Tools in `src/server.ts`; stdout carries MCP messages only. Published by
+  `release-mcp-npm.yml` (tag `mcp/v*`) after the CLI version it needs.
 - `ecosystem/hooks/`, `ecosystem/plugins/`, `ecosystem/skills/`: official
   ecosystem (each with its own README).
 - `ecosystem/skills/burger-api/` is also the docs shipped in the package:

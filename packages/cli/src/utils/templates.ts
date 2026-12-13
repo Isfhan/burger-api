@@ -228,6 +228,9 @@ dist/
 .build/
 *.exe
 
+# burger-api dev state (read by the MCP server)
+.burger/
+
 # OS files
 .DS_Store
 Thumbs.db
@@ -1594,6 +1597,9 @@ export function generateAgentsMd(
     } else {
         lines.push('- Skill: run `burger-api skills install`');
     }
+    lines.push(
+        '- MCP server: `.mcp.json` runs `@burger-api/mcp` (routes, OpenAPI, doctor, dev logs, and calls to the local dev server).'
+    );
     lines.push('- Docs: https://burger-api.com/docs');
     lines.push('- LLM context: https://burger-api.com/llms.txt');
     lines.push('');
@@ -1772,8 +1778,20 @@ export async function createProject(
         join(targetDir, 'AGENTS.md'),
         generateAgentsMd(options, result.skillsInstalled === true)
     );
+    // Project-scope MCP config, read by Claude Code (other agents: see docs).
+    await Bun.write(join(targetDir, '.mcp.json'), generateMcpJson());
 
     return result;
+}
+
+/** `.mcp.json` for a new project: the BurgerAPI MCP server over stdio. */
+export function generateMcpJson(): string {
+    const config = {
+        mcpServers: {
+            'burger-api': { type: 'stdio', command: 'bunx', args: ['@burger-api/mcp'] },
+        },
+    };
+    return JSON.stringify(config, null, 2) + '\n';
 }
 
 /** Outcome of the optional steps in {@link createProject}. */

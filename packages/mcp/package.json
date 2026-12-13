@@ -1,0 +1,54 @@
+{
+  "name": "@burger-api/mcp",
+  "version": "0.1.0",
+  "description": "MCP server for BurgerAPI projects: lets your coding agent see your routes, OpenAPI spec, doctor checks and dev server logs, and call your local routes.",
+  "type": "module",
+  "bin": {
+    "burger-api-mcp": "src/index.ts"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test --timeout 60000"
+  },
+  "dependencies": {
+    "@burger-api/cli": "workspace:^",
+    "@modelcontextprotocol/server": "^2.5.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.5.0",
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": ">=5"
+  },
+  "keywords": [
+    "burger-api",
+    "mcp",
+    "model-context-protocol",
+    "mcp-server",
+    "ai-native",
+    "ai-agents",
+    "coding-agents",
+    "bun"
+  ],
+  "author": "Isfhan Ahmed",
+  "license": "MIT",
+  "homepage": "https://burger-api.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Isfhan/burger-api.git",
+    "directory": "packages/mcp"
+  },
+  "engines": {
+    "bun": ">=1.4.4"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -197,6 +197,20 @@ describe('create writes AGENTS.md', () => {
         expect(existsSync(join(dir, 'CLAUDE.md'))).toBe(false);
     });
 
+    it('writes .mcp.json for the BurgerAPI MCP server and names it in AGENTS.md', async () => {
+        const dir = await scaffold('ts-mcp', { lang: 'ts' });
+        const config = JSON.parse(await readFile(join(dir, '.mcp.json'), 'utf8'));
+        expect(config).toEqual({
+            mcpServers: {
+                'burger-api': { type: 'stdio', command: 'bunx', args: ['@burger-api/mcp'] },
+            },
+        });
+        const agents = await readFile(join(dir, 'AGENTS.md'), 'utf8');
+        expect(agents).toContain('@burger-api/mcp');
+        const gitignore = await readFile(join(dir, '.gitignore'), 'utf8');
+        expect(gitignore).toContain('.burger/');
+    });
+
     it('reflects pages and ws in the written file', async () => {
         const dir = await scaffold('ts-pages-ws', {
             usePages: true,
