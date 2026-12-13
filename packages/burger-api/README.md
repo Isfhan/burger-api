@@ -10,10 +10,15 @@
   <a href="https://bun.sh"><img src="https://img.shields.io/badge/Bun-1.4.4%2B-black?logo=bun" alt="Bun 1.4.4+" /></a>
 </p>
 
-**burger-api** is a fast, file-based API framework for Bun, for TypeScript and
-JavaScript. Write routes as files, validate with the schema library you like,
-and get OpenAPI docs for free. Deploy to Bun, Node, Cloudflare Workers, Deno or
-Vercel.
+**AI-native. Bun-fast. Type-safe.**
+
+**burger-api** is a file-based API framework for Bun, for TypeScript and
+JavaScript, built for you and your coding agent. Write routes as files,
+validate with the schema library you like, and get OpenAPI docs for free.
+Deploy to Bun, Node, Cloudflare Workers, Deno or Vercel.
+
+Coding agents: read `node_modules/burger-api/dist/docs/README.md`. It matches
+the installed version.
 
 > **1.0.0-beta is a new BurgerAPI**, rewritten from the ground up. Coming from
 > `0.9.7`? Read the [migration guide](https://burger-api.com/docs/migration).
@@ -79,6 +84,24 @@ export const POST = defineRoute(PostSchema, (ctx) => {
 
 `POST /api/users` now validates the body, returns a clear `422` error when it
 is wrong, and shows up in the docs at `/docs`.
+
+## Built for coding agents
+
+Every project is ready for coding agents from the first command:
+
+- **`AGENTS.md`:** `burger-api create` writes the project rules agents read
+  first: commands, layout and conventions.
+- **Agent skill:** installed for Claude Code, Codex, OpenCode and other tools
+  that read the agentskills.io format.
+- **Docs in the package:** `node_modules/burger-api/dist/docs/` matches the
+  version you installed, so agents stop guessing from old examples.
+- **One file, one job:** `route.ts`, `schema.ts`, `hooks.ts` and
+  `config.ts` keep each concern in a predictable place.
+- **Feedback agents can act on:** typed `ctx.validated`, startup errors that
+  say how to fix the problem, and `burger-api doctor --json` /
+  `inspect --json` for machine-readable checks.
+- **Markdown docs:** every page at [burger-api.com](https://burger-api.com) is
+  also available as Markdown, plus `llms.txt`.
 
 ## Features
 

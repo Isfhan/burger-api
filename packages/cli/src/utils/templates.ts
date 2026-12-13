@@ -1584,6 +1584,9 @@ export function generateAgentsMd(
 
     lines.push('## Learn more');
     lines.push('');
+    lines.push(
+        '- Docs for the installed version: `node_modules/burger-api/dist/docs/README.md`. Read these first; they match the burger-api version in package.json.'
+    );
     if (skillsInstalled) {
         lines.push(
             '- Skill: `.agents/skills/burger-api/` and `.claude/skills/burger-api/`'

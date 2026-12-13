@@ -188,6 +188,9 @@ runs `test:all` on Bun 1.4.4 + Node 24 and 26.
 - `packages/node-server/`: Node `http` bridge + WebSocket for `fetchHandler`.
 - `ecosystem/hooks/`, `ecosystem/plugins/`, `ecosystem/skills/`: official
   ecosystem (each with its own README).
+- `ecosystem/skills/burger-api/` is also the docs shipped in the package:
+  `packages/burger-api/scripts/copy-docs.ts` copies it to `dist/docs/` on
+  build. Keep it current with every user-visible change.
 - Router: `serve()` registers per-method Bun native routes. The fetch path does
   one `Map` lookup for every exact static path (pages, assets, docs, static API
   routes), then a radix trie for dynamic routes (`engine: 'regex'` opts into a

@@ -1,7 +1,7 @@
 {
   "name": "@burger-api/cli",
   "version": "1.0.0-beta.7",
-  "description": "Official CLI for BurgerAPI: create projects, add hooks and plugins, run a dev server, and build for Bun, Node, Cloudflare Workers, Deno and Vercel.",
+  "description": "Official CLI for BurgerAPI, the AI-native API framework for Bun: create projects ready for coding agents (AGENTS.md and agent skill), add hooks and plugins, run a dev server, and build for Bun, Node, Cloudflare Workers, Deno and Vercel.",
   "module": "src/index.ts",
   "type": "module",
   "bin": {
@@ -44,7 +44,12 @@
     "burger-api",
     "cli",
     "framework",
-    "bun"
+    "bun",
+    "ai-native",
+    "ai-agents",
+    "coding-agents",
+    "agents-md",
+    "agent-skills"
   ],
   "author": "Isfhan Ahmed",
   "license": "MIT",

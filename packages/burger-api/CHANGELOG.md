@@ -1,5 +1,11 @@
 # Changelog: burger-api
 
+## Unreleased
+
+- **Docs for coding agents in the package.** `node_modules/burger-api/dist/docs/`
+  holds the burger-api docs for the installed version, so agents read docs that
+  match your code instead of older examples.
+
 ## 1.0.0-beta.5 (December 12, 2026)
 
 - `serve()` returns the port it is listening on. With `serve(0)` the system
