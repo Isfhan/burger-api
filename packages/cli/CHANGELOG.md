@@ -1,6 +1,6 @@
 # Changelog: @burger-api/cli
 
-## Unreleased
+## 1.0.0-beta.8 (December 14, 2026)
 
 - The `AGENTS.md` that `create` writes points coding agents to the docs
   bundled with the installed burger-api (`node_modules/burger-api/dist/docs/`).

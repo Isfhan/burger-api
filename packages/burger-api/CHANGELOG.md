@@ -1,6 +1,6 @@
 # Changelog: burger-api
 
-## Unreleased
+## 1.0.0-beta.6 (December 14, 2026)
 
 - **Docs for coding agents in the package.** `node_modules/burger-api/dist/docs/`
   holds the burger-api docs for the installed version, so agents read docs that
