@@ -88,6 +88,6 @@ jobs:
               shell: bash
 
             - name: Publish to npm
-              run: npm publish dist-mcp/*.tgz --access public --provenance --tag latest
+              run: npm publish ./dist-mcp/*.tgz --access public --provenance --tag latest
               env:
                   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
