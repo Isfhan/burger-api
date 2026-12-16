@@ -1,6 +1,7 @@
 # BurgerAPI Examples
 
-Each example demonstrates one framework feature. All examples use `bun link burger-api` for local development.
+Each example shows one framework feature. Every example depends on
+`burger-api` through `link:burger-api`, so it uses your local checkout.
 
 ## Setup
 
@@ -21,9 +22,13 @@ bun run src/index.ts
 
 ## Run all example tests
 
+From `packages/burger-api` (needs `bun run build` first):
+
 ```bash
 bun run test:examples
 ```
+
+Each example's `api.test.ts` starts its own server.
 
 ## Examples
 
@@ -31,23 +36,23 @@ bun run test:examples
 
 | Name | Feature |
 |------|---------|
-| `basic` | Minimal app — single route |
-| `basic-js` | Minimal JavaScript app — `.js` routes with JSDoc |
+| `basic` | Minimal app with a single route |
+| `basic-js` | Minimal JavaScript app: `.js` routes with JSDoc |
 | `routing` | File-based routing, dynamic params, groups |
 | `nested-dynamic-routes` | Deeply nested `[userId]/[postId]` params |
 | `wildcard-routes` | `[...]` catch-all routes, priority rules |
 | `lifecycle-hooks` | All 6 hook points |
-| `page-routing` | File-based page routing — HTML and TSX pages |
-| `production-app` | Auth, rate limiting, CORS, OpenAPI |
+| `page-routing` | File-based page routing: HTML and TSX pages |
+| `production-app` | Global hooks and OpenAPI; built by the CLI build tests |
 
 ### Validation & Errors (4)
 
 | Name | Feature |
 |------|---------|
-| `validation` | Zod validation — query, body, params, headers, cookies |
+| `validation` | Zod validation: query, body, params |
 | `validation-advanced` | Coercion, response validation, shared schemas |
-| `error-handling` | ValidationError → 422 RFC 9457 |
-| `error-classes` | NotFoundError, UnauthorizedError, ForbiddenError |
+| `error-handling` | `ValidationError` to 422 RFC 9457 |
+| `error-classes` | `NotFoundError`, `UnauthorizedError`, `ForbiddenError` |
 
 ### OpenAPI (1)
 
@@ -72,34 +77,34 @@ bun run test:examples
 
 | Name | Feature |
 |------|---------|
-| `context` | All BurgerContext properties deep dive |
+| `context` | The main `BurgerContext` properties |
 | `cors` | CORS via ecosystem hook |
 
 ### Ecosystem (2)
 
 | Name | Feature |
 |------|---------|
-| `ecosystem-hooks` | All 8 official lifecycle hooks |
-| `ecosystem-plugins` | api-key plugin |
+| `ecosystem-hooks` | All 8 official hooks |
+| `ecosystem-plugins` | The `api-key` plugin |
 
 ### WebSocket (1)
 
 | Name | Feature |
 |------|---------|
-| `websocket-chat` | WebSocket with hooks, services, config |
+| `websocket-chat` | File-based WebSocket route with hooks, services and config |
 
 ### Deploy (3)
 
 | Name | Feature |
 |------|---------|
-| `deploy-cloudflare` | Cloudflare Workers — `wrangler.toml` + fetch export |
-| `deploy-vercel` | Vercel Functions — `vercel.json` + fetch export |
-| `deploy-deno` | Deno — `deno serve` fetch export |
+| `deploy-cloudflare` | Cloudflare Workers: `wrangler.toml` + fetch export |
+| `deploy-vercel` | Vercel Functions: `vercel.json` + fetch export |
+| `deploy-deno` | Deno: `deno serve` fetch export |
 
 ## Conventions
 
 - Each example has `src/` with the app code
 - Tests live at the example root (`api.test.ts`)
-- All imports use `'burger-api'` (via `bun link`)
+- All imports use `'burger-api'` (linked to the local package)
 - Route convention files: `route.ts`, `schema.ts`, `hooks.ts`, `openapi.ts`, `config.ts`
-- Application convention files: `index.ts`, `hooks.ts`, `plugins.ts`, `providers.ts`, `openapi.config.ts`
+- App files: `index.ts`, `hooks.ts`, `plugins.ts`, `providers.ts`, `openapi.config.ts`, `types.ts`

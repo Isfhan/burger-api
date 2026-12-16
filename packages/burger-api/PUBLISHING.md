@@ -31,14 +31,16 @@ cd ../my-test-app && bun add ../burger-api/packages/burger-api/burger-api-<versi
 
 ## Release
 
-1. Set `"version"` in `packages/burger-api/package.json` (for example
-   `1.0.1`).
-2. Add the release to `CHANGELOG.md` with its date.
-3. Commit on `main` and push.
-4. Tag and push the tag. The tag must match the version exactly:
+1. Open a `chore/release-*` pull request that sets `"version"` in
+   `packages/burger-api/package.json` (for example `1.0.1`) and adds the date
+   to the release in `CHANGELOG.md`.
+2. Merge it into `main`.
+3. Put an annotated tag on the merge commit and push it. The tag must match
+   the version exactly:
 
    ```bash
-   git tag burger-api/v1.0.1
+   git checkout main && git pull
+   git tag -a burger-api/v1.0.1 -m "burger-api v1.0.1"
    git push origin burger-api/v1.0.1
    ```
 
@@ -46,8 +48,8 @@ The workflow then:
 
 1. checks that `package.json` matches the tag,
 2. builds, typechecks and runs the example tests,
-3. publishes with `npm publish --access public --provenance --tag latest`,
-4. checks that the new version is on npm.
+3. runs `npm pack --dry-run` to list the files,
+4. publishes with `npm publish --access public --provenance --tag latest`.
 
 If a run fails after the tag is pushed, fix the problem and start the workflow
 again from the Actions tab (**Run workflow**, with the same version). There is
@@ -60,6 +62,7 @@ New projects install `burger-api` from npm, so publish it first:
 1. `burger-api/v*`
 2. `node-server/v*` (depends on `burger-api`)
 3. `cli/v*` (scaffolds projects that depend on both)
+4. `mcp/v*` (depends on the CLI version it needs)
 
 ## Versions
 

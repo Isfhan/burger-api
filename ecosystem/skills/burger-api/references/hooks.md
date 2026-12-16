@@ -33,11 +33,14 @@ export const onRequest = [
 
 Place hooks in a route directory's `hooks.ts`; they apply only to that route.
 `onRequest` is app/plugin scope only (it runs before a route is even
-matched, so it can't be scoped to one route), so declaring it in a route's
-`hooks.ts` is a compile error. Use `beforeRoute` for route-scoped logic:
+matched, so it can't be scoped to one route). In a route's `hooks.ts` it is
+ignored and BurgerAPI prints a warning at startup. Use `beforeRoute` for
+route-scoped logic:
 
 ```typescript
 // api/protected/hooks.ts
+import type { BurgerContext } from 'burger-api';
+
 export const beforeRoute = [
     async (ctx: BurgerContext) => {
         const token = ctx.headers.get('Authorization');

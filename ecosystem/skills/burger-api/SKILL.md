@@ -9,9 +9,9 @@ description: Build APIs with BurgerAPI: Bun-first, file-based routing, Standard 
 
 ## Overview
 
-BurgerAPI is a Bun-first, WinterCG-compatible TypeScript framework. It runs
-on Bun 1.4.4+ (primary), Node 24+, and other WinterCG targets through
-`toFetchHandler`.
+BurgerAPI is a Bun-first, WinterCG-compatible TypeScript and JavaScript API
+framework. It runs on Bun 1.4.4+ (primary), Node 24+, and other WinterCG
+targets through `toFetchHandler`.
 
 - File-based routing (route = directory of sibling files)
 - **Hooks** = request lifecycle
@@ -30,6 +30,7 @@ src/
   plugins.ts                 # register plugins
   providers.ts               # declare shared services → ctx.services
   hooks.ts                   # global hooks
+  openapi.config.ts          # OpenAPI metadata, docs UI, docs auth
   types.ts                   # app-wide type extensions (TS projects)
   api/<path>/
     route.ts
@@ -51,12 +52,15 @@ Groups `(name)` only strip from the URL.
 | File | Role |
 |------|------|
 | `route.ts` | `export async function GET(ctx: BurgerContext)`; with a schema, `defineRoute(GetSchema, (ctx) => …)` types `ctx.validated` |
-| `schema.ts` | `export const GET = { body, query, params, ... }` |
-| `hooks.ts` | Route hooks |
+| `schema.ts` | `export const GET = { body, form, query, params, headers, cookies, response }` |
+| `hooks.ts` | Route hooks (no `onRequest`: it runs before routing) |
 | `openapi.ts` | `export const GET = { summary, tags, ... }` |
-| `config.ts` | Route options (auth, cache, timeout, …) |
+| `config.ts` | Route options, read as `ctx.config` (core reads only `responseValidation`; `auth`, `cache`, `timeout` and others are for plugins and hooks) |
 
 Per-method named exports (`GET`, `POST`, …) on route/schema/openapi.
+Files can be `.ts`, `.js` or `.mjs`; never mix `route.ts` and `route.js` in
+one directory. `middleware.*`, `use.*` and `webhook.*` are forbidden files
+(startup error).
 
 `config.ts` can also override per method: `export default { auth: false }`
 plus `export const POST = { auth: { required: true } }`. Each method gets a
@@ -65,17 +69,26 @@ shallow merge of default + its own export (method keys win).
 ## Quick start
 
 ```ts
-import { Burger } from "burger-api";
+// src/index.ts: new Burger({...}) and serve() only
+import { Burger } from 'burger-api';
 
 const app = new Burger({
-  apiDir: "./src/api",
-  apiPrefix: "/api",
-  title: "My API",
-  version: "1.0.0",
+    apiDir: './src/api',
+    apiPrefix: '/api',
+    title: 'My API',
+    version: '1.0.0',
 });
 
 await app.serve(4000);
 ```
+
+`serve()` resolves to the port the server bound. `serve(0)` picks a free
+port, which is handy in tests.
+
+Other runtimes: `await app.fetchHandler()` or `toFetchHandler(app)` gives a
+`(request, env?, ctx?) => Promise<Response>` for Cloudflare Workers, Vercel,
+Deno and Node 24+ (HTTP only). On plain Node, `serve(app)` from
+`@burger-api/node-server` runs an HTTP server with WebSocket support.
 
 ## Routing
 
@@ -85,8 +98,10 @@ await app.serve(4000);
 
 ```ts
 // route.ts
+import type { BurgerContext } from 'burger-api';
+
 export async function GET(ctx: BurgerContext): Promise<Response> {
-  return Response.json({ id: ctx.params.id });
+    return Response.json({ id: ctx.params.id });
 }
 ```
 
@@ -115,12 +130,17 @@ Handlers and hooks receive `ctx`:
 ## Validation (`schema.ts`)
 
 ```ts
+import { z } from 'zod';
+
 export const POST = {
-  body: z.object({ name: z.string() }),
-  response: { 201: z.object({ id: z.string(), name: z.string() }) },
+    body: z.object({ name: z.string() }),
+    response: { 201: z.object({ id: z.string(), name: z.string() }) },
 };
 ```
 
+- Slots: `params`, `query`, `headers`, `cookies`, `body` (JSON), `form`
+  (multipart or urlencoded, files included; a method has `body` or `form`,
+  not both), `response` (keyed by status like `200` or class like `2xx`)
 - After `transform`, before `beforeRoute`
 - Failure: throw `ValidationError` → `onError` → default **422** + RFC 9457
 
@@ -142,8 +162,12 @@ response hooks (`afterRoute` / `mapResponse`) run nearest-first
 
 ```ts
 // src/hooks.ts
+import type { BurgerContext } from 'burger-api';
+
 export const onRequest = [/* ... */];
-export const onError = (err, ctx) => { /* ... */ };
+export const onError = (err: Error, ctx: BurgerContext) => {
+    /* return a Response, or undefined to use the default */
+};
 ```
 
 Hook return contracts are enforced at compile time: `ForwardHook`
@@ -170,10 +194,10 @@ errors and `onError` responses, and see the final status.
 
 ```ts
 // src/plugins.ts
-import type { PluginRegistrar } from "burger-api";
+import type { PluginRegistrar } from 'burger-api';
 
 export default (burger: PluginRegistrar) => {
-  burger.usePlugin(/* official plugin */);
+    burger.usePlugin(/* official plugin */);
 };
 ```
 
@@ -185,15 +209,17 @@ route compilation if called this early).
 
 ```ts
 // src/providers.ts
-import type { ProviderRegistrar } from "burger-api";
+import type { ProviderRegistrar } from 'burger-api';
 
 export default (burger: ProviderRegistrar) => {
-  burger.provide("db", db);
+    burger.provide('db', db);
 };
 
 // route
 const db = ctx.services.db;
 ```
+
+Type `ctx.services.db` by augmenting `BurgerServices` in `src/types.ts`.
 
 `ProviderRegistrar` exposes only `provide`, for the same reason.
 
@@ -206,23 +232,23 @@ Implemented through official **ecosystem plugins** under `ecosystem/plugins/` (J
 
 ```ts
 // config.ts
-import type { RouteConfig } from "burger-api";
+import type { RouteConfig } from 'burger-api';
 
 export default {
-  auth: false,
-  // or { required: true, roles: ["admin"] }
+    auth: false,
+    // or { required: true, roles: ['admin'] }
 } satisfies RouteConfig;
 ```
 
-`RouteConfig` declares `responseValidation?: "off" | "dev" | "enforce"`
+`RouteConfig` declares `responseValidation?: 'off' | 'dev' | 'enforce'`
 built in. Other keys (`satisfies` accepts any shape) compile as-is, but
 reading them back via `ctx.config.auth` requires augmenting `RouteConfig`:
 
 ```ts
-declare module "burger-api" {
-  interface RouteConfig {
-    auth?: boolean | { required?: boolean; roles?: string[] };
-  }
+declare module 'burger-api' {
+    interface RouteConfig {
+        auth?: boolean | { required?: boolean; roles?: string[] };
+    }
 }
 ```
 
@@ -249,32 +275,39 @@ the plugin default-denies the upgrade.
 
 ```typescript
 interface Plugin {
-  name: string;
-  hooks?: GlobalHooks; // plugin scope: onRequest is allowed here, unlike route-level RouteHooks
+    name: string;
+    hooks?: GlobalHooks; // plugin scope: onRequest is allowed here, unlike route-level RouteHooks
 }
 ```
+
+`usePlugin()` also takes a factory, `() => Plugin | Promise<Plugin>`. A plugin
+contributes hooks only; services come from `providers.ts`.
 
 ### Creating a plugin
 
 ```typescript
 // ecosystem/plugins/my-plugin/my-plugin.ts
-import type { Plugin, BurgerContext } from "burger-api";
+import type { Plugin, BurgerContext } from 'burger-api';
 
-export function myPlugin(options?: MyPluginOptions): Plugin {
-  return {
-    name: "my-plugin",
-    hooks: {
-      transform: {
-        myField: (ctx: BurgerContext) => {
-          // Transform hook - attaches to context
-          return { value: "data" };
+export interface MyPluginOptions {
+    /* ... */
+}
+
+export function myPlugin(options: MyPluginOptions = {}): Plugin {
+    return {
+        name: 'my-plugin',
+        hooks: {
+            transform: {
+                // Sets ctx.myField (augment BurgerContext to type it)
+                myField: (ctx: BurgerContext) => {
+                    return { value: 'data' };
+                },
+            },
+            beforeRoute: (ctx: BurgerContext) => {
+                // Auth checks, validation, etc.
+            },
         },
-      },
-      beforeRoute: (ctx: BurgerContext) => {
-        // Auth checks, validation, etc.
-      },
-    },
-  };
+    };
 }
 ```
 
@@ -284,11 +317,11 @@ Register plugins in `src/plugins.ts`:
 
 ```typescript
 // src/plugins.ts
-import type { PluginRegistrar } from "burger-api";
-import { myPlugin } from "./ecosystem/plugins/my-plugin/my-plugin";
+import type { PluginRegistrar } from 'burger-api';
+import { myPlugin } from '../ecosystem/plugins/my-plugin/my-plugin';
 
 export default (burger: PluginRegistrar) => {
-  burger.usePlugin(myPlugin({ /* options */ }));
+    burger.usePlugin(myPlugin({ /* options */ }));
 };
 ```
 
@@ -304,7 +337,7 @@ ecosystem/plugins/<name>/
 
 ### Available plugins
 
-- `jwt-auth`: JWT authentication (HS256/HS384/HS512, RS256, ES256)
+- `jwt-auth`: JWT authentication (HS256/384/512, RS256/384/512, ES256/384/512)
 - `session`: Session management with configurable stores
 - `api-key`: API key authentication via headers
 - `basic-auth`: HTTP Basic authentication
@@ -323,13 +356,15 @@ ecosystem/plugins/<name>/
 ## CLI
 
 ```bash
-burger-api create <name>
-burger-api dev | build | start
-burger-api add <hook-or-plugin>
-burger-api generate route users   # alias: g
-burger-api inspect | doctor
+burger-api create <name>             # also writes AGENTS.md and .mcp.json
+burger-api dev | start               # dev: hot reload; start: production
+burger-api build [file]              # --target bun|node|cloudflare|deno|vercel
+burger-api build:exec [file]         # standalone executable
+burger-api add <hook-or-plugin...>
+burger-api generate route users      # alias: g; also ws, hook, plugin
+burger-api inspect | doctor          # both take --json
 burger-api skills install|list|available
-burger-api list
+burger-api list                      # alias: ls
 ```
 
 `burger.build.ts` is build-time only (dirs, prefixes, debug). Debug output
@@ -339,10 +374,11 @@ turns on with `debug: true` in `new Burger({ ... })` or
 ## MCP server
 
 When the `burger-api` MCP server is connected (`.mcp.json` runs
-`bunx @burger-api/mcp`), use it to check your work: `list_routes` and
-`run_doctor` work any time; with `burger-api dev` running, `call_route` sends a
-request to the local dev server, `get_dev_logs` shows startup errors and crashes,
-and `get_openapi` returns the generated spec.
+`bunx @burger-api/mcp`), use it to check your work. `project_info`,
+`list_routes` and `run_doctor` work any time. With `burger-api dev` running
+(it writes `.burger/dev.json` and `.burger/dev.log`), `call_route` sends a
+request to the local dev server, `get_dev_logs` shows startup errors and
+crashes, and `get_openapi` returns the generated spec.
 
 ## Ecosystem layout
 

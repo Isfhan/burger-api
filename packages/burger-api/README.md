@@ -95,6 +95,9 @@ Every project is ready for coding agents from the first command:
   that read the agentskills.io format.
 - **Docs in the package:** `node_modules/burger-api/dist/docs/` matches the
   version you installed, so agents stop guessing from old examples.
+- **MCP server:** [`@burger-api/mcp`](https://www.npmjs.com/package/@burger-api/mcp)
+  (set up in `.mcp.json` by `create`) lets agents see routes, OpenAPI, doctor
+  results and dev logs, and call the local dev server.
 - **One file, one job:** `route.ts`, `schema.ts`, `hooks.ts` and
   `config.ts` keep each concern in a predictable place.
 - **Feedback agents can act on:** typed `ctx.validated`, startup errors that
@@ -110,15 +113,17 @@ Every project is ready for coding agents from the first command:
 - **Hooks:** `onRequest`, `transform`, `beforeRoute`, `afterRoute`,
   `mapResponse` and `onError`, global in `src/hooks.ts` or per route.
 - **Validation:** any Standard Schema library (Zod, Valibot, ArkType) for body,
-  query, params, headers, cookies and responses. Errors follow RFC 9457.
+  form data, query, params, headers, cookies and responses. Errors follow RFC 9457.
 - **OpenAPI 3.1:** generated from your routes and schemas, with Swagger UI,
   Scalar or Redoc.
 - **Plugins and providers:** add hooks with `burger.usePlugin()`, share services
   with `burger.provide()`.
 - **WebSockets:** file-based routes under `src/websocket/`.
 - **Pages:** HTML pages and static assets under `src/pages/`.
-- **Deploy anywhere:** `app.serve()` on Bun, `toFetchHandler(app)` for Node,
-  Cloudflare Workers, Deno and Vercel.
+- **Deploy anywhere:** `app.serve()` on Bun, `toFetchHandler(app)` for
+  Cloudflare Workers, Deno and Vercel, and
+  [`@burger-api/node-server`](https://www.npmjs.com/package/@burger-api/node-server)
+  for Node.
 - **JavaScript is first-class:** the same conventions in `.js` and `.mjs`.
 
 ## Ecosystem

@@ -1,0 +1,48 @@
+name: Bug report
+description: Something in burger-api, the CLI, node-server or the MCP server does not work.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! A small project that shows the problem helps us fix it fast.
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options:
+        - burger-api
+        - "@burger-api/cli"
+        - "@burger-api/node-server"
+        - "@burger-api/mcp"
+        - Ecosystem hook or plugin
+        - Docs website
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: Steps, a code sample, or a link to a repo.
+      render: ts
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: burger-api doctor output
+      description: Run `burger-api doctor` in your project and paste the output.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: burger-api 1.0.0-beta.6, @burger-api/cli 1.0.0-beta.9, Bun 1.4.5, Windows 11
+    validations:
+      required: true

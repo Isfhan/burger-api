@@ -1,17 +1,28 @@
 # Error Classes Example
 
-Demonstrates HTTP error classes for clean error handling.
+Throw HTTP error classes from a handler and let the framework build the
+response.
 
-## Error Classes Used
+## Routes
 
-- `NotFoundError` (404) — resource not found
-- `UnauthorizedError` (401) — missing authentication
-- `ForbiddenError` (403) — insufficient permissions
+| Route | Throws |
+| --- | --- |
+| `GET /api/users/:id` | `NotFoundError` (404) for an unknown id |
+| `GET /api/admin` | `UnauthorizedError` (401) with no `Authorization` header, `ForbiddenError` (403) for a wrong token (`Bearer admin-token` passes) |
+| `GET /api/users` | Nothing: lists the users |
 
-All errors produce RFC 9457 Problem Details responses.
+Every error becomes an RFC 9457 Problem Details response. `src/hooks.ts` adds
+a global `onError` hook that logs each error.
 
 ## Run
 
 ```bash
+bun link burger-api
 bun run src/index.ts
+```
+
+## Test
+
+```bash
+bun test api.test.ts
 ```

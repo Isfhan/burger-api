@@ -1,35 +1,39 @@
 # Validation Advanced Example
 
-Demonstrates coercion, named models, and response validation in BurgerAPI.
+Coercion, shared schemas and response validation.
 
-## Features
+## Routes
 
-- **Coercion**: Automatic string-to-number conversion for query parameters (e.g. `?page=1` where `"1"` becomes `1`)
-- **Named Models**: Reusable schema definitions registered via `ServerOptions.models` and referenced by string name in route schemas
-- **Response Validation**: Declaring response schemas per status code; validated in dev mode (warns on mismatch)
+| Method | Route | What it shows |
+| --- | --- | --- |
+| `GET` | `/api/items?page=1&limit=10` | Query coercion (`"1"` becomes `1`), a shared `PaginationQuery` schema, a `200` response schema |
+| `POST` | `/api/items` | Body validation and a `201` response schema |
 
-## Running
+## Key ideas
+
+- **Coercion:** `validation: { coerce: true }` in `new Burger({...})` turns
+  on coercion for query, params, headers and cookies app-wide. A route can
+  opt in with `coerce: true` on one method, or `export const coerce = true` in
+  `schema.ts` for every method in the file.
+- **Shared schemas:** `src/schemas.ts` exports plain Zod schemas (`Item`,
+  `PaginationQuery`) that `schema.ts` files import. Define once, reuse
+  anywhere.
+- **Response validation:** `response: { '200': ... }` declares a schema per
+  status code (or class, like `2xx`). With
+  `validation: { responseValidation: 'dev' }` (the default) a mismatch is
+  checked in debug mode only; `'enforce'` checks it always.
+- **Typed handlers:** `BurgerContext<typeof GET>` types `ctx.validated` from
+  the schema.
+
+## Run
 
 ```bash
-bun run examples/validation-advanced/src/index.ts
+bun link burger-api
+bun run src/index.ts
 ```
 
-## Testing
+## Test
 
 ```bash
-bun test examples/validation-advanced/api.test.ts
+bun test api.test.ts
 ```
-
-## Endpoints
-
-| Method | Endpoint     | Description              |
-|--------|-------------|--------------------------|
-| GET    | `/api/items` | List items (paginated)   |
-| POST   | `/api/items` | Create a new item        |
-
-## Key Concepts
-
-- `validation.coerce: true` enables app-wide coercion for query, params, headers, and cookies
-- `ServerOptions.models` registers reusable schemas; reference them by string name in `schema.ts`
-- `response: { '200': z.object({...}) }` declares per-status response schemas
-- Per-method `coerce: true` in schema overrides app-wide setting

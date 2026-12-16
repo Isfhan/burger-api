@@ -8,7 +8,7 @@ works correctly in a real Bun.js environment.
 
 ## Prerequisites
 
-- **Bun v1.3.1 or later** installed
+- **Bun v1.4.4 or later** installed
   ([Install Bun](https://bun.sh/docs/installation))
 - Basic understanding of HTTP requests
 - A tool like `curl`, Postman, or your browser
@@ -18,7 +18,7 @@ works correctly in a real Bun.js environment.
 ```bash
 # Check Bun version
 bun --version
-# Should show v1.3.1 or higher
+# Should show v1.4.4 or higher
 
 # If outdated, upgrade:
 bun upgrade
@@ -60,21 +60,21 @@ Global hooks live in `src/hooks.ts` (sibling of `index.ts`), auto-discovered
 by the dev server:
 
 ```typescript
-// src/hooks.ts — global hooks, applies to every request
+// src/hooks.ts: global hooks, applies to every request
 import { logger } from '../ecosystem/hooks/logger/logger';
 import { cors } from '../ecosystem/hooks/cors/cors';
 import { rateLimit } from '../ecosystem/hooks/rate-limiter/rate-limiter';
 
 export const onRequest = [
     cors(), // Test CORS (pre-routing, answers OPTIONS preflight)
+    logger(), // Test logger
 ];
 
 export const beforeRoute = [
-    logger(), // Test logger
     rateLimit(), // Test rate limiter
 ];
 
-// index.ts
+// src/index.ts
 import { Burger } from 'burger-api';
 
 const burger = new Burger({ apiDir: './src/api' });
@@ -109,7 +109,7 @@ export async function POST(ctx: BurgerContext) {
 ### Step 5: Run Test Server
 
 ```bash
-bun run index.ts
+bun run src/index.ts
 ```
 
 You should see: `🚀 Test server started on http://localhost:4000`
@@ -128,7 +128,7 @@ import { cors } from '../ecosystem/hooks/cors/cors';
 
 export const onRequest = [
     cors({
-        origin: '*',
+        origin: 'http://example.com',
         credentials: true,
     }),
 ];
@@ -156,8 +156,8 @@ curl -i http://localhost:4000/api/test \
 - OPTIONS request should return 204
 - Should see `Access-Control-Allow-Methods` header
 
-> Note: `credentials: true` cannot be combined with a `'*'` origin — use an
-> explicit origin or an array of origins instead.
+> Note: `credentials: true` cannot be combined with a `'*'` origin (`cors()`
+> throws at startup). Use an explicit origin or an array of origins instead.
 
 ---
 
@@ -205,7 +205,7 @@ done
 // src/hooks.ts
 import { createLogger } from '../ecosystem/hooks/logger/logger';
 
-export const beforeRoute = [
+export const onRequest = [
     createLogger({
         colors: true,
         logQuery: true,
@@ -246,7 +246,7 @@ curl -X POST http://localhost:4000/api/test \
 // src/hooks.ts
 import { compress } from '../ecosystem/hooks/compression/compression';
 
-export const beforeRoute = [
+export const onRequest = [
     compress({
         threshold: 100, // Low threshold for testing
         encodings: ['gzip', 'deflate'],
@@ -302,7 +302,7 @@ import {
     strictSecurity,
 } from '../ecosystem/hooks/security-headers/security-headers';
 
-export const beforeRoute = [
+export const onRequest = [
     strictSecurity(), // or securityHeaders() for custom config
 ];
 ```
@@ -366,7 +366,7 @@ curl -i http://localhost:4000/api/slow
 - Normal route: 200 OK
 - Slow route: 408 Request Timeout
 
-> Note: `requestTimeout` detects timeouts after the handler completes — the
+> Note: `requestTimeout` detects timeouts after the handler completes. The
 > handler still runs to completion. To answer **at the deadline** with
 > `504 Gateway Timeout`, wrap the handler with `withTimeout(handler, { ms })`
 > instead; the handler receives an `AbortSignal` and keeps running unless it
@@ -462,17 +462,17 @@ import { bodySizeLimiter } from '../ecosystem/hooks/body-size-limiter/body-size-
 
 export const onRequest = [
     cors({ origin: '*' }), // Enable CORS (pre-routing)
+    logger(), // Log all requests
+    securityHeaders(), // Add security headers
+    compress({ threshold: 1024 }), // Compress responses
 ];
 
 export const beforeRoute = [
-    logger(), // Log all requests
-    securityHeaders(), // Add security headers
     rateLimit({ maxRequests: 100 }), // Limit to 100 req/min
-    compress({ threshold: 1024 }), // Compress responses
     bodySizeLimiter({ maxSize: 1048576 }), // 1MB limit
 ];
 
-// index.ts
+// src/index.ts
 import { Burger } from 'burger-api';
 
 const burger = new Burger({ apiDir: './src/api' });
@@ -510,7 +510,7 @@ curl -i -X POST http://localhost:4000/api/test \
 // src/hooks.ts
 import { createLogger } from '../ecosystem/hooks/logger/logger';
 
-export const beforeRoute = [
+export const onRequest = [
     createLogger({
         colors: true,
         logHeaders: true,
@@ -526,15 +526,14 @@ Start with one hook and add more gradually:
 ```typescript
 // src/hooks.ts
 // Test 1: Just logger
-export const beforeRoute = [logger()];
+export const onRequest = [logger()];
 
 // Test 2: Logger + CORS
-export const onRequest = [cors()];
-export const beforeRoute = [logger()];
+export const onRequest = [cors(), logger()];
 
 // Test 3: Logger + CORS + Rate Limiter
-export const onRequest = [cors()];
-export const beforeRoute = [logger(), rateLimit()];
+export const onRequest = [cors(), logger()];
+export const beforeRoute = [rateLimit()];
 ```
 
 ### 3. Check Console Output
@@ -569,7 +568,7 @@ echo "1️⃣ Testing basic request..."
 curl -s http://localhost:4000/api/test > /dev/null && echo "✅ Basic request OK" || echo "❌ Failed"
 
 echo "2️⃣ Testing CORS..."
-curl -s -H "Origin: http://example.com" http://localhost:4000/api/test | grep -q "Access-Control" && echo "✅ CORS OK" || echo "❌ Failed"
+curl -s -i -H "Origin: http://example.com" http://localhost:4000/api/test | grep -qi "Access-Control" && echo "✅ CORS OK" || echo "❌ Failed"
 
 echo "3️⃣ Testing rate limit..."
 for i in {1..6}; do
@@ -605,9 +604,10 @@ chmod +x test-all.sh
 
 1. **Check import paths**: Make sure imports point at `ecosystem/hooks/<name>/<name>`
 2. **Check hook points**: `cors()` belongs in `onRequest` (pre-routing, for
-   preflight); the rest belong in `beforeRoute` (or `afterRoute` /
-   `mapResponse` for response decoration)
-3. **Check Bun version**: Run `bun --version` (need v1.3.1+)
+   preflight). `logger()`, `compress()` and `securityHeaders()` also belong in
+   `onRequest`, so they cover every response. Rate limiting, body size, cache
+   and timeout hooks work in `beforeRoute`.
+3. **Check Bun version**: Run `bun --version` (need v1.4.4+)
 4. **Check console errors**: Look for any error messages
 5. **Test hooks in isolation**: Remove other hooks temporarily
 

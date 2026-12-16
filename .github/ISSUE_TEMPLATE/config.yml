@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://burger-api.com/docs
+    about: Guides, API reference and examples.
+  - name: Questions and ideas
+    url: https://github.com/Isfhan/burger-api/discussions
+    about: Ask a question or share what you built.
+  - name: Report a security problem
+    url: https://github.com/Isfhan/burger-api/security/policy
+    about: Please do not open a public issue for security problems.

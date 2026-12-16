@@ -18,18 +18,19 @@ const rateLimiter = (ctx: BurgerContext) => {
     return undefined;
 };
 
+// CORS headers: added to ctx.set.headers, applied to the response at the end.
+const CORS_HEADERS = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+};
+
 const corsHook = (ctx: BurgerContext) => {
-    return async (response: Response) => {
-        const headers = new Headers(response.headers);
-        headers.set('Access-Control-Allow-Origin', '*');
-        headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-        headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-        return new Response(response.body, {
-            status: response.status,
-            statusText: response.statusText,
-            headers,
-        });
-    };
+    const headers = (ctx.set.headers ??= {});
+    for (const [name, value] of Object.entries(CORS_HEADERS)) {
+        if (headers instanceof Headers) headers.set(name, value);
+        else headers[name] = value;
+    }
 };
 
 export const beforeRoute = [globalLogger, corsHook, rateLimiter, authGuard];

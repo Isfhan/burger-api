@@ -12,7 +12,7 @@ ecosystem/
 | Folder | Role |
 |--------|------|
 | **hooks/** | Small factories for the request lifecycle (CORS, logger, rate-limit, compression, …). Compose in `src/hooks.ts` or route `hooks.ts`. |
-| **plugins/** | Larger integrations (JWT, session, API key, OIDC, env validation, …). Register via `src/plugins.ts` + `burger.usePlugin()`. May register hooks and providers. |
+| **plugins/** | Larger integrations (JWT, session, API key, OIDC, env validation, …). Register via `src/plugins.ts` + `burger.usePlugin()`. A plugin contributes hooks only; shared services go in `src/providers.ts`. |
 | **skills/** | AI agent skills for BurgerAPI projects. |
 
 **Hooks** control request execution. **Plugins** extend the application. They are separate concepts.
@@ -29,6 +29,8 @@ my-app/
 │   ├── plugins.ts
 │   ├── providers.ts
 │   ├── hooks.ts
+│   ├── openapi.config.ts
+│   ├── types.ts
 │   └── api/
 │       └── users/
 │           ├── route.ts
@@ -49,8 +51,8 @@ Route directories are self-contained (no group inheritance). Convention files: `
 ## Install via CLI
 
 ```bash
-burger-api add cors      # → ecosystem/hooks/
-burger-api add jwt       # → ecosystem/plugins/ (when published as plugin)
+burger-api add cors      # → ecosystem/hooks/cors/
+burger-api add jwt-auth  # → ecosystem/plugins/jwt-auth/
 burger-api list
 burger-api skills install
 ```
@@ -61,13 +63,13 @@ burger-api skills install
 
 ```ts
 // src/hooks.ts
-import { cors } from "../ecosystem/hooks/cors/cors";
-import { logger } from "../ecosystem/hooks/logger/logger";
+import { cors } from '../ecosystem/hooks/cors/cors';
+import { logger } from '../ecosystem/hooks/logger/logger';
 
-export const onRequest = [logger(), cors({ origin: "*" })];
+export const onRequest = [logger(), cors({ origin: '*' })];
 ```
 
-Target hook names: `onRequest`, `transform`, `beforeRoute`, `afterRoute`, `mapResponse`, `onError`.
+Hook names: `onRequest`, `transform`, `beforeRoute`, `afterRoute`, `mapResponse`, `onError`.
 
 ---
 
@@ -77,14 +79,14 @@ Authentication is implemented through official ecosystem **plugins** that integr
 
 ```ts
 // src/plugins.ts
-import type { PluginRegistrar } from "burger-api";
-import { jwt } from "../ecosystem/plugins/jwt";
+import type { PluginRegistrar } from 'burger-api';
+import { jwtAuth } from '../ecosystem/plugins/jwt-auth/jwt-auth';
 
 export default (burger: PluginRegistrar) => {
-  burger.usePlugin(jwt({ secret: process.env.JWT_SECRET }));
+    burger.usePlugin(jwtAuth({ secret: process.env.JWT_SECRET }));
 };
 
-// api/public/health/config.ts
+// src/api/health/config.ts (a public route)
 export default { auth: false };
 ```
 

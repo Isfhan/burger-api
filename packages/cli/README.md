@@ -78,7 +78,10 @@ Run `burger-api <command> --help` for every option.
 ### `create <name>`
 
 Asks a few questions (API routes, pages, WebSocket routes, debug mode, AI
-skills), then creates the project and installs dependencies.
+skills), then creates the project and installs dependencies. Every project
+gets `AGENTS.md` (rules for AI coding agents), `.mcp.json` (runs the
+[`@burger-api/mcp`](https://www.npmjs.com/package/@burger-api/mcp) server) and
+`src/types.ts`.
 
 ```bash
 burger-api create my-api              # interactive
@@ -97,6 +100,7 @@ burger-api create my-api --pages --ws # with pages and WebSocket routes
 | `--api-dir <dir>` | API folder under `src/` (default: `api`) |
 | `--api-prefix <prefix>` | URL prefix for API routes (default: `/api`) |
 | `--no-skills` | Skip the AI agent skills |
+| `--local` | Use your local burger-api checkout (for contributors) |
 
 Feature flags skip the questions. In CI (no terminal), `create` never asks and
 uses the defaults.
@@ -109,7 +113,14 @@ burger-api dev --port 8080
 burger-api start               # runs .build/bundle/app.js after a build
 ```
 
-`dev` watches the whole app folder, so new route folders work right away.
+| Option | Description |
+| --- | --- |
+| `-p, --port <port>` | Port (default: `$PORT` or `4000`) |
+| `-f, --file <file>` | Entry file (`dev` default: `src/index.ts`, `.js` or `.mjs`; `start` default: `.build/bundle/app.js` if built, else the source entry) |
+
+`dev` watches the whole app folder, so new route folders work right away. It
+also writes `.burger/dev.json` (where the server runs) and `.burger/dev.log`
+(recent output), which the MCP server reads.
 
 ### `build` and `build:exec`
 
@@ -129,6 +140,11 @@ from `burger.build.ts` (or `.js`) when present.
 | `--outfile <path>` | Output file (default depends on the target) |
 | `--minify` | Minify the output (`bun` and `node` only) |
 | `--sourcemap <type>` | `inline`, `linked` or `none` (`bun` and `node` only) |
+| `--compile` | Compile to a standalone executable (`bun` target only) |
+| `--no-bytecode` | Turn off bytecode compilation (with `--compile`) |
+| `--no-bun-check` | Skip the check for Bun-only APIs on portable targets |
+
+`--target browser` bundles client-side code as it is.
 
 | `build:exec` option | Description |
 | --- | --- |
@@ -148,6 +164,12 @@ burger-api generate hook audit-log
 burger-api generate plugin billing
 burger-api generate ws chat
 ```
+
+| Option | Description |
+| --- | --- |
+| `-l, --lang <ts\|js>` | Language (default: detected from the project) |
+| `--no-schema`, `--no-openapi` | Skip `schema.ts` or `openapi.ts` (`route` only) |
+| `--no-hooks`, `--no-config` | Skip `hooks.ts` or `config.ts` (`route` and `ws`) |
 
 Files follow your project's language. If an official hook or plugin with that
 name exists, the CLI tells you to `burger-api add` it instead.
@@ -180,7 +202,8 @@ export default function (burger: PluginRegistrar) {
 }
 ```
 
-Use `--force` to replace an existing install without a prompt.
+Use `--force` to replace an existing install without a prompt. `add`, `list`
+and `skills install` also take `--local` to read from your local checkout.
 
 ### `skills`
 
@@ -198,13 +221,15 @@ in `.agents/skills/` (OpenCode, Codex and others) and `.claude/skills/`
 
 ```bash
 burger-api inspect
+burger-api inspect --json
 burger-api doctor
 burger-api doctor --json
 ```
 
 `doctor` checks the project structure, config files, every route module, and
 your Bun and Node versions. It exits with an error code when something is
-wrong. `--json` prints one result object for tools and AI agents.
+wrong. On both commands, `--json` prints one result object for tools and AI
+agents.
 
 ## Project layout
 
@@ -212,6 +237,7 @@ wrong. `--json` prints one result object for tools and AI agents.
 my-api/
 ├── burger.build.ts       # build settings (folders, prefixes)
 ├── AGENTS.md             # rules for AI coding agents
+├── .mcp.json             # MCP server for AI coding agents
 ├── src/
 │   ├── index.ts          # creates the app and starts the server
 │   ├── hooks.ts          # global hooks

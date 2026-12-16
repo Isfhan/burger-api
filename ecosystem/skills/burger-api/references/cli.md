@@ -26,7 +26,10 @@ burger-api create my-api
 Prompts for: API routes (y/n, default yes), API directory name, API prefix, debug mode, Page routes (y/n, default no), Page directory name, Page prefix, WebSocket routes (y/n, default no), WebSocket directory name, AI agent skills (y/n, default yes).
 
 Every project gets `AGENTS.md` (commands, layout, and framework rules for AI
-agents, read by Claude Code and other agents), even with `--no-skills`. When skills
+agents, read by Claude Code and other agents) and `.mcp.json`, even with
+`--no-skills`. `.mcp.json` registers the `burger-api` MCP server
+(`bunx @burger-api/mcp`), which lets an agent list routes, run doctor, read
+dev logs and call the local dev server. When skills
 are opted in, they are installed to both `.agents/skills/burger-api/` and
 `.claude/skills/burger-api/`. TypeScript projects also get `src/types.ts`, a
 commented module-augmentation example for app-wide type extensions.
@@ -129,17 +132,35 @@ burger-api dev --file src/index.ts
 
 Default port: `$PORT` or 4000. Default entry: `src/index.ts` (or `.js`/`.mjs`).
 `dev` sets `NODE_ENV=development` when unset, which turns debug output on.
+It also writes `.burger/dev.json` (where the server runs) and
+`.burger/dev.log` (server output). The MCP server reads both.
 
-### `build <file>`
+### `build [file]`
 
 Bundle the project for production (route discovery prepared ahead of time, AOT):
 
 ```bash
-burger-api build src/index.ts
+burger-api build
 burger-api build src/index.ts --minify --outfile dist/app.js
+burger-api build --target cloudflare
 ```
 
-Default output: `.build/bundle/app.js`
+Default entry: `src/index.ts` (or `.js`/`.mjs`).
+
+| Flag | Effect |
+|------|--------|
+| `--target <platform>` | `bun` (default), `node`, `cloudflare`, `deno`, `vercel`; `browser` bundles client code as-is |
+| `--outfile <path>` | Output path |
+| `--minify` | Minify the output (bun and node targets only) |
+| `--sourcemap <type>` | `inline`, `linked` or `none` (bun and node targets only) |
+| `--compile` | Build a standalone executable instead (bun target only) |
+| `--no-bytecode` | Turn off bytecode (with `--compile`) |
+| `--no-bun-check` | Skip the Bun-only API scan for portable targets |
+
+Default output: `.build/bundle/app.js` (bun, node), `.build/cloudflare/index.ts`,
+`.build/deno/index.ts`, `api/index.ts` (vercel), and
+`.build/executable/<project>` with `--compile`. The target can also be set in
+`burger.build.ts`.
 
 Building for a portable target (`cloudflare`, `deno`, `vercel`, `node`)
 prints one warning listing any user source files that import `bun`/`bun:*`,
@@ -206,7 +227,10 @@ Print a summary of everything discovered in the project: config, API/page/WebSoc
 
 ```bash
 burger-api inspect
+burger-api inspect --json
 ```
+
+`--json` prints a structured result for tools and agents.
 
 Useful to sanity-check a project after scaffolding: a route missing from the printed list usually means a naming or `apiDir` mismatch, not a routing bug.
 
@@ -216,18 +240,24 @@ Validate project structure and report issues (missing `src/index.ts`, no discove
 
 ```bash
 burger-api doctor
+burger-api doctor --json
 ```
 
-Exits `0` when every check passes and `1` otherwise, so it is safe alongside `bun run typecheck` in CI.
+Exits `0` when every check passes and `1` otherwise, so it is safe alongside `bun run typecheck` in CI. `--json` prints the checks as JSON for tools and agents.
 
-### `build:exec <file>`
+### `build:exec [file]`
 
 Compile to a standalone executable (no Bun required on target):
 
 ```bash
-burger-api build:exec src/index.ts
+burger-api build:exec
 burger-api build:exec src/index.ts --target bun-linux-x64
+burger-api build:exec --no-minify
 ```
+
+Flags: `--outfile <path>`, `--target <platform>` (`bun-windows-x64`,
+`bun-linux-x64`, `bun-darwin-arm64`), `--no-minify` (output is minified by
+default), `--no-bytecode`.
 
 Default output: `.build/executable/<project>` (or `.exe` on Windows)
 
