@@ -1,6 +1,6 @@
 # Changelog: @burger-api/mcp
 
-## Unreleased
+## 0.1.0 (December 17, 2026)
 
 First release: the MCP server for BurgerAPI projects, over stdio.
 

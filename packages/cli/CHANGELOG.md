@@ -1,6 +1,6 @@
 # Changelog: @burger-api/cli
 
-## Unreleased
+## 1.0.0-beta.9 (December 17, 2026)
 
 - `create` writes `.mcp.json`, so Claude Code starts the new BurgerAPI MCP
   server (`@burger-api/mcp`) in the project. `AGENTS.md` names it, and
