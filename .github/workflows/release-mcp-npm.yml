@@ -3,13 +3,13 @@ name: Publish MCP server to npm
 on:
     push:
         tags:
-            - 'mcp/v*'
+ bun pm pack turns the workspace- 'mcp/v*'
     workflow_dispatch:
         inputs:
-            version:
-                description: 'Version to publish (e.g., mcp/v0.1.0)'
-                required: true
-                type: string
+ bun pm pack turns the workspaceversion:
+ bun pm pack turns the workspace    description: 'Version to publish (e.g., mcp/v0.1.0)'
+ bun pm pack turns the workspace    required: true
+ bun pm pack turns the workspace    type: string
 
 env:
     BUN_VERSION: 1.4.4
@@ -19,75 +19,75 @@ jobs:
         name: Publish to npm
         runs-on: ubuntu-latest
         permissions:
-            contents: read
-            id-token: write
+ bun pm pack turns the workspacecontents: read
+ bun pm pack turns the workspaceid-token: write
         steps:
-            - name: Checkout code
-              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+ bun pm pack turns the workspace- name: Checkout code
+ bun pm pack turns the workspace  uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-            - name: Setup Bun
-              uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-              with:
-                  bun-version: ${{ env.BUN_VERSION }}
+ bun pm pack turns the workspace- name: Setup Bun
+ bun pm pack turns the workspace  uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+ bun pm pack turns the workspace  with:
+ bun pm pack turns the workspace      bun-version: ${{ env.BUN_VERSION }}
 
-            - name: Setup Node.js (for npm)
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-              with:
-                  node-version: '24'
-                  registry-url: 'https://registry.npmjs.org'
+ bun pm pack turns the workspace- name: Setup Node.js (for npm)
+ bun pm pack turns the workspace  uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+ bun pm pack turns the workspace  with:
+ bun pm pack turns the workspace      node-version: '24'
+ bun pm pack turns the workspace      registry-url: 'https://registry.npmjs.org'
 
-            - name: Install dependencies
-              run: bun install --frozen-lockfile
+ bun pm pack turns the workspace- name: Install dependencies
+ bun pm pack turns the workspace  run: bun install --frozen-lockfile
 
-            - name: Get version from tag
-              run: |
-                  if [ "${{ github.event.inputs.version }}" != "" ]; then
-                    VERSION="${{ github.event.inputs.version }}"
-                  else
-                    VERSION="${GITHUB_REF#refs/tags/}"
-                  fi
-                  VERSION="${VERSION#mcp/}"
-                  VERSION="${VERSION#v}"
-                  echo "VERSION=${VERSION}" >> $GITHUB_ENV
-              shell: bash
+ bun pm pack turns the workspace- name: Get version from tag
+ bun pm pack turns the workspace  run: |
+ bun pm pack turns the workspace      if [ "${{ github.event.inputs.version }}" != "" ]; then
+ bun pm pack turns the workspace        VERSION="${{ github.event.inputs.version }}"
+ bun pm pack turns the workspace      else
+ bun pm pack turns the workspace        VERSION="${GITHUB_REF#refs/tags/}"
+ bun pm pack turns the workspace      fi
+ bun pm pack turns the workspace      VERSION="${VERSION#mcp/}"
+ bun pm pack turns the workspace      VERSION="${VERSION#v}"
+ bun pm pack turns the workspace      echo "VERSION=${VERSION}" >> $GITHUB_ENV
+ bun pm pack turns the workspace  shell: bash
 
-            - name: Verify package.json version matches tag
-              run: |
-                  cd packages/mcp
-                  PACKAGE_VERSION=$(bun -e "console.log(require('./package.json').version)")
-                  if [ "$PACKAGE_VERSION" != "${{ env.VERSION }}" ]; then
-                    echo "Version mismatch: package.json has $PACKAGE_VERSION but tag is ${{ env.VERSION }}"
-                    exit 1
-                  fi
-              shell: bash
+ bun pm pack turns the workspace- name: Verify package.json version matches tag
+ bun pm pack turns the workspace  run: |
+ bun pm pack turns the workspace      cd packages/mcp
+ bun pm pack turns the workspace      PACKAGE_VERSION=$(bun -e "console.log(require('./package.json').version)")
+ bun pm pack turns the workspace      if [ "$PACKAGE_VERSION" != "${{ env.VERSION }}" ]; then
+ bun pm pack turns the workspace        echo "Version mismatch: package.json has $PACKAGE_VERSION but tag is ${{ env.VERSION }}"
+ bun pm pack turns the workspace        exit 1
+ bun pm pack turns the workspace      fi
+ bun pm pack turns the workspace  shell: bash
 
-            - name: Build framework (the tests run a dev server)
-              run: |
-                  cd packages/burger-api
-                  bun run build
-              shell: bash
+ bun pm pack turns the workspace- name: Build framework (the tests run a dev server)
+ bun pm pack turns the workspace  run: |
+ bun pm pack turns the workspace      cd packages/burger-api
+ bun pm pack turns the workspace      bun run build
+ bun pm pack turns the workspace  shell: bash
 
-            - name: Run MCP tests
-              run: |
-                  cd packages/mcp
-                  bun run typecheck
-                  bun run test
-              shell: bash
+ bun pm pack turns the workspace- name: Run MCP tests
+ bun pm pack turns the workspace  run: |
+ bun pm pack turns the workspace      cd packages/mcp
+ bun pm pack turns the workspace      bun run typecheck
+ bun pm pack turns the workspace      bun run test
+ bun pm pack turns the workspace  shell: bash
 
-            # bun pm pack turns the workspace:^ dependency on the CLI into a
-            # real version range; npm publish would ship it unchanged.
-            - name: Pack
-              run: |
-                  cd packages/mcp
-                  bun pm pack --destination ../../dist-mcp
-                  tar -xOzf ../../dist-mcp/*.tgz package/package.json | grep '"@burger-api/cli"'
-                  if tar -xOzf ../../dist-mcp/*.tgz package/package.json | grep -q 'workspace:'; then
-                    echo "workspace: protocol left in package.json"
-                    exit 1
-                  fi
-              shell: bash
+ bun pm pack turns the workspace# bun pm pack turns the workspace:^ dependency on the CLI into a
+ bun pm pack turns the workspace# real version range; npm publish would ship it unchanged.
+ bun pm pack turns the workspace- name: Pack
+ bun pm pack turns the workspace  run: |
+ bun pm pack turns the workspace      cd packages/mcp
+ bun pm pack turns the workspace      bun pm pack --destination ../../dist-mcp
+ bun pm pack turns the workspace      tar -xOzf ../../dist-mcp/*.tgz package/package.json | grep '"@burger-api/cli"'
+ bun pm pack turns the workspace      if tar -xOzf ../../dist-mcp/*.tgz package/package.json | grep -q 'workspace:'; then
+ bun pm pack turns the workspace        echo "workspace: protocol left in package.json"
+ bun pm pack turns the workspace        exit 1
+ bun pm pack turns the workspace      fi
+ bun pm pack turns the workspace  shell: bash
 
-            - name: Publish to npm
-              run: npm publish dist-mcp/*.tgz --access public --provenance --tag latest
-              env:
-                  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+ bun pm pack turns the workspace- name: Publish to npm
+ bun pm pack turns the workspace  run: npm publish ./dist-mcp/*.tgz --access public --provenance --tag latest
+ bun pm pack turns the workspace  env:
+ bun pm pack turns the workspace      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
