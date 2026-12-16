@@ -1,5 +1,11 @@
 # Changelog: burger-api
 
+## 1.0.0-beta.7 (December 17, 2026)
+
+- **Refreshed docs.** The agent docs in `dist/docs` and the package README were
+  checked against the code: full CLI reference, the `form` slot, `serve(0)`,
+  the MCP server tools, and plugin imports. No code changes.
+
 ## 1.0.0-beta.6 (December 14, 2026)
 
 - **Docs for coding agents in the package.** `node_modules/burger-api/dist/docs/`
