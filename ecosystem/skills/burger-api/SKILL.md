@@ -336,6 +336,14 @@ burger-api list
 turns on with `debug: true` in `new Burger({ ... })` or
 `NODE_ENV=development` (which `burger-api dev` sets).
 
+## MCP server
+
+When the `burger-api` MCP server is connected (`.mcp.json` runs
+`bunx @burger-api/mcp`), use it to check your work: `list_routes` and
+`run_doctor` work any time; with `burger-api dev` running, `call_route` sends a
+request to the local dev server, `get_dev_logs` shows startup errors and crashes,
+and `get_openapi` returns the generated spec.
+
 ## Ecosystem layout
 
 ```

@@ -286,6 +286,9 @@ export const createCommand = new Command('create')
             console.log(
                 `    ${highlight('AGENTS.md')}  project rules for AI agents`
             );
+            console.log(
+                `    ${highlight('.mcp.json')}  MCP server: lets your agent see routes, logs and call the dev server`
+            );
             if (created.skillsInstalled) {
                 console.log(
                     `    Skill installed at ${highlight('.agents/skills/burger-api/')} and ${highlight('.claude/skills/burger-api/')}`

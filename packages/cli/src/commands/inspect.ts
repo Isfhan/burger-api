@@ -103,7 +103,7 @@ export interface InspectResult {
     };
 }
 
-async function buildInspectResult(cwd: string): Promise<InspectResult> {
+export async function buildInspectResult(cwd: string): Promise<InspectResult> {
     ensureAppDirEnv();
     const config = await resolveBuildConfig(cwd);
 

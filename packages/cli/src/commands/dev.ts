@@ -1,10 +1,15 @@
 /** Dev command — runs the app with hot reload (auto-restart on file changes). */
 
 import { Command } from 'commander';
-import { existsSync, watch, type FSWatcher } from 'fs';
-import { dirname, relative, resolve } from 'path';
+import { existsSync, statSync, watch, type FSWatcher } from 'fs';
+import { dirname, join, relative, resolve } from 'path';
 import { resolveEntryFile, validatePort } from '../utils/build/project';
 import { installChildSignalHandlers } from '../utils/child-signals';
+import {
+    DevLog,
+    clearDevState,
+    writeDevState,
+} from '../utils/dev-state';
 import {
     error as logError,
     info,
@@ -36,6 +41,28 @@ async function waitForPortFree(port: number): Promise<void> {
         } catch {
             await new Promise((r) => setTimeout(r, 100));
         }
+    }
+}
+
+/** Folders that never hold app code; changes inside them never restart. */
+const IGNORED_DIRS = new Set(['node_modules', '.burger', '.build', '.git']);
+
+/**
+ * True for a watcher path inside an ignored folder. When the entry sits at
+ * the project root, the watch covers these folders too, and reading or
+ * writing them (dependency loads, the dev log) must not restart the app.
+ */
+export function isIgnoredPath(name: string | null): boolean {
+    if (!name) return false;
+    const first = name.split(/[\\/]/)[0]!;
+    return IGNORED_DIRS.has(first);
+}
+
+function isDirectory(path: string): boolean {
+    try {
+        return statSync(path).isDirectory();
+    } catch {
+        return false;
     }
 }
 
@@ -111,15 +138,42 @@ export const devCommand = new Command('dev')
         const watchRoot = dirname(resolve(file));
         const projectRoot = process.cwd();
 
+        // The app output goes to the terminal and to `.burger/dev.log`, and
+        // `.burger/dev.json` says where the server runs (read by the MCP
+        // server). Piped output is not a terminal, so keep colors on.
+        const devLog = new DevLog(projectRoot);
+        const colorEnv =
+            process.stdout.isTTY && !process.env.NO_COLOR
+                ? { FORCE_COLOR: '1' }
+                : {};
+        const forward = async (
+            stream: ReadableStream<Uint8Array>,
+            out: NodeJS.WriteStream
+        ): Promise<void> => {
+            const decoder = new TextDecoder();
+            for await (const chunk of stream) {
+                out.write(chunk);
+                devLog.push(decoder.decode(chunk, { stream: true }));
+            }
+        };
+
         let startedAt = 0;
         const spawnServer = () => {
             startedAt = Date.now();
-            return Bun.spawn(['bun', file], {
-                stdout: 'inherit',
-                stderr: 'inherit',
+            const child = Bun.spawn(['bun', file], {
+                stdout: 'pipe',
+                stderr: 'pipe',
                 stdin: 'inherit',
-                env: devChildEnv(port, watchRoot),
+                env: { ...devChildEnv(port, watchRoot), ...colorEnv },
             });
+            void forward(child.stdout, process.stdout);
+            void forward(child.stderr, process.stderr);
+            writeDevState(projectRoot, {
+                port: Number(port),
+                entry: file,
+                status: 'running',
+            });
+            return child;
         };
 
         let proc: ReturnType<typeof spawnServer> | undefined;
@@ -155,6 +209,8 @@ export const devCommand = new Command('dev')
             info('Shutting down server...');
             if (restartTimer) clearTimeout(restartTimer);
             for (const active of watchers) active.close();
+            devLog.flush();
+            clearDevState(projectRoot);
         };
 
         // Installed before the first spawn: a signal can never leave a child
@@ -190,7 +246,15 @@ export const devCommand = new Command('dev')
                 watch(
                     target.path,
                     { recursive: target.recursive },
-                    () => {
+                    (event, name) => {
+                        if (isIgnoredPath(name)) return;
+                        // A folder "change" only means it was read or
+                        // touched (Windows reports one when the app scans
+                        // its routes). Edits name the file itself, and new
+                        // or removed files arrive as "rename".
+                        if (event === 'change' && name && isDirectory(join(target.path, name))) {
+                            return;
+                        }
                         requestRestart();
                     }
                 )
@@ -232,11 +296,20 @@ export const devCommand = new Command('dev')
                 }
                 // Exited on its own — startup error or crash. Keep watching
                 // so saving the fix brings the server back without a rerun.
-                if (Date.now() - startedAt < STARTUP_FAILURE_MS) {
+                const reason =
+                    Date.now() - startedAt < STARTUP_FAILURE_MS ? 'startup' : 'crash';
+                if (reason === 'startup') {
                     logError(`Server failed to start (exit code ${exitCode}).`);
                 } else {
                     logError(`Server crashed (exit code ${exitCode}).`);
                 }
+                devLog.flush();
+                writeDevState(projectRoot, {
+                    port: Number(port),
+                    entry: file,
+                    status: 'crashed',
+                    lastExit: { code: exitCode, at: new Date().toISOString(), reason },
+                });
                 dim(
                     'Waiting for file changes before restarting (fix the error and save, or press Ctrl+C)...'
                 );

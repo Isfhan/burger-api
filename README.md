@@ -49,6 +49,8 @@ Every project is ready for coding agents from the first command:
   first: commands, layout and conventions.
 - **Agent skill:** installed for Claude Code, Codex, OpenCode and other tools
   that read the agentskills.io format.
+- **MCP server:** `create` also writes `.mcp.json` for `@burger-api/mcp`, so
+  your agent can list routes, read dev server logs and call your local routes.
 - **Docs in the package:** `node_modules/burger-api/dist/docs/` matches the
   version you installed, so agents stop guessing from old examples.
 - **One file, one job:** `route.ts`, `schema.ts`, `hooks.ts` and

@@ -110,6 +110,11 @@ const suites: Suite[] = [
         kind: 'tests',
     },
     {
+        label: 'mcp',
+        cmd: ['bun', 'run', '--filter', '@burger-api/mcp', 'test'],
+        kind: 'tests',
+    },
+    {
         label: 'provider',
         cmd: ['bun', 'run', '--filter', 'burger-api', 'test:provider'],
         kind: 'tests',
@@ -122,6 +127,11 @@ const suites: Suite[] = [
     {
         label: 'typecheck',
         cmd: ['bun', 'run', '--filter', 'burger-api', 'typecheck'],
+        kind: 'typecheck',
+    },
+    {
+        label: 'mcp typecheck',
+        cmd: ['bun', 'run', '--filter', '@burger-api/mcp', 'typecheck'],
         kind: 'typecheck',
     },
 ];

@@ -1,5 +1,19 @@
 # Changelog: @burger-api/cli
 
+## Unreleased
+
+- `create` writes `.mcp.json`, so Claude Code starts the new BurgerAPI MCP
+  server (`@burger-api/mcp`) in the project. `AGENTS.md` names it, and
+  `.gitignore` ignores `.burger/`.
+- `dev` writes `.burger/dev.json` (port and status) and `.burger/dev.log`
+  (the last 500 lines of output, without colors). The MCP server reads them.
+  The terminal output is unchanged.
+- `dev` no longer restarts once right after startup on Windows, and no
+  longer restarts on changes inside `node_modules/`, `.burger/`, `.build/`
+  or `.git/` when the entry file sits at the project root.
+- New `@burger-api/cli/api` entry for other burger-api tools: the data of
+  `inspect --json`, `doctor --json` and the dev state files.
+
 ## 1.0.0-beta.8 (December 14, 2026)
 
 - The `AGENTS.md` that `create` writes points coding agents to the docs
