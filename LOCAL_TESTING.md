@@ -72,18 +72,40 @@ burger-api start
 burger-api build:exec # standalone binary in .build/executable/
 ```
 
+### Try the MCP server from your checkout
+
+The scaffolded `.mcp.json` runs `bunx @burger-api/mcp`, which comes from npm
+even in local mode. To use your checkout instead, point it at the source:
+
+```json
+{
+    "mcpServers": {
+        "burger-api": {
+            "type": "stdio",
+            "command": "bun",
+            "args": ["/path/to/burger-api/packages/mcp/src/index.ts"]
+        }
+    }
+}
+```
+
+The server runs in the project folder. Start `burger-api dev` so the dev
+server tools can read `.burger/dev.json` and `.burger/dev.log`.
+
 ## 4. After you change the code
 
 | You changed | Do this |
 | --- | --- |
 | `packages/cli/src` | Nothing. The linked command runs the source. |
+| `packages/mcp/src` | Restart the MCP server in your agent. |
 | `packages/burger-api/src` | `cd packages/burger-api && bun run build` |
 | `ecosystem/` | Nothing in local mode (re-run `add` / `skills install --force`). |
 
 ## 5. Run the automated tests
 
 ```bash
-bun run test:all              # everything, fast
+bun run test:all              # every suite + typecheck
+bun run test:mcp              # only the MCP server
 bun run test:e2e:full         # real projects on Bun, Node 24, Deno, wrangler
 E2E_FULL=1 bun run test:all   # both
 ```

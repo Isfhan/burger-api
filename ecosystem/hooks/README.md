@@ -75,7 +75,8 @@ Global → Plugin → Framework.
 
 ### Hook return values
 
-Every hook receives `(ctx: BurgerContext)`:
+Every hook receives `(ctx: BurgerContext)` (`onError` receives
+`(error, ctx)`):
 
 - `undefined`: continue to the next hook or the handler.
 - `Response`: stop the pipeline and send this response.

@@ -8,9 +8,11 @@ approachable and respectable.
 
 ## Setup Local Development Environment
 
-BurgerAPI requires [Bun](https://bun.sh) (version 1.3.0 or later). Make sure
-you have the [latest version of Bun](https://bun.sh/docs/installation)
-installed.
+BurgerAPI requires [Bun](https://bun.sh) 1.4.4 or later. The
+`@burger-api/node-server` tests also need Node 24 or later.
+
+Read [AGENTS.md](./AGENTS.md) first. It describes the public architecture
+(file conventions, hooks, plugins, `BurgerContext`) and the project rules.
 
 1.  Clone the repository:
 
@@ -25,19 +27,32 @@ installed.
     bun install
     ```
 
-3.  Run the development server:
+3.  Build the framework (the CLI, the MCP server and the tests use its
+    `dist/`):
+
+    ```bash
+    bun run build
+    ```
+
+4.  Run the basic example app:
 
     ```bash
     bun run dev
     ```
+
+To try the CLI on a real project from your checkout, see
+[LOCAL_TESTING.md](./LOCAL_TESTING.md).
 
 ## Testing
 
 All tests use [Bun's test runner](https://bun.sh/docs/cli/test).
 
 ```bash
-# Full suite (framework + CLI + typecheck + route-sync)
+# Every suite + typecheck, with a summary
 bun run test:all
+
+# Also the full CLI end-to-end tests (Bun, Node 24, deno, wrangler)
+E2E_FULL=1 bun run test:all
 
 # Framework only
 bun run test:framework
@@ -45,11 +60,14 @@ bun run test:framework
 # CLI only
 bun run test:cli
 
+# MCP server only
+bun run test:mcp
+
 # Route-sync (ensures dev and production routing match)
 bun run test:route-sync
 
-# Within a specific package
-cd packages/burger-api && bun test
+# One framework area, from the package folder
+cd packages/burger-api && bun run test:router
 ```
 
 When changing route or path conversion logic, always run `bun run test:route-sync`
@@ -85,18 +103,22 @@ bun run typecheck
 
 ## Code Style
 
-- The project uses [Prettier](https://prettier.io/) for consistent formatting.
-- TypeScript with strict typing.
+- The project uses [Prettier](https://prettier.io/) (`.prettierrc`): 4 spaces,
+  single quotes.
+- TypeScript with strict typing. Short, plain comments.
 - ESM modules only (`import`/`export`).
 - Bun-native APIs (`Bun.serve`, `Bun.write`, `Bun.file`) over Node.js
-  alternatives.
-
-
+  alternatives. The core stays portable behind adapters.
+- Never mention other frameworks in code or comments.
 
 ## Documentation
 
 - Framework: `packages/burger-api/README.md`
 - CLI: `packages/cli/README.md`
+- Node server: `packages/node-server/README.md`
+- MCP server: `packages/mcp/README.md`
+- Agent docs shipped in the package: `ecosystem/skills/burger-api/` (copied to
+  `dist/docs/` on build; keep it current with every user-visible change)
 - Website: [burger-api.com](https://burger-api.com)
 
 ## License

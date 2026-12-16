@@ -32,6 +32,11 @@ server.on('listening', () => {
 });
 ```
 
+| Option | Description |
+| --- | --- |
+| `port` | Port to listen on (default: `3000`) |
+| `hostname` | Hostname to bind to (default: all interfaces) |
+
 `serve()` returns the Node `http.Server` right away, so you can add your own
 `'listening'` and `'error'` listeners. It only starts listening once the app is
 ready, so no request arrives too early.

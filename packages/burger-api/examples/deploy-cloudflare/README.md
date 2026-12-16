@@ -1,7 +1,12 @@
 # Deploy: Cloudflare Workers
 
-Same WinterCG app as `deploy-vercel` and `deploy-deno` — only the entry file
-and config differ.
+The same WinterCG app as `deploy-vercel` and `deploy-deno`. Only the entry
+file and the config differ.
+
+## Files
+
+- `src/index.ts`: the app and the Workers export
+- `wrangler.toml`: Workers config (`main = "src/index.ts"`)
 
 ## Run locally
 
@@ -21,7 +26,7 @@ npx wrangler deploy
 
 - `src/index.ts` exports the standard Workers shape:
   `export default { fetch: toFetchHandler(burger) }`.
-- Routes are declared via `apiRoutes` — no filesystem scanning at runtime.
-- The module graph contains no `bun` imports: the Bun adapter is only
-  reachable through a lazy, non-static dynamic import that `wrangler`'s
-  bundler keeps external and never executes on Workers.
+- Routes are declared with `apiRoutes`, so there is no filesystem scanning
+  at runtime.
+- The module graph has no `bun` imports, so `wrangler` bundles the file as
+  it is for the Workers runtime.

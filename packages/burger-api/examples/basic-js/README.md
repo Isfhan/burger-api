@@ -1,8 +1,13 @@
 # Basic Example (JavaScript)
 
-Minimal BurgerAPI app with a single JavaScript route. Demonstrates the
-`--lang js` conventions: `.js` route files with JSDoc types, `jsconfig.json`
-with `checkJs: true`, and no TypeScript.
+Minimal BurgerAPI app with a single JavaScript route. It shows the
+`--lang js` conventions: `.js` files, ESM imports, and JSDoc types for
+`BurgerContext` instead of TypeScript.
+
+## Files
+
+- `src/index.js`: creates the app and starts the server
+- `src/api/ping/route.js`: `GET /api/ping`
 
 ## Run
 

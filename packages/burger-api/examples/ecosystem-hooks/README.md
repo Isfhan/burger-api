@@ -1,25 +1,35 @@
 # Ecosystem Hooks Example
 
-Catalog of all 8 official lifecycle hooks from `ecosystem/hooks/`.
+All 8 official hooks from `ecosystem/hooks/`, wired as global hooks in
+`src/hooks.ts`.
 
-## Hooks Demonstrated
+## Hooks
 
-| Hook | Purpose |
-|------|---------|
-| `cors` | Cross-Origin Resource Sharing headers |
-| `logger` | Request/response logging |
-| `rate-limiter` | Rate limiting per IP |
-| `compression` | Response body compression |
-| `security-headers` | Security-related headers |
-| `timeout` | Request timeout |
-| `body-size-limiter` | Request body size limits |
-| `cache` | Cache-Control headers |
+| Hook | Purpose | Hook point |
+| --- | --- | --- |
+| `cors` | Cross-Origin Resource Sharing headers and preflight | `onRequest` |
+| `logger` | Request and response logging | `beforeRoute` |
+| `rate-limiter` | Rate limiting per client | `beforeRoute` |
+| `compression` | Response body compression | `beforeRoute` |
+| `security-headers` | Security-related headers | `beforeRoute` |
+| `timeout` | Request timeout | `beforeRoute` |
+| `body-size-limiter` | Request body size limit | `beforeRoute` |
+| `cache` | Cache-Control headers (`noCache()`) | `beforeRoute` |
 
-Authentication hooks now live in `ecosystem/plugins/` (jwt-auth, api-key, and
-friends).
+`cors` runs in `onRequest` (before routing) so it can answer `OPTIONS`
+preflight requests. Auth lives in `ecosystem/plugins/` (see
+`ecosystem-plugins`). In your own project, `burger-api add <name>` copies a
+hook into `ecosystem/hooks/`.
 
 ## Run
 
 ```bash
+bun link burger-api
 bun run src/index.ts
+```
+
+## Test
+
+```bash
+bun test api.test.ts
 ```

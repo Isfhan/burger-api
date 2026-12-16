@@ -6,21 +6,20 @@ OpenAPI is configured via `openapi.config.ts`, an auto-discovered convention fil
 
 ```ts
 // src/openapi.config.ts
-import { z } from "zod";
+import type { OpenAPIConfig } from 'burger-api';
 
 export default {
-  title: "My API",
-  description: "API description for documentation",
-  version: "1.0.0",
-  servers: [{ url: "https://api.example.com", description: "Production" }],
-  contact: { name: "Team", email: "api@example.com" },
-  license: { name: "MIT" },
-  path: "/openapi.json",
-  docsPath: "/docs",
-  enabled: true,
-  docsAuth: { username: "admin", password: process.env.DOCS_PASSWORD },
-  mapJsonSchema: { zod: z.toJSONSchema },
-} satisfies import("burger-api").OpenAPIConfig;
+    title: 'My API',
+    description: 'API description for documentation',
+    version: '1.0.0',
+    servers: [{ url: 'https://api.example.com', description: 'Production' }],
+    contact: { name: 'Team', email: 'api@example.com' },
+    license: { name: 'MIT' },
+    path: '/openapi.json',
+    docsPath: '/docs',
+    enabled: true,
+    docsAuth: { username: 'admin', password: process.env.DOCS_PASSWORD! },
+} satisfies OpenAPIConfig;
 ```
 
 When `openapi.config.ts` does not exist, defaults apply: minimal metadata, `/openapi.json` and `/docs` endpoints, Swagger UI docs, no docs protection.
@@ -41,12 +40,12 @@ Default: **Swagger UI** via CDN: classic, widely familiar, searchable endpoints.
 Built-in alternatives:
 
 ```ts
-import { scalarDocs, swaggerDocs, redocDocs } from "burger-api";
+import { scalarDocs, swaggerDocs, redocDocs } from 'burger-api';
 
 export default {
-  provider: swaggerDocs(),    // default: classic Swagger UI
-  // provider: scalarDocs(),  // modern Scalar UI with dark mode
-  // provider: redocDocs(),   // clean three-panel docs
+    provider: swaggerDocs(),    // default: classic Swagger UI
+    // provider: scalarDocs(),  // modern Scalar UI with dark mode
+    // provider: redocDocs(),   // clean three-panel docs
 };
 ```
 
@@ -59,10 +58,10 @@ Basic auth built into core. When `docsAuth` is set, both the docs UI (`/docs`) a
 
 ```ts
 export default {
-  docsAuth: {
-    username: "admin",
-    password: process.env.DOCS_PASSWORD,
-  },
+    docsAuth: {
+        username: 'admin',
+        password: process.env.DOCS_PASSWORD!,
+    },
 };
 ```
 
@@ -86,7 +85,7 @@ When `schema.response` is defined, responses are auto-generated. User-provided r
 
 ## Schema Conversion
 
-Zod v4 schemas defined in `schema` exports are automatically converted to OpenAPI 3.1 schema objects. This includes:
+Zod v4 schemas defined in `schema.ts` exports are automatically converted to OpenAPI 3.1 schema objects. This includes:
 
 - String types (minLength, maxLength, pattern)
 - Number types (minimum, maximum)
@@ -106,27 +105,28 @@ Generated details:
 Zod and validators that support Standard JSON Schema (`~standard.jsonSchema`, e.g. ArkType) are converted automatically. For other validators (e.g. Valibot), provide a converter via `mapJsonSchema` (it wins over the built-in conversion):
 
 ```ts
+import { toJsonSchema } from '@valibot/to-json-schema';
+
 export default {
-  mapJsonSchema: {
-    zod: z.toJSONSchema,        // Zod 4 built-in (auto-detected)
-    valibot: toJsonSchema,      // user provides
-  },
+    mapJsonSchema: {
+        valibot: toJsonSchema, // Zod needs no entry: it is converted automatically
+    },
 };
 ```
 
 ## Full Metadata
 
-All OpenAPI 3.1 document-level fields are supported:
+Supported document-level fields (plus `security`):
 
 ```ts
 export default {
-  title: "My API",
-  description: "...",
-  version: "1.0.0",
-  servers: [{ url: "https://api.example.com" }],
-  contact: { name: "Team", email: "api@example.com" },
-  license: { name: "MIT" },
-  termsOfService: "https://example.com/terms",
-  externalDocs: { url: "https://docs.example.com", description: "Full docs" },
+    title: 'My API',
+    description: '...',
+    version: '1.0.0',
+    servers: [{ url: 'https://api.example.com' }],
+    contact: { name: 'Team', email: 'api@example.com' },
+    license: { name: 'MIT' },
+    termsOfService: 'https://example.com/terms',
+    externalDocs: { url: 'https://docs.example.com', description: 'Full docs' },
 };
 ```

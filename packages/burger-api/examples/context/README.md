@@ -1,18 +1,29 @@
 # Context Example
 
-Demonstrates all `BurgerContext` properties in action.
+Shows the main `BurgerContext` properties in action.
 
-## Properties Shown
+## Routes
 
-- `ctx.cookies` — parsed request cookies
-- `ctx.headers` — request headers
-- `ctx.set` — response mutation (status, headers)
-- `ctx.config` — route config from `config.ts`
-- `ctx.json()` — body parsing
-- `ctx.method`, `ctx.url` — request metadata
+| Route | Shows |
+| --- | --- |
+| `GET /api/cookies` | `ctx.cookies`: parsed request cookies |
+| `GET /api/headers` | `ctx.headers`: request headers |
+| `GET /api/set` | `ctx.set`: response status and headers |
+| `GET /api/config` | `ctx.config`: route config from `config.ts` |
+| `POST /api/body` | `ctx.json()`, `ctx.method`, `ctx.url` |
+
+`src/types.ts` augments `RouteConfig` with `declare module 'burger-api'`, so
+the keys in `config.ts` are typed on `ctx.config`.
 
 ## Run
 
 ```bash
+bun link burger-api
 bun run src/index.ts
+```
+
+## Test
+
+```bash
+bun test api.test.ts
 ```

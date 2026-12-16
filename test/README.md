@@ -1,38 +1,38 @@
 # Root-level Tests (`test/`)
 
-This folder holds **workspace-level** tests that live at the repository root
-(not inside `packages/burger-api/test/`). They cover behavior that spans
-packages or the public contract, rather than framework-internal units.
+This folder holds **workspace-level** tests at the repository root (not
+inside `packages/burger-api/test/`). They cover behavior that spans packages
+or the public contract, not framework-internal units.
 
 ## What lives here
 
-| File                 | Purpose                                                                 |
-| -------------------- | ----------------------------------------------------------------------- |
-| `router.test.ts`     | Hybrid Router dispatch (static / `:param` / `*`, precedence, auto-HEAD, loose slash, 405 + `Allow`, hook delegation, `AllowCache`, compile-time duplicate/ambiguous guards). |
-| `route-sync.test.ts` | CLI ↔ framework **path-conversion parity**: verifies that the CLI's
-                      route-path generation and the framework's runtime path
-                      conversion agree (e.g. `[id]` ⇄ `:id`, `[...]` ⇄ `*`). Cross-package by nature, so it stays at the root. |
+| File | Purpose |
+| --- | --- |
+| `router.test.ts` | Router dispatch: static, `:param` and `*` routes, precedence, auto-HEAD, loose trailing slash, 404 and 405 with `Allow`, hook delegation, `AllowCache`, compile-time duplicate and ambiguity guards. |
+| `route-sync.test.ts` | CLI and framework **path-conversion parity**: the CLI's route paths and the framework's runtime paths must agree (for example `[id]` to `:id`, `[...]` to `*`). |
 
 ## How to run
 
-Run **everything** from the repository root (this is the canonical entry
-point):
+Run **everything** from the repository root:
 
 ```bash
-bun run test:all      # full suite + typecheck (route-sync, router, framework, ecosystem, cli, unit)
+bun run test:all      # every suite (framework, ecosystem, CLI, node-server, MCP) + typecheck, with a summary
 ```
 
 Run just this folder:
 
 ```bash
-bun test test/route-sync.test.ts
+bun run test:route-sync
 bun test test/router.test.ts
 ```
 
+When you change route or path conversion logic, run `bun run test:route-sync`
+and update both the framework and the CLI if it fails.
+
 ## Relationship to package tests
 
-Framework-internal tests (the prototype-based `BurgerContext`, `parseQuery`,
-`applySet`, `RouteAccessAnalyzer`, and `Router` context threading) live under
-`packages/burger-api/test/context/` and are run as part of `test:all` via the
-`context` step. Keep new framework-internal tests there; keep cross-package /
-public-contract tests here.
+Framework-internal tests (`BurgerContext`, `parseQuery`, `applySet`,
+`RouteAccessAnalyzer`, router context threading) live under
+`packages/burger-api/test/context/` and run in `test:all` as the `context`
+suite. Keep new framework-internal tests in the package; keep cross-package
+and public-contract tests here.

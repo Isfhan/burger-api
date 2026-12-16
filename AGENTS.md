@@ -168,6 +168,7 @@ bun run test:all           # every suite + typecheck, with a summary
 E2E_FULL=1 bun run test:all  # also the full CLI e2e (Bun, Node 24, deno, wrangler)
 bun run test:framework
 bun run test:cli
+bun run test:mcp           # MCP server e2e (official client, both protocol eras)
 bun run test:e2e:full
 bun run test:route-sync
 bun run dev

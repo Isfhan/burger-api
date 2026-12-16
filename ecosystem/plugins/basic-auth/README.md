@@ -50,7 +50,7 @@ prompt. `validate` is required: `basicAuth()` without it throws at startup.
 Authentication runs in the plugin's `transform` stage: after routing (so the
 route's `config.auth` is known) but **before validation and body parsing**. An
 unauthenticated request therefore gets `401` instead of a `422` that lists the
-expected schema fields or a `400` from parsing its body — the request is
+expected schema fields or a `400` from parsing its body. The request is
 rejected before it can reach either.
 
 ### With custom realm

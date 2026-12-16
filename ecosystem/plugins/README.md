@@ -1,7 +1,9 @@
 # BurgerAPI Ecosystem Plugins
 
-Official plugins for BurgerAPI 1.0. Plugins extend the application (they may
-register hooks, providers, and context types). Each plugin is a factory that
+Official plugins for BurgerAPI 1.0. Plugins extend the application by
+contributing lifecycle hooks. Shared services go in `src/providers.ts`, and a
+plugin file may type the context with module augmentation (for example
+`BurgerAuthUser` for `ctx.user`). Each plugin is a factory that
 returns a `Plugin` object, registered in `src/plugins.ts` through the
 `PluginRegistrar` the framework passes in.
 
@@ -43,17 +45,18 @@ export default function (burger: PluginRegistrar) {
 
 ## Plugin Interface
 
-Each factory returns a `Plugin` object:
+Each factory returns a `Plugin` object. `usePlugin()` also accepts a factory
+function, `() => Plugin | Promise<Plugin>`:
 
 ```typescript
 interface Plugin {
     name: string;
     hooks?: {
-        onRequest?: Hook | Hook[];
+        onRequest?: ForwardHook | ForwardHook[];
         transform?: Record<string, (ctx: BurgerContext) => unknown>;
-        beforeRoute?: Hook | Hook[];
-        afterRoute?: Hook | Hook[];
-        mapResponse?: Hook | Hook[];
+        beforeRoute?: ForwardHook | ForwardHook[];
+        afterRoute?: ResponseHook | ResponseHook[];
+        mapResponse?: ResponseHook | ResponseHook[];
         onError?: ErrorHook | ErrorHook[];
     };
 }
@@ -76,8 +79,8 @@ JWT plugins with different secrets).
 
 - **Hooks** control request execution: `onRequest`, `transform`,
   `beforeRoute`, `afterRoute`, `mapResponse`, `onError`.
-- **Plugins** extend the app and may register hooks, providers, or context
-  types.
+- **Plugins** extend the app. A plugin is `{ name, hooks? }`: it contributes
+  hooks only. Services come from `src/providers.ts` (`burger.provide`).
 
 They are separate: hooks are the request lifecycle, plugins are application
 extensions composed on top of them.

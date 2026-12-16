@@ -1,71 +1,69 @@
-# Installation Scripts
+# CLI scripts
 
-This directory contains all installation and uninstallation scripts for the Burger API CLI.
-
-## Structure
+Scripts for building, installing and releasing the BurgerAPI CLI executable.
 
 ```
 scripts/
-├── install/ # Installation scripts
-│ ├── install.sh # Linux/macOS installer
-│ └── install.ps1 # Windows installer
-└── uninstall/ # Uninstallation scripts
- ├── uninstall.sh # Linux/macOS uninstaller
- └── uninstall.ps1 # Windows uninstaller
+├── build-executable.ts   # build one executable (used by the build:* scripts)
+├── install/
+│   ├── install.sh        # Linux, macOS, WSL installer
+│   └── install.ps1       # Windows installer
+├── uninstall/
+│   ├── uninstall.sh      # Linux, macOS, WSL uninstaller
+│   └── uninstall.ps1     # Windows uninstaller
+└── release/
+    └── release-cli.sh    # tag the current CLI version (cli/vX) and push it
 ```
 
-## Quick Reference
+## Build an executable
 
-### Installation
+From `packages/cli`:
 
-**Linux/macOS:**
 ```bash
+bun run build:linux       # dist/burger-api-linux      (bun-linux-x64)
+bun run build:win         # dist/burger-api.exe        (bun-windows-x64)
+bun run build:mac         # dist/burger-api-mac        (bun-darwin-arm64)
+bun run build:mac-intel   # dist/burger-api-mac-intel  (bun-darwin-x64)
+bun run build:all         # all four
+```
+
+The CLI version from `package.json` is built into the executable.
+
+## Install
+
+```bash
+# Linux, macOS, WSL
 curl -fsSL https://burger-api.com/install.sh | bash
 ```
 
-**Windows:**
 ```powershell
+# Windows PowerShell
 irm https://burger-api.com/install.ps1 | iex
 ```
 
-### Uninstallation
+The installer downloads the latest executable from GitHub Releases, checks it
+against `checksums.txt`, removes old versions (a global `@burger-api/cli` from
+Bun or npm, and the previous executable), and adds the install folder to your
+`PATH` (bash, zsh and fish on Linux and macOS).
 
-**Linux/macOS:**
+## Uninstall
+
 ```bash
+# Linux, macOS, WSL
 curl -fsSL https://burger-api.com/uninstall.sh | bash
 ```
 
-**Windows:**
 ```powershell
+# Windows PowerShell
 irm https://burger-api.com/uninstall.ps1 | iex
 ```
 
-## Website Deployment
+## Website deployment
 
-When deploying to the website repository:
+The install and uninstall scripts are served by the website. When one
+changes, copy it to the website's public folder so these URLs stay current:
 
-1. Copy all files from `install/` to website public directory
-2. Copy all files from `uninstall/` to website public directory
-3. Ensure files are accessible at the root URLs:
- - `https://burger-api.com/install.sh`
- - `https://burger-api.com/install.ps1`
- - `https://burger-api.com/uninstall.sh`
- - `https://burger-api.com/uninstall.ps1`
-
-## Features
-
-All scripts include:
-- ✅ Progress bars during downloads
-- ✅ Automatic PATH configuration
-- ✅ Multi-shell support (bash, zsh, fish)
-- ✅ macOS M1/zsh compatibility
-- ✅ Comprehensive error handling
-- ✅ User-friendly error messages
-- ✅ Confirmation prompts (uninstall only)
-- ✅ Config file backups (uninstall only)
-
-## Documentation
-
-- See [`install/README.md`](./install/README.md) for installation script details
-- See [`uninstall/README.md`](./uninstall/README.md) for uninstallation script details
-
+- `https://burger-api.com/install.sh`
+- `https://burger-api.com/install.ps1`
+- `https://burger-api.com/uninstall.sh`
+- `https://burger-api.com/uninstall.ps1`

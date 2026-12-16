@@ -67,4 +67,4 @@ Built on the official MCP TypeScript SDK. It serves MCP 2026-07-28 and the
 
 ## License
 
-MIT
+[MIT](https://github.com/isfhan/burger-api/blob/main/LICENSE)
