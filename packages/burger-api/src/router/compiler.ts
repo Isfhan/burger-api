@@ -883,8 +883,13 @@ function buildMethodCore(
             ? compilePatternSegments(pattern)
             : undefined;
 
+    // Static routes share one read-only init; the context never writes to it.
+    const staticCtxInit: ContextInit | undefined = staticRouteMeta
+        ? { route: staticRouteMeta }
+        : undefined;
+
     const resolveCtxInit = (request: Request): ContextInit => {
-        if (staticRouteMeta) return { route: staticRouteMeta };
+        if (staticCtxInit) return staticCtxInit;
         if (!needsParams) {
             // Only the pattern is carried so `ctx.route` can still derive its
             // concrete path lazily.
