@@ -10,11 +10,13 @@ const NOT_FOUND_BODY = JSON.stringify({
 });
 
 /**
- * 404 init with a prebuilt `Headers`: the constructor copies it, which is
- * much cheaper than parsing a plain headers object per call. Built on first
- * use, never at module scope (Workers restrict work during module load).
+ * The 404 body as an immutable `Blob`. A `Response` over a Blob takes its
+ * Content-Type from `blob.type`, so no headers are copied per call, and the
+ * Blob is safe to share across responses. Built on first use, never at
+ * module scope (Workers restrict work during module load).
  */
-let notFoundInit: ResponseInit | undefined;
+let notFoundBlob: Blob | undefined;
+const NOT_FOUND_INIT: ResponseInit = { status: 404 };
 
 /**
  * Builds the framework's 404 response (RFC 9457 Problem Details). A fresh
@@ -24,13 +26,10 @@ let notFoundInit: ResponseInit | undefined;
  */
 export const notFound = (): Response =>
     new Response(
-        NOT_FOUND_BODY,
-        (notFoundInit ??= {
-            status: 404,
-            headers: new Headers({
-                'Content-Type': 'application/problem+json',
-            }),
-        })
+        (notFoundBlob ??= new Blob([NOT_FOUND_BODY], {
+            type: 'application/problem+json',
+        })),
+        NOT_FOUND_INIT
     );
 
 /**
