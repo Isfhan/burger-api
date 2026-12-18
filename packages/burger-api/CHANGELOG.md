@@ -1,5 +1,11 @@
 # Changelog: burger-api
 
+## Unreleased
+
+- **Faster requests.** Less work per request in routing, validation, 404s and
+  the server adapter. No API changes.
+- **Smaller package.** Shared helpers replace duplicate code.
+
 ## 1.0.0-beta.7 (December 17, 2026)
 
 - **Refreshed docs.** The agent docs in `dist/docs` and the package README were
