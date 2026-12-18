@@ -2,6 +2,27 @@ import * as path from 'node:path';
 import { cleanPrefix } from './index.js';
 import { ROUTE_CONSTANTS } from './routing.js';
 
+/** `(name)` group folders organize files without adding a URL segment. */
+function isGroupFolder(segment: string): boolean {
+    return (
+        segment.startsWith(ROUTE_CONSTANTS.GROUPING_FOLDER_START) &&
+        segment.endsWith(ROUTE_CONSTANTS.GROUPING_FOLDER_END)
+    );
+}
+
+/** Joins segments into `/prefix/a/b`, without a trailing slash. */
+function joinRoute(segments: string[], prefix: string): string {
+    let route = '/' + segments.join('/');
+    const clean = cleanPrefix(prefix);
+    if (clean) {
+        route = '/' + clean + route;
+    }
+    if (route !== '/' && route.endsWith('/')) {
+        route = route.slice(0, -1);
+    }
+    return route;
+}
+
 /**
  * Converts a file path to an API route path.
  * @param filePath The file path to convert.
@@ -23,13 +44,7 @@ export function filePathToApiRoutePath(
     const resultSegments: string[] = [];
 
     for (const segment of segments) {
-        if (!segment) continue;
-        if (
-            segment.startsWith(ROUTE_CONSTANTS.GROUPING_FOLDER_START) &&
-            segment.endsWith(ROUTE_CONSTANTS.GROUPING_FOLDER_END)
-        ) {
-            continue;
-        }
+        if (!segment || isGroupFolder(segment)) continue;
         if (
             segment.startsWith(ROUTE_CONSTANTS.DYNAMIC_FOLDER_START) &&
             segment.endsWith(ROUTE_CONSTANTS.DYNAMIC_FOLDER_END) &&
@@ -45,15 +60,7 @@ export function filePathToApiRoutePath(
         }
     }
 
-    let route = '/' + resultSegments.join('/');
-    const clean = cleanPrefix(prefix);
-    if (clean) {
-        route = '/' + clean + route;
-    }
-    if (route !== '/' && route.endsWith('/')) {
-        route = route.slice(0, -1);
-    }
-    return route;
+    return joinRoute(resultSegments, prefix);
 }
 
 /**
@@ -70,13 +77,7 @@ export function filePathToPageRoutePath(
     const resultSegments: string[] = [];
 
     for (const segment of segments) {
-        if (!segment) continue;
-        if (
-            segment.startsWith(ROUTE_CONSTANTS.GROUPING_FOLDER_START) &&
-            segment.endsWith(ROUTE_CONSTANTS.GROUPING_FOLDER_END)
-        ) {
-            continue;
-        }
+        if (!segment || isGroupFolder(segment)) continue;
         if (
             segment.startsWith(ROUTE_CONSTANTS.DYNAMIC_FOLDER_START) &&
             segment.includes(ROUTE_CONSTANTS.DYNAMIC_FOLDER_END)
@@ -92,14 +93,7 @@ export function filePathToPageRoutePath(
         }
     }
 
-    let route = '/' + resultSegments.join('/');
-    const clean = cleanPrefix(prefix);
-    if (clean) {
-        route = '/' + clean + route;
-    }
-    if (route !== '/' && route.endsWith('/')) {
-        route = route.slice(0, -1);
-    }
+    const route = joinRoute(resultSegments, prefix);
 
     const pathSegments = route.split('/');
     const lastSegment = pathSegments.at(-1);
