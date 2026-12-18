@@ -83,8 +83,8 @@ OpenAPI spec, and your editor knows every type.
   file-based, next to your API.
 - **[Runs everywhere](https://burger-api.com/docs/compatibility):** Bun, Node,
   Cloudflare Workers, Deno and Vercel.
-- **Fast by design:** every route becomes a native Bun route, and hooks are
-  compiled once at startup.
+- **Fast by design:** routes and hooks are prepared once at startup, so each
+  request does only the work it needs.
 
 ## Built for coding agents
 
