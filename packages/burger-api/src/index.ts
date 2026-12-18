@@ -1240,8 +1240,10 @@ export class Burger {
                 ? (request) => this.dynamicRouter!.fetch(request)
                 : () => this.notFound();
 
-            const wsOptions = this.wsAdapter?.createWebSocketOption();
-            const wsAdapter = this.wsAdapter;
+            // No WS routes: skip the websocket option and the upgrade probe.
+            // Bun is measurably slower per request with a websocket handler.
+            const wsAdapter = wsConfigured ? this.wsAdapter : undefined;
+            const wsOptions = wsAdapter?.createWebSocketOption();
 
             // Combined fetch handler: try the WebSocket upgrade first, then
             // fall through to HTTP only when the request was not consumed.
