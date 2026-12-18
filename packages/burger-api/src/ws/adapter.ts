@@ -31,6 +31,7 @@ import {
 } from './platform.js';
 import { RUNTIME_CAPABILITIES, type RuntimeTarget } from '../runtime/capabilities.js';
 import { resolveDebug } from '../utils/env.js';
+import { applyMappers } from '../lifecycle/hook-runner.js';
 
 /** Internal socket-data slot holding the route matched at upgrade. */
 const WS_ROUTE = Symbol('burger-api.ws.route');
@@ -815,7 +816,7 @@ export class WebSocketAdapter {
         // (e.g. a cors hook adds headers to the 401).
         const mappers: ((res: Response) => Response | Promise<Response>)[] = [];
         const reject = async (response: Response) => ({
-            response: await this.applyMappers(response, mappers),
+            response: await applyMappers(response, mappers),
         });
 
         try {
@@ -918,18 +919,6 @@ export class WebSocketAdapter {
             ),
             this.debug
         );
-    }
-
-    /** Applies collected mappers onion-style (last registered runs first). */
-    private async applyMappers(
-        response: Response,
-        mappers: ((res: Response) => Response | Promise<Response>)[]
-    ): Promise<Response> {
-        let res = response;
-        for (let i = mappers.length - 1; i >= 0; i--) {
-            res = await mappers[i]!(res);
-        }
-        return res;
     }
 }
 

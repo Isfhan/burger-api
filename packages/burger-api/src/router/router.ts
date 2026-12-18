@@ -51,6 +51,7 @@ import {
     isRequestIPSource,
 } from '../context/context.js';
 import { HTTP_METHODS, type HTTPMethod } from '../utils/routing.js';
+import { applyMappers } from '../lifecycle/hook-runner.js';
 
 interface OnRequestOutcome {
     shortCircuit: Response | undefined;
@@ -420,7 +421,7 @@ export class Router {
                 outcome.ctx
             );
             return outcome.mappers.length > 0
-                ? this.applyMappers(finished, outcome.mappers)
+                ? applyMappers(finished, outcome.mappers)
                 : finished;
         };
 
@@ -438,7 +439,7 @@ export class Router {
                     // seeded pre-routing survives (one context per request).
                     const result = await core(request, undefined, outcome.ctx);
                     return outcome.mappers.length > 0
-                        ? this.applyMappers(result, outcome.mappers)
+                        ? applyMappers(result, outcome.mappers)
                         : result;
                 } catch (error) {
                     return this.renderUnhandled(request, error);
@@ -496,7 +497,7 @@ export class Router {
                     executionCtx
                 );
                 return outcome.mappers.length > 0
-                    ? this.applyMappers(finished, outcome.mappers)
+                    ? applyMappers(finished, outcome.mappers)
                     : finished;
             } catch (error) {
                 // Page/asset/docs errors use the same onError chain as API
@@ -509,7 +510,7 @@ export class Router {
                     executionCtx
                 );
                 return outcome.mappers.length > 0
-                    ? this.applyMappers(rendered, outcome.mappers)
+                    ? applyMappers(rendered, outcome.mappers)
                     : rendered;
             }
         };
@@ -658,7 +659,7 @@ export class Router {
                     // short-circuit too; mappers from earlier hooks still
                     // wrap it (e.g. cors() then rateLimit(): the 429 keeps
                     // CORS headers) — same contract as beforeRoute.
-                    outcome.shortCircuit = await this.applyMappers(
+                    outcome.shortCircuit = await applyMappers(
                         await this.finishNonRouteResponse(
                             result,
                             request,
@@ -681,7 +682,7 @@ export class Router {
                 // Same onError chain as request errors (nearest-first:
                 // Global → Plugin → Framework) — never a bare render. The
                 // rendered error also gets the global response hooks.
-                outcome.shortCircuit = await this.applyMappers(
+                outcome.shortCircuit = await applyMappers(
                     await this.finishNonRouteResponse(
                         await dispatchOnError(
                             error,
@@ -737,21 +738,6 @@ export class Router {
         );
     }
 
-    /**
-     * Applies collected after-mappers in onion order (last registered runs
-     * first, the first hook's mapper wraps outermost) — identical to
-     * `runHooks` and the JIT for beforeRoute.
-     */
-    private async applyMappers(
-        response: Response,
-        mappers: ((res: Response) => Response | Promise<Response>)[]
-    ): Promise<Response> {
-        let res = response;
-        for (let i = mappers.length - 1; i >= 0; i--) {
-            res = await mappers[i]!(res);
-        }
-        return res;
-    }
 
     /**
      * The `fetch` fallback handed to `Bun.serve`: dynamic/wildcard routes
@@ -827,7 +813,7 @@ export class Router {
         const mappers = outcome.mappers;
         const apply =
             mappers.length > 0
-                ? (res: Response) => this.applyMappers(res, mappers)
+                ? (res: Response) => applyMappers(res, mappers)
                 : undefined;
         const path = precomputedPath ?? extractPathnameFromUrl(request.url);
         return this.dispatchMatched(
