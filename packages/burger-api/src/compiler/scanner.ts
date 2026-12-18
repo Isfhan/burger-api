@@ -5,6 +5,7 @@ import { filePathToApiRoutePath } from '../utils/pathConversion.js';
 import { resolveScanDir } from '../utils/fs.js';
 import {
     assertConventionFile,
+    assertRouteFolders,
     isConventionFile,
     splitConventionName,
     type ConventionFile,
@@ -61,9 +62,6 @@ export class DirectoryScanner {
      * do NOT build an inheritance chain.
      */
     private async walk(dir: string, out: ScannedRoute[]): Promise<void> {
-        let dynamicFolderFound = false;
-        let wildcardFolderFound = false;
-
         const entries = await readdir(dir, { withFileTypes: true });
 
         // Separate files from subdirectories so we can validate folder
@@ -99,43 +97,7 @@ export class DirectoryScanner {
         }
 
         // Validate folder-level conflicts.
-        for (const name of subDirs) {
-            // Named wildcard folders (`[...slug]`) become literal path
-            // segments that can never match — fail loud instead of emitting
-            // a dead route.
-            if (
-                name.startsWith(ROUTE_CONSTANTS.WILDCARD_START) &&
-                name !== ROUTE_CONSTANTS.WILDCARD_SIMPLE
-            ) {
-                throw new Error(
-                    `Named wildcard folder '${name}' is not supported. ` +
-                        `Use '${ROUTE_CONSTANTS.WILDCARD_SIMPLE}' (anonymous) instead.`
-                );
-            }
-            assertUsableFolderName(name, dir);
-            const isDynamic =
-                name.startsWith(ROUTE_CONSTANTS.DYNAMIC_FOLDER_START) &&
-                name.endsWith(ROUTE_CONSTANTS.DYNAMIC_FOLDER_END) &&
-                !name.startsWith(ROUTE_CONSTANTS.WILDCARD_START);
-            const isWildcard = name === ROUTE_CONSTANTS.WILDCARD_SIMPLE;
-
-            // Dynamic + wildcard siblings are legal — the trie resolves
-            // them by priority (static > `:param` > `*`, with backtracking).
-            if (isDynamic && dynamicFolderFound) {
-                throw new Error(
-                    `Multiple dynamic route folders found in the same directory: ` +
-                        `'${name}' conflicts with another dynamic folder in '${dir}'.`
-                );
-            }
-            if (isWildcard && wildcardFolderFound) {
-                throw new Error(
-                    `Multiple wildcard route folders found in the same directory: ` +
-                        `'${name}' conflicts with another wildcard folder in '${dir}'.`
-                );
-            }
-            if (isDynamic) dynamicFolderFound = true;
-            if (isWildcard) wildcardFolderFound = true;
-        }
+        assertRouteFolders(subDirs, dir, assertUsableFolderName);
 
         // Gather this directory's convention files.
         const localFiles: Partial<Record<ConventionFile, string>> = {};

@@ -12,6 +12,8 @@
  *   are data read by plugins / hooks.
  */
 
+import { ROUTE_CONSTANTS } from '../utils/routing.js';
+
 /** The convention files the scanner recognizes (without the extension). */
 export const CONVENTION_FILES = [
     'route',
@@ -164,5 +166,52 @@ export function assertConventionFile(stem: string): void {
                 `BurgerAPI has no middleware or webhook concept. Write ` +
                 `infrastructure code as hooks in "hooks.ts" instead.`
         );
+    }
+}
+
+/**
+ * Fails loud on sibling folders that cannot route: a named wildcard
+ * (`[...slug]`), or more than one dynamic or wildcard folder in `dir`.
+ * Dynamic + wildcard siblings are legal (static > `:param` > `*`).
+ * `check` runs per folder after the named-wildcard test.
+ */
+export function assertRouteFolders(
+    names: readonly string[],
+    dir: string,
+    check?: (name: string, dir: string) => void
+): void {
+    let dynamicFound = false;
+    let wildcardFound = false;
+    for (let i = 0; i < names.length; i++) {
+        const name = names[i]!;
+        if (
+            name.startsWith(ROUTE_CONSTANTS.WILDCARD_START) &&
+            name !== ROUTE_CONSTANTS.WILDCARD_SIMPLE
+        ) {
+            throw new Error(
+                `Named wildcard folder '${name}' is not supported. ` +
+                    `Use '${ROUTE_CONSTANTS.WILDCARD_SIMPLE}' (anonymous) instead.`
+            );
+        }
+        check?.(name, dir);
+        const isDynamic =
+            name.startsWith(ROUTE_CONSTANTS.DYNAMIC_FOLDER_START) &&
+            name.endsWith(ROUTE_CONSTANTS.DYNAMIC_FOLDER_END) &&
+            !name.startsWith(ROUTE_CONSTANTS.WILDCARD_START);
+        const isWildcard = name === ROUTE_CONSTANTS.WILDCARD_SIMPLE;
+        if (isDynamic && dynamicFound) {
+            throw new Error(
+                `Multiple dynamic route folders found in the same directory: ` +
+                    `'${name}' conflicts with another dynamic folder in '${dir}'.`
+            );
+        }
+        if (isWildcard && wildcardFound) {
+            throw new Error(
+                `Multiple wildcard route folders found in the same directory: ` +
+                    `'${name}' conflicts with another wildcard folder in '${dir}'.`
+            );
+        }
+        if (isDynamic) dynamicFound = true;
+        if (isWildcard) wildcardFound = true;
     }
 }
