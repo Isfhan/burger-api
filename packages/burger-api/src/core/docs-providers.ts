@@ -24,40 +24,46 @@ function jsString(value: string): string {
     return JSON.stringify(value).replace(/</g, '\\u003c');
 }
 
-/**
- * Scalar API Reference docs UI, loaded from a CDN.
- */
-export function scalarDocs(): DocsProvider {
-    return (spec: OpenAPIObject, { specUrl }: DocsProviderOptions) => `<!DOCTYPE html>
+/** The shared HTML shell of a docs page. */
+function docsPage(spec: OpenAPIObject, head: string, body: string): string {
+    return `<!DOCTYPE html>
 <html lang="en">
  <head>
  <meta charset="UTF-8">
  <title>${pageTitle(spec)}</title>
- <meta name="viewport" content="width=device-width, initial-scale=1.0">
+${head}
  </head>
  <body>
- <script id="api-reference" data-url="${escapeHtml(specUrl)}"></script>
- <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
+${body}
  </body>
 </html>`;
+}
+
+/**
+ * Scalar API Reference docs UI, loaded from a CDN.
+ */
+export function scalarDocs(): DocsProvider {
+    return (spec: OpenAPIObject, { specUrl }: DocsProviderOptions) =>
+        docsPage(
+            spec,
+            ` <meta name="viewport" content="width=device-width, initial-scale=1.0">`,
+            ` <script id="api-reference" data-url="${escapeHtml(specUrl)}"></script>
+ <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>`
+        );
 }
 
 /**
  * Swagger UI (default docs UI), loaded from a CDN.
  */
 export function swaggerDocs(): DocsProvider {
-    return (spec: OpenAPIObject, { specUrl }: DocsProviderOptions) => `<!DOCTYPE html>
-<html lang="en">
- <head>
- <meta charset="UTF-8">
- <title>${pageTitle(spec)}</title>
- <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist/swagger-ui.css" />
+    return (spec: OpenAPIObject, { specUrl }: DocsProviderOptions) =>
+        docsPage(
+            spec,
+            ` <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist/swagger-ui.css" />
  <style>
  body { margin: 0; padding: 0; }
- </style>
- </head>
- <body>
- <div id="swagger-ui"></div>
+ </style>`,
+            ` <div id="swagger-ui"></div>
  <script src="https://unpkg.com/swagger-ui-dist/swagger-ui-bundle.js"></script>
  <script>
  window.onload = function() {
@@ -73,28 +79,22 @@ export function swaggerDocs(): DocsProvider {
  filter: true,
  });
  };
- </script>
- </body>
-</html>`;
+ </script>`
+        );
 }
 
 /**
  * ReDoc docs UI, loaded from a CDN.
  */
 export function redocDocs(): DocsProvider {
-    return (spec: OpenAPIObject, { specUrl }: DocsProviderOptions) => `<!DOCTYPE html>
-<html lang="en">
- <head>
- <meta charset="UTF-8">
- <title>${pageTitle(spec)}</title>
- <meta name="viewport" content="width=device-width, initial-scale=1.0">
- </head>
- <body>
- <div id="redoc"></div>
+    return (spec: OpenAPIObject, { specUrl }: DocsProviderOptions) =>
+        docsPage(
+            spec,
+            ` <meta name="viewport" content="width=device-width, initial-scale=1.0">`,
+            ` <div id="redoc"></div>
  <script src="https://cdn.jsdelivr.net/npm/redoc/bundles/redoc.standalone.js"></script>
  <script>
  Redoc.init(${jsString(specUrl)}, {}, document.getElementById('redoc'));
- </script>
- </body>
-</html>`;
+ </script>`
+        );
 }
