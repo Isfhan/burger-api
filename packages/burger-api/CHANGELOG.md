@@ -1,10 +1,14 @@
 # Changelog: burger-api
 
-## Unreleased
+## 1.0.0-beta.8 (December 19, 2026)
 
-- **Faster requests.** Less work per request in routing, validation, 404s and
-  the server adapter. No API changes.
+- **Faster requests.** Less work per request in routing, JSON body
+  validation, 404 responses and the Bun server. Apps without WebSocket routes
+  no longer pay for WebSocket support on every request. No API changes:
+  update and your app is faster.
 - **Smaller package.** Shared helpers replace duplicate code.
+- The docs that ship in the package (`dist/docs`) describe how routes are
+  served.
 
 ## 1.0.0-beta.7 (December 17, 2026)
 
