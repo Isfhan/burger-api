@@ -531,16 +531,7 @@ export class Router {
     ): Promise<Response> {
         const ctx =
             prebuilt ??
-            BurgerContext.create(
-                request,
-                undefined,
-                undefined,
-                this.appServices,
-                undefined,
-                env,
-                executionCtx,
-                this.ipHolder
-            );
+            this.createContext(request, env, executionCtx);
         const rendered = await dispatchOnError(
             error,
             this.onErrorHooks,
@@ -606,16 +597,7 @@ export class Router {
     ): Promise<Response> {
         const ctx =
             prebuilt ??
-            BurgerContext.create(
-                request,
-                undefined,
-                undefined,
-                this.appServices,
-                undefined,
-                env,
-                executionCtx,
-                this.ipHolder
-            );
+            this.createContext(request, env, executionCtx);
         let res = response;
         if (this.globalResponseActive) {
             try {
@@ -659,16 +641,7 @@ export class Router {
         // ONE context per request: created here (before routing) so
         // onRequest hooks can seed state that survives into the handler.
         // The dispatched route binds this instance to its matched route.
-        const ctx = BurgerContext.create(
-            request,
-            undefined,
-            undefined,
-            this.appServices,
-            undefined,
-            env,
-            executionCtx,
-            this.ipHolder
-        );
+        const ctx = this.createContext(request, env, executionCtx);
         const outcome: OnRequestOutcome = {
             shortCircuit: undefined,
             mappers: [],
@@ -744,6 +717,24 @@ export class Router {
         if (!match) match = this.trie.match(path);
         if (match && hasEmptyParam(match.params)) return null;
         return match;
+    }
+
+    /** A context not bound to a route (onRequest, errors, non-route responses). */
+    private createContext(
+        request: Request,
+        env?: BurgerEnv,
+        executionCtx?: BurgerExecutionContext
+    ): BurgerContext {
+        return BurgerContext.create(
+            request,
+            undefined,
+            undefined,
+            this.appServices,
+            undefined,
+            env,
+            executionCtx,
+            this.ipHolder
+        );
     }
 
     /**
