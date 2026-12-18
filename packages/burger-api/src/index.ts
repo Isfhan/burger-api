@@ -357,6 +357,24 @@ export class Burger {
         this.routes[key] = handler;
     }
 
+    /**
+     * The routes handed to Bun's native table. Static API paths are faster
+     * through `fetch` (one Map lookup), so they are left out, unless a
+     * pattern route is native: Bun would then match it first.
+     */
+    private bunRoutes(): typeof this.routes {
+        const staticApi = this.dynamicRouter?.staticRoutes();
+        if (!staticApi) return this.routes;
+        for (const key in this.routes) {
+            if (key.includes(':') || key.includes('*')) return this.routes;
+        }
+        const out: typeof this.routes = {};
+        for (const key in this.routes) {
+            if (!(key in staticApi)) out[key] = this.routes[key]!;
+        }
+        return out;
+    }
+
     /** Registers page + asset routes once (shared by serve and fetchHandler). */
     private processPageRoutesOnce(): Promise<boolean> {
         return (this.pagesProcessed ??= this.processPageRoutes());
@@ -1282,7 +1300,7 @@ export class Burger {
             }
 
             return this.server.start({
-                staticRoutes: this.routes,
+                staticRoutes: this.bunRoutes(),
                 fetch: combinedFetch,
                 websocket: wsOptions,
                 port,
