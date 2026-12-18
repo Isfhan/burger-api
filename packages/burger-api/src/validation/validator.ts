@@ -17,6 +17,7 @@ import type { LowercaseHTTPMethod } from '../utils/routing.js';
 import type { ForwardHook } from '../lifecycle/types.js';
 import type {
     CompiledRouteValidators,
+    CompiledValidator,
     ValidatorConfig,
     ValidationIssue,
     ValidationSlot,
@@ -512,6 +513,40 @@ function formDataToRecord(formData: FormData): Record<string, unknown> {
 }
 
 /**
+ * Hook for a method that validates only a JSON body. A valid body takes the
+ * short path; anything else (other media type, blank or malformed body,
+ * failed validation) runs the full check, which reuses the cached body text.
+ */
+function jsonBodyOnlyHook(
+    body: CompiledValidator,
+    methodValidators: MethodValidators,
+    config: ValidatorConfig
+): ForwardHook {
+    const full = (ctx: BurgerContext): void | Promise<void> =>
+        validateMethodSlots(ctx, methodValidators, false, config);
+    return (ctx: BurgerContext): void | Promise<void> => {
+        if (ctx.validated) return undefined;
+        if (ctx.headers.get('content-type') !== 'application/json') {
+            return full(ctx);
+        }
+        return ctx.text().then((raw) => {
+            if (!isBlank(raw)) {
+                try {
+                    const result = body.validate(JSON.parse(raw));
+                    if (result.success) {
+                        ctx.validated = { body: result.data };
+                        return undefined;
+                    }
+                } catch {
+                    // Handled by the full check below.
+                }
+            }
+            return full(ctx);
+        }, () => full(ctx));
+    };
+}
+
+/**
  * Builds the validation hook from precompiled route validators.
  *
  * On failure, throws a `ValidationError` (status 422, or
@@ -545,6 +580,18 @@ export function createValidationHook(
                 if (!ctx.validated) ctx.validated = {};
                 return undefined;
             };
+        }
+        const body = methodValidators.body;
+        if (
+            body &&
+            !isHead &&
+            !methodValidators.params &&
+            !methodValidators.query &&
+            !methodValidators.headers &&
+            !methodValidators.cookies &&
+            !methodValidators.form
+        ) {
+            return jsonBodyOnlyHook(body, methodValidators, config);
         }
         // NOT an `async` function: body-less schemas validate synchronously,
         // and the pipeline awaits the result only when a Promise is returned.
