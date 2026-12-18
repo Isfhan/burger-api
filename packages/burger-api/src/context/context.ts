@@ -344,6 +344,46 @@ export class BurgerContext<TRoute = unknown> {
     declare private _ip: string | null | undefined;
 
     /**
+     * @internal Use `BurgerContext.create`. Every field is set here, in the
+     * constructor, so the engine sizes the object once instead of growing it
+     * field by field on each request.
+     */
+    constructor(
+        raw?: Request,
+        ctxInit?: ContextInit,
+        services?: Map<string, unknown> | BurgerServices,
+        config?: RouteConfig | Record<string, unknown>,
+        env?: BurgerEnv,
+        executionCtx?: BurgerExecutionContext,
+        ipHolder?: RequestIPHolder
+    ) {
+        // Same order on every instance, so all contexts share one shape.
+        this._raw = raw as Request;
+        this._ctxInit = ctxInit ?? {};
+        this._query = undefined;
+        this._cookies = undefined;
+        this._json = undefined;
+        this._bodyBuffer = undefined;
+        this._bodyText = undefined;
+        this.validated = undefined as never;
+        this._set = undefined;
+        // A Map (direct callers, e.g. the WS adapter) is copied per context;
+        // a prebuilt services object (the compiled route path) is shared.
+        this.services =
+            services === undefined
+                ? EMPTY_SERVICES
+                : services instanceof Map
+                  ? (Object.fromEntries(services) as unknown as BurgerServices)
+                  : (services as BurgerServices);
+        // Route config is opaque user data until `RouteConfig` is augmented.
+        this._config = config as RouteConfig;
+        this._env = env ?? undefined;
+        this._executionCtx = executionCtx ?? undefined;
+        this._ipHolder = ipHolder;
+        this._ip = undefined;
+    }
+
+    /**
      * The single context creation entry point.
      *
      * `meta` (a `RouteAccessInfo` hint) is accepted but ignored at runtime:
@@ -359,33 +399,7 @@ export class BurgerContext<TRoute = unknown> {
         executionCtx?: BurgerExecutionContext,
         ipHolder?: RequestIPHolder
     ): BurgerContext {
-        const ctx = new BurgerContext();
-        // Assignments run in declaration order so every instance has an
-        // identical hidden class.
-        ctx._raw = raw;
-        ctx._ctxInit = ctxInit ?? {};
-        ctx._query = undefined;
-        ctx._cookies = undefined;
-        ctx._json = undefined;
-        ctx._bodyBuffer = undefined;
-        ctx._bodyText = undefined;
-        ctx.validated = undefined;
-        ctx._set = undefined;
-        // A Map (direct callers, e.g. the WS adapter) is copied per context;
-        // a prebuilt services object (the compiled route path) is shared.
-        ctx.services =
-            services === undefined
-                ? EMPTY_SERVICES
-                : services instanceof Map
-                  ? (Object.fromEntries(services) as unknown as BurgerServices)
-                  : (services as BurgerServices);
-        // Route config is opaque user data until `RouteConfig` is augmented.
-        ctx._config = config as RouteConfig;
-        ctx._env = env ?? undefined;
-        ctx._executionCtx = executionCtx ?? undefined;
-        ctx._ipHolder = ipHolder;
-        ctx._ip = undefined;
-        return ctx;
+        return new BurgerContext(raw, ctxInit, services, config, env, executionCtx, ipHolder);
     }
 
     /**

@@ -14,15 +14,7 @@ import type {
 } from './types.js';
 
 import type { ScannedWebSocketRoute } from './scanner.js';
-
-/** Connection-level options — Bun.serve-wide, not per-route (see compile). */
-const WS_TRANSPORT_KEYS = [
-    'maxPayloadLength',
-    'idleTimeout',
-    'backpressureLimit',
-    'closeOnBackpressureLimit',
-    'compression',
-] as const;
+import { mergeWsConfig, warnTransportLevelWsConfig } from './config.js';
 
 /**
  * WebSocket route compiler.
@@ -93,44 +85,13 @@ export class WebSocketCompiler {
                 (configModule.default as WebSocketConfig) ??
                 ({ ...configModule } as WebSocketConfig);
 
-            // Connection-level options are Bun.serve-wide; a per-route value
-            // cannot override them, so warn loud instead of ignoring it.
-            for (const key of WS_TRANSPORT_KEYS) {
-                if ((routeConfig as Record<string, unknown>)[key] !== undefined) {
-                    console.warn(
-                        `[burger-api] WebSocket route "${scanned.path}": config.${key} ` +
-                            'is connection-level and can only be set globally via ' +
-                            'burger.wsConfig(). The per-route value is ignored.'
-                    );
-                }
-            }
+            warnTransportLevelWsConfig(
+                scanned.path,
+                routeConfig as Record<string, unknown>
+            );
         }
 
-        // `auth` is merged deeply so a route-level `auth.roles` keeps a global
-        // `auth.required`; either side being `false` disables auth.
-        const globalAuth = this.globalConfig.auth;
-        const routeAuth = routeConfig.auth;
-        const mergedConfig: WebSocketConfig = {
-            ...this.globalConfig,
-            ...routeConfig,
-        };
-        if (globalAuth !== undefined || routeAuth !== undefined) {
-            mergedConfig.auth =
-                globalAuth === false || routeAuth === false
-                    ? false
-                    : {
-                          ...(globalAuth === true
-                              ? { required: true }
-                              : typeof globalAuth === 'object'
-                                ? globalAuth
-                                : {}),
-                          ...(routeAuth === true
-                              ? { required: true }
-                              : typeof routeAuth === 'object'
-                                ? routeAuth
-                                : {}),
-                      };
-        }
+        const mergedConfig = mergeWsConfig(this.globalConfig, routeConfig);
 
         // Merge global and route-specific hooks
         const mergedHooks: WebSocketHooks | undefined = this.mergeHooks(

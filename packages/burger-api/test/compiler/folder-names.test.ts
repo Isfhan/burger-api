@@ -66,3 +66,20 @@ describe('route folder name validation', () => {
         );
     });
 });
+
+describe('route folder conflicts', () => {
+    it('rejects a named wildcard folder before checking its name', async () => {
+        routeAt('[...slug]');
+        await expect(new DirectoryScanner(root).scan()).rejects.toThrow(
+            "Named wildcard folder '[...slug]' is not supported."
+        );
+    });
+
+    it('rejects two dynamic folders in one directory', async () => {
+        routeAt('[id]');
+        routeAt('[slug]');
+        await expect(new DirectoryScanner(root).scan()).rejects.toThrow(
+            'Multiple dynamic route folders found in the same directory'
+        );
+    });
+});

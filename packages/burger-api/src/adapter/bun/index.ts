@@ -1,5 +1,6 @@
 import { serve } from 'bun';
 import { renderUncaught } from '../../errors/http-error.js';
+import { isThenable } from '../../utils/thenable.js';
 import type {
     RuntimeAdapter,
     ServerHandle,
@@ -20,13 +21,19 @@ export class BunAdapter implements RuntimeAdapter {
         const serverOptions: any = {
             hostname: opts.hostname,
             routes: opts.staticRoutes,
-            fetch: async (request: Request, server: any) => {
+            // Sync-first: a sync response skips the async wrapper.
+            fetch: (request: Request, server: any) => {
+                // Safety net for errors that escape the pipeline.
+                // HTTPError subclasses are caught by dispatchOnError.
+                // This catches the rest — same renderer as the fetch path.
                 try {
-                    return await opts.fetch(request, server);
+                    const result = opts.fetch(request, server);
+                    return isThenable(result)
+                        ? Promise.resolve(result).catch((error: unknown) =>
+                              renderUncaught(error, request, opts.debug)
+                          )
+                        : result;
                 } catch (error) {
-                    // Safety net for errors that escape the pipeline.
-                    // HTTPError subclasses are caught by dispatchOnError.
-                    // This catches the rest — same renderer as the fetch path.
                     return renderUncaught(error, request, opts.debug);
                 }
             },

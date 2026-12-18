@@ -1,5 +1,6 @@
 import type { CompiledHandler } from './types.js';
 import { ROUTE_CONSTANTS } from '../utils/routing.js';
+import { decodePathSegment } from '../utils/wildcard.js';
 
 /**
  * Result of a successful trie match.
@@ -698,27 +699,13 @@ function splitPathInto(pathname: string, out: string[]): void {
     let count = 0;
     for (let i = start; i < pathname.length; i++) {
         if (pathname.charCodeAt(i) === 47 /* '/' */) {
-            out[count++] = safeDecode(pathname.slice(start, i));
+            out[count++] = decodePathSegment(pathname.slice(start, i));
             start = i + 1;
         }
     }
     if (start < pathname.length || pathname.length > 1) {
         // Keep the trailing '' so a `:param` can capture the empty value.
-        out[count++] = safeDecode(pathname.slice(start));
+        out[count++] = decodePathSegment(pathname.slice(start));
     }
     out.length = count;
-}
-
-/**
- * Decodes a single path segment, falling back to the raw value if decoding fails
- * (e.g. malformed percent-encoding). Segments without `%` are returned as-is
- * (no `decodeURIComponent` call).
- */
-function safeDecode(segment: string): string {
-    if (segment === '' || segment.indexOf('%') === -1) return segment;
-    try {
-        return decodeURIComponent(segment);
-    } catch {
-        return segment;
-    }
 }

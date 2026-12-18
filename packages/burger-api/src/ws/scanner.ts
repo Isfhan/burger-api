@@ -7,6 +7,7 @@ import * as path from 'node:path';
 import { resolveScanDir } from '../utils/fs.js';
 import { ROUTE_CONSTANTS } from '../utils/routing.js';
 import {
+    assertRouteFolders,
     splitConventionName,
     type ConventionFile,
 } from '../compiler/conventions.js';
@@ -152,49 +153,16 @@ export class WebSocketScanner {
         dir: string,
         out: ScannedWebSocketRoute[]
     ): Promise<void> {
-        let dynamicFolderFound = false;
-        let wildcardFolderFound = false;
-
         const entries = await readdir(dir, { withFileTypes: true });
         const subDirs: string[] = [];
 
         // Validate folder-level conflicts before recursing, matching the
         // HTTP scanner's fail-loud rules.
+        const dirNames: string[] = [];
         for (const entry of entries) {
-            if (!entry.isDirectory()) continue;
-            const name = entry.name;
-            if (
-                name.startsWith(ROUTE_CONSTANTS.WILDCARD_START) &&
-                name !== ROUTE_CONSTANTS.WILDCARD_SIMPLE
-            ) {
-                throw new Error(
-                    `Named wildcard folder '${name}' is not supported. ` +
-                        `Use '${ROUTE_CONSTANTS.WILDCARD_SIMPLE}' (anonymous) instead.`
-                );
-            }
-            const isDynamic =
-                name.startsWith(ROUTE_CONSTANTS.DYNAMIC_FOLDER_START) &&
-                name.endsWith(ROUTE_CONSTANTS.DYNAMIC_FOLDER_END) &&
-                !name.startsWith(ROUTE_CONSTANTS.WILDCARD_START);
-            const isWildcard = name === ROUTE_CONSTANTS.WILDCARD_SIMPLE;
-
-            // Dynamic + wildcard siblings are legal — the router resolves
-            // them by priority (static > `:param` > `*`).
-            if (isDynamic && dynamicFolderFound) {
-                throw new Error(
-                    `Multiple dynamic route folders found in the same directory: ` +
-                        `'${name}' conflicts with another dynamic folder in '${dir}'.`
-                );
-            }
-            if (isWildcard && wildcardFolderFound) {
-                throw new Error(
-                    `Multiple wildcard route folders found in the same directory: ` +
-                        `'${name}' conflicts with another wildcard folder in '${dir}'.`
-                );
-            }
-            if (isDynamic) dynamicFolderFound = true;
-            if (isWildcard) wildcardFolderFound = true;
+            if (entry.isDirectory()) dirNames.push(entry.name);
         }
+        assertRouteFolders(dirNames, dir);
 
         // Collect ws / hooks / config files across all accepted extensions.
         const wsFiles: Map<string, string> = new Map();

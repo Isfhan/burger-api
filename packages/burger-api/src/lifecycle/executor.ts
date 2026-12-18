@@ -126,16 +126,7 @@ export async function executeHookPlanForHandler(
         try {
             return await handler(ctx);
         } catch (error) {
-            return globalErrorFinisher(plan.globalResponse)(
-                dispatchOnError(
-                    error,
-                    plan.onError,
-                    ctx,
-                    plan.debug,
-                    plan.validatorConfig
-                ),
-                ctx
-            );
+            return renderPlanError(plan, ctx, error);
         }
     }
 
@@ -191,16 +182,7 @@ export async function executeHookPlanForHandler(
     } catch (error) {
         // The error render also gets the global/plugin response hooks
         // (route-level response hooks stay off the error path).
-        return globalErrorFinisher(plan.globalResponse)(
-            dispatchOnError(
-                error,
-                plan.onError,
-                ctx,
-                plan.debug,
-                plan.validatorConfig
-            ),
-            ctx
-        );
+        return renderPlanError(plan, ctx, error);
     }
 }
 
@@ -286,4 +268,22 @@ export async function runResponseHookList(
         // undefined / void → continue
     }
     return res;
+}
+
+/** Renders a plan error through onError, then the global response hooks. */
+function renderPlanError(
+    plan: HookPlan,
+    ctx: BurgerContext,
+    error: unknown
+): Promise<Response> {
+    return globalErrorFinisher(plan.globalResponse)(
+        dispatchOnError(
+            error,
+            plan.onError,
+            ctx,
+            plan.debug,
+            plan.validatorConfig
+        ),
+        ctx
+    );
 }

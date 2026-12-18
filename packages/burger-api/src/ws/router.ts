@@ -3,6 +3,7 @@
  */
 
 import type { CompiledWebSocketRoute } from './types.js';
+import { decodePathSegment } from '../utils/wildcard.js';
 
 /**
  * WebSocket router: matches incoming paths to handlers.
@@ -162,7 +163,7 @@ export class WebSocketRouter {
 
             if (patternPart.startsWith(':')) {
                 if (pathPart === '') return null;
-                params[patternPart.slice(1)] = decodeSegment(pathPart);
+                params[patternPart.slice(1)] = decodePathSegment(pathPart);
             } else if (patternPart !== pathPart) {
                 return null;
             }
@@ -173,20 +174,10 @@ export class WebSocketRouter {
         const wildcardParams =
             wildcardValue === ''
                 ? []
-                : wildcardValue.split('/').map(decodeSegment);
+                : wildcardValue.split('/').map(decodePathSegment);
         params['*'] = wildcardValue;
 
         return { params, wildcardParams };
-    }
-}
-
-/** Decodes a path segment, falling back to the raw value on bad escapes. */
-function decodeSegment(segment: string): string {
-    if (segment === '' || segment.indexOf('%') === -1) return segment;
-    try {
-        return decodeURIComponent(segment);
-    } catch {
-        return segment;
     }
 }
 

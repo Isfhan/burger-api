@@ -1,6 +1,7 @@
 import { extractPathnameFromUrl } from '../utils/wildcard.js';
 import { ROUTE_CONSTANTS } from '../utils/routing.js';
 import type { ContextInit } from '../context/types.js';
+import { decodePathSegment } from '../utils/wildcard.js';
 
 /**
  * Web-Standard param extraction for native route dispatch.
@@ -50,16 +51,6 @@ export function compilePatternSegments(
     return { names, wildcardIndex };
 }
 
-/** Decodes a path segment only when it actually carries a percent escape. */
-function decodeSegment(segment: string): string {
-    if (segment === '' || segment.indexOf('%') === -1) return segment;
-    try {
-        return decodeURIComponent(segment);
-    } catch {
-        return segment;
-    }
-}
-
 /**
  * Splits a pathname into segments, preserving a single trailing empty segment
  * when the path ends with `/` (so `/users/` yields `["users", ""]` and a
@@ -107,7 +98,7 @@ export function extractCtxInitWithSegments(
         // A pattern segment without a URL segment captures the empty value
         // (matches the trie's `/users/` → `:id === ""` behavior).
         const raw = pathSegments[i];
-        params[name] = raw === undefined ? '' : decodeSegment(raw);
+        params[name] = raw === undefined ? '' : decodePathSegment(raw);
     }
 
     const ctx: ContextInit = { route: { path: pathname, pattern } };
@@ -116,11 +107,9 @@ export function extractCtxInitWithSegments(
         const count = pathSegments.length - wildcardIndex;
         const wildcardParams: string[] = new Array(count > 0 ? count : 0);
         for (let i = 0; i < count; i++) {
-            wildcardParams[i] = decodeSegment(pathSegments[wildcardIndex + i]!);
+            wildcardParams[i] = decodePathSegment(pathSegments[wildcardIndex + i]!);
         }
         ctx.wildcardParams = wildcardParams;
     }
     return ctx;
 }
-
-

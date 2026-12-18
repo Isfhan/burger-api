@@ -1,5 +1,6 @@
 import type { CompiledHandler } from './types.js';
 import { ROUTE_CONSTANTS } from '../utils/routing.js';
+import { decodePathSegment } from '../utils/wildcard.js';
 
 /**
  * RegExp matcher for the dynamic (`:param` / `*`) route set.
@@ -232,7 +233,7 @@ function materialize(
             rawWildcard = value;
             continue;
         }
-        params[name] = safeDecode(value);
+        params[name] = decodePathSegment(value);
     }
 
     let wildcardParams: string[] | undefined;
@@ -268,23 +269,14 @@ function splitWildcard(rawWildcard: string): string[] {
     let start = 0;
     for (let i = 0; i < body.length; i++) {
         if (body.charCodeAt(i) === 47 /* '/' */) {
-            out.push(safeDecode(body.slice(start, i)));
+            out.push(decodePathSegment(body.slice(start, i)));
             start = i + 1;
         }
     }
-    out.push(safeDecode(body.slice(start)));
+    out.push(decodePathSegment(body.slice(start)));
     return out;
 }
 
 function escapeLiteral(segment: string): string {
     return segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function safeDecode(segment: string): string {
-    if (segment === '' || segment.indexOf('%') === -1) return segment;
-    try {
-        return decodeURIComponent(segment);
-    } catch {
-        return segment;
-    }
 }

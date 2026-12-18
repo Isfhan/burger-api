@@ -53,3 +53,13 @@ export function urlPathnameEndsWithSlash(url: string): boolean {
     }
     return url.charCodeAt(url.length - 1) === 47;
 }
+
+/** Percent-decodes one path segment; a malformed escape keeps the raw text. */
+export function decodePathSegment(segment: string): string {
+    if (segment === '' || segment.indexOf('%') === -1) return segment;
+    try {
+        return decodeURIComponent(segment);
+    } catch {
+        return segment;
+    }
+}
