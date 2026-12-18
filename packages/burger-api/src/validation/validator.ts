@@ -332,7 +332,6 @@ function validateMethodSlots(
     const bodyValidator = methodValidators.body;
     if (bodyValidator && !isHead) {
         const rawContentType = ctx.headers.get('content-type') ?? '';
-        const mediaType = mediaTypeOf(rawContentType);
 
         /** Validates one body value; failures land in `errorsBySlot.body`. */
         const validateBodyValue = (bodyData: unknown): void => {
@@ -352,7 +351,11 @@ function validateMethodSlots(
             }
         };
 
-        if (isJsonMediaType(mediaType)) {
+        // The exact header is the common case; skip parsing it.
+        if (
+            rawContentType === 'application/json' ||
+            isJsonMediaType(mediaTypeOf(rawContentType))
+        ) {
             // Read once through `ctx.text()` (bytes are cached), so
             // `ctx.text()` / `ctx.arrayBuffer()` still work in the handler.
             // An empty body validates as `undefined`; malformed JSON is a
@@ -412,7 +415,7 @@ function validateMethodSlots(
             // 415 Unsupported Media Type (RFC 9457 via onError).
             throw new HTTPError(
                 415,
-                `Unsupported Media Type "${mediaType}". This endpoint expects application/json.`
+                `Unsupported Media Type "${mediaTypeOf(rawContentType)}". This endpoint expects application/json.`
             );
         }
     }
