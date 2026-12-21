@@ -4,7 +4,12 @@
 import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { mkdir, writeFile } from 'fs/promises';
 import { join } from 'path';
-import { MIN_BUN, runChecks, runtimeChecks } from '../src/commands/doctor';
+import {
+    MIN_BUN,
+    doctorSummary,
+    runChecks,
+    runtimeChecks,
+} from '../src/commands/doctor';
 import { makeTempDir, removeDir } from './test-utils';
 
 let tmpDir = '';
@@ -210,6 +215,68 @@ describe('runChecks (real validation, not just file presence)', () => {
         const hooks = results.find((r) => r.name === 'src/hooks');
         expect(hooks?.severity).toBe('info');
         expect(hooks?.message).toContain('optional');
+    });
+
+    it('fails on a forbidden middleware file, like the runtime does', async () => {
+        await put('package.json', pkg);
+        await put('src/index.ts', 'export {};');
+        await put(
+            'src/api/route.ts',
+            'export async function GET() { return new Response("ok"); }'
+        );
+        await put('src/api/middleware.ts', 'export function x() {}');
+
+        const results = await runChecks(caseDir);
+        const routes = results.find((r) => r.name === 'Route files');
+        expect(routes?.pass).toBe(false);
+        expect(routes?.message).toContain('src/api/middleware.ts');
+    });
+
+    it('shows route errors with project-relative paths', async () => {
+        await put('package.json', pkg);
+        await put('src/index.ts', 'export {};');
+        await put(
+            'src/api/users/[id]/route.ts',
+            'export async function GET() { return new Response("ok"); }'
+        );
+        await put(
+            'src/api/users/[name]/route.ts',
+            'export async function GET() { return new Response("ok"); }'
+        );
+
+        const results = await runChecks(caseDir);
+        const routes = results.find((r) => r.name === 'Route files');
+        expect(routes?.pass).toBe(false);
+        expect(routes?.message).not.toContain(caseDir);
+        expect(routes?.message).toContain('[id]');
+        expect(routes?.message).toContain('[name]');
+    });
+
+    it('reports the installed burger-api version, not the range', async () => {
+        await put('package.json', pkg);
+        await put('src/index.ts', 'export {};');
+        await mkdir(join(caseDir, 'node_modules', 'burger-api'), {
+            recursive: true,
+        });
+        await put(
+            'node_modules/burger-api/package.json',
+            JSON.stringify({ name: 'burger-api', version: '1.2.3', main: 'index.js' })
+        );
+        await put('node_modules/burger-api/index.js', 'export {};');
+
+        const results = await runChecks(caseDir);
+        const installed = results.find((r) => r.name === 'burger-api installed');
+        expect(installed?.pass).toBe(true);
+        expect(installed?.message).toContain('1.2.3');
+    });
+});
+
+describe('doctorSummary', () => {
+    it('counts errors and warnings separately', () => {
+        expect(doctorSummary(0, 0)).toBe('All checks passed! Project is ready.');
+        expect(doctorSummary(0, 2)).toBe('No errors, 2 warnings. See above.');
+        expect(doctorSummary(1, 1)).toBe('1 error and 1 warning found.');
+        expect(doctorSummary(2, 0)).toBe('2 errors found.');
     });
 });
 

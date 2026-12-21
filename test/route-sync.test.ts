@@ -6,9 +6,11 @@
 import { describe, it, expect } from 'bun:test';
 import * as path from 'path';
 import {
+    FORBIDDEN_CONVENTION_FILES as cliForbidden,
     filePathToApiRoutePath as cliApi,
     filePathToPageRoutePath as cliPage,
 } from '../packages/cli/src/utils/route-conventions';
+import { FORBIDDEN_FILES as fwForbidden } from '../packages/burger-api/src/compiler/conventions';
 import {
     filePathToApiRoutePath as fwApi,
     filePathToPageRoutePath as fwPage,
@@ -58,5 +60,11 @@ describe('route sync: CLI vs framework path conversion', () => {
                 expect(cliResult).toBe(fwResult);
             });
         }
+    });
+});
+
+describe('forbidden convention files', () => {
+    it('CLI and framework forbid the same file names', () => {
+        expect([...cliForbidden].sort()).toEqual([...fwForbidden].sort());
     });
 });
