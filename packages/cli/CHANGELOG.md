@@ -1,6 +1,6 @@
 # Changelog: @burger-api/cli
 
-## Unreleased
+## 1.0.0-beta.10 (December 22, 2026)
 
 - `generate route` no longer makes new routes public. The generated
   `config.ts` used to set `auth: false`, so a new route skipped your auth
