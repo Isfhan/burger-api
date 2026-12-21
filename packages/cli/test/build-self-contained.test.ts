@@ -182,18 +182,24 @@ describe('bun bundle is self-contained', () => {
     it(
         'node build warns about dynamic pages only',
         async () => {
-            const NODE_SERVER_PKG = resolve(BURGER_API_PKG, '..', 'node-server');
             const project = tempDir('burger-node-pages-');
-            mkdirSync(join(project, 'node_modules', '@burger-api'), {
-                recursive: true,
-            });
             const linkType = process.platform === 'win32' ? 'junction' : 'dir';
+            mkdirSync(join(project, 'node_modules'), { recursive: true });
             symlinkSync(BURGER_API_PKG, join(project, 'node_modules', 'burger-api'), linkType);
-            symlinkSync(
-                NODE_SERVER_PKG,
-                join(project, 'node_modules', '@burger-api', 'node-server'),
-                linkType
+            // The build only imports `serve`; a stub avoids needing a built
+            // node-server package (its dist/ is not in the repo).
+            const stub = join(project, 'node_modules', '@burger-api', 'node-server');
+            mkdirSync(stub, { recursive: true });
+            writeFileSync(
+                join(stub, 'package.json'),
+                JSON.stringify({
+                    name: '@burger-api/node-server',
+                    version: '0.0.0',
+                    type: 'module',
+                    main: 'index.js',
+                })
             );
+            writeFileSync(join(stub, 'index.js'), 'export function serve() {}\n');
             writeFileSync(
                 join(project, 'package.json'),
                 JSON.stringify({
