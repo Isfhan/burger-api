@@ -1,7 +1,7 @@
 # Logger Hook
 
-Logs each request with method, path, status code, duration, and an optional
-request ID.
+Logs each request: method, path, status and duration.
+It can also log a request ID.
 
 ## Features
 

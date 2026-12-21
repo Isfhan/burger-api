@@ -1,6 +1,7 @@
 # API Key Auth Plugin
 
-Official API key authentication plugin for BurgerAPI. Parses API key from header and validates against provided list or function.
+Checks an API key from a request header.
+Valid keys come from a list or from your own function.
 
 ## Features
 

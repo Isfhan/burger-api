@@ -1,6 +1,7 @@
 # Environment Validation Plugin
 
-Official environment variable validation plugin for BurgerAPI. Validates required environment variables on startup before the server starts.
+Checks required environment variables at startup.
+The check runs before the server starts.
 
 ## Features
 

@@ -1,6 +1,7 @@
 # Timeout Hook
 
-Request timeouts for burger-api. Two exports:
+Stops requests that run past a deadline.
+It has two exports:
 
 | Export | Where | Responds at the deadline | Default status |
 |--------|-------|--------------------------|----------------|

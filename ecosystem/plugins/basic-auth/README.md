@@ -1,6 +1,7 @@
 # Basic Auth Plugin
 
-Official HTTP Basic authentication plugin for BurgerAPI. Parses Basic auth header, decodes credentials, and validates against provided function.
+Checks HTTP Basic auth credentials with your function.
+It parses and decodes the Basic auth header for you.
 
 ## Features
 

@@ -1,8 +1,8 @@
 # Session Plugin
 
-Official session management plugin for BurgerAPI. Parses the session ID from a
-cookie, loads session data from a configurable store, and exposes it as
-`ctx.session`. Whatever your handler writes to `ctx.session` is persisted.
+Cookie sessions: loads and saves ctx.session for you.
+It reads the session ID from a cookie and loads session data from a
+configurable store. Whatever your handler writes to `ctx.session` is persisted.
 
 ## Features
 

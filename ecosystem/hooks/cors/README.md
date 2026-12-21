@@ -1,7 +1,7 @@
 # CORS Hook
 
-Adds Cross-Origin Resource Sharing (CORS) headers and answers `OPTIONS`
-preflight requests.
+Adds CORS headers and answers OPTIONS preflight requests.
+CORS stands for Cross-Origin Resource Sharing.
 
 ## Features
 

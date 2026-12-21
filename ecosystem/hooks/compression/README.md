@@ -1,6 +1,7 @@
 # Compression Hook
 
-Compresses response bodies with gzip or deflate when the client supports it.
+Compresses responses with gzip or deflate.
+It only compresses when the client supports it.
 
 ## Features
 
