@@ -282,7 +282,10 @@ export function scanAppConventions(
 
 export interface VirtualBuildResult {
     success: boolean;
+    hasApi: boolean;
     hasPages: boolean;
+    /** A `[param]` page: served by serve() on Bun only. */
+    hasDynamicPages: boolean;
     hasWs: boolean;
     outputs: { path: string; size: number }[];
 }
@@ -374,7 +377,7 @@ export async function runVirtualEntryBuild(options: {
         ) {
             throw new Error(
                 `--target=${platformTarget} does not support WebSocket routes, ` +
-                    `but ${wsEntries.length} were found under ${config.wsDir}. ` +
+                    `but ${wsEntries.length} ${wsEntries.length === 1 ? 'was' : 'were'} found under ${config.wsDir}. ` +
                     'This platform has no persistent-connection model for ' +
                     'WebSocket upgrades. See the compatibility docs for what ' +
                     'each runtime supports.'
@@ -448,7 +451,11 @@ export async function runVirtualEntryBuild(options: {
             options.target === 'browser' ? false : undefined,
             platformTarget
         );
+        const hasApi = apiEntries.length > 0;
         const hasPages = pageEntries.length > 0;
+        const hasDynamicPages = pageEntries.some((e) =>
+            e.routePath.includes(':')
+        );
         const hasWs = wsEntries.length > 0;
 
         if (
@@ -503,7 +510,9 @@ export async function runVirtualEntryBuild(options: {
             scaffoldPlatformConfig(options.cwd, platformTarget, options.outfile);
             return {
                 success: true,
+                hasApi,
                 hasPages,
+                hasDynamicPages,
                 hasWs,
                 outputs: [
                     {
@@ -555,7 +564,9 @@ export async function runVirtualEntryBuild(options: {
             });
             return {
                 success: result.success ?? false,
+                hasApi,
                 hasPages,
+                hasDynamicPages,
                 hasWs,
                 outputs,
             };

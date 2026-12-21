@@ -105,4 +105,140 @@ describe('bun bundle is self-contained', () => {
         },
         30000
     );
+
+    it(
+        'an app with pages is one file too: the copy serves pages and assets',
+        async () => {
+            const project = tempDir('burger-selfcontained-pages-');
+            mkdirSync(join(project, 'node_modules'), { recursive: true });
+            symlinkSync(
+                BURGER_API_PKG,
+                join(project, 'node_modules', 'burger-api'),
+                process.platform === 'win32' ? 'junction' : 'dir'
+            );
+            writeFileSync(
+                join(project, 'package.json'),
+                JSON.stringify({ name: 'self-contained-pages', version: '0.0.0' })
+            );
+            mkdirSync(join(project, 'src', 'pages', 'assets'), {
+                recursive: true,
+            });
+            writeFileSync(
+                join(project, 'src', 'index.ts'),
+                [
+                    "import { Burger } from 'burger-api';",
+                    "const app = new Burger({ pageDir: './src/pages' });",
+                    'app.serve(Number(process.env.PORT) || 4000);',
+                ].join('\n')
+            );
+            writeFileSync(
+                join(project, 'src', 'pages', 'index.html'),
+                '<html><head><link rel="stylesheet" href="/assets/style.css"></head><body>home</body></html>\n'
+            );
+            writeFileSync(
+                join(project, 'src', 'pages', 'assets', 'style.css'),
+                'body { color: red; }\n'
+            );
+
+            const build = await runCli(['build', 'src/index.ts'], {
+                cwd: project,
+            });
+            expect(build.exitCode).toBe(0);
+            expect(build.stdout).toContain('one self-contained file');
+            expect(build.stdout).not.toContain('whole directory');
+
+            const standalone = tempDir('burger-standalone-pages-');
+            copyFileSync(
+                join(project, '.build', 'bundle', 'app.js'),
+                join(standalone, 'app.js')
+            );
+
+            const port = await getAvailablePort();
+            const proc = Bun.spawn(['bun', 'app.js'], {
+                cwd: standalone,
+                env: { ...process.env, PORT: String(port) },
+                stdout: 'pipe',
+                stderr: 'pipe',
+                ...treeKillSpawnOptions(),
+            });
+            try {
+                const page = await waitForServer(
+                    `http://127.0.0.1:${port}/`,
+                    15_000
+                );
+                expect(page.status).toBe(200);
+                expect(await page.text()).toContain('home');
+                const css = await fetch(
+                    `http://127.0.0.1:${port}/assets/style.css`
+                );
+                expect(css.status).toBe(200);
+            } finally {
+                await killTree(proc);
+            }
+        },
+        30000
+    );
+
+    it(
+        'node build warns about dynamic pages only',
+        async () => {
+            const project = tempDir('burger-node-pages-');
+            const linkType = process.platform === 'win32' ? 'junction' : 'dir';
+            mkdirSync(join(project, 'node_modules'), { recursive: true });
+            symlinkSync(BURGER_API_PKG, join(project, 'node_modules', 'burger-api'), linkType);
+            // The build only imports `serve`; a stub avoids needing a built
+            // node-server package (its dist/ is not in the repo).
+            const stub = join(project, 'node_modules', '@burger-api', 'node-server');
+            mkdirSync(stub, { recursive: true });
+            writeFileSync(
+                join(stub, 'package.json'),
+                JSON.stringify({
+                    name: '@burger-api/node-server',
+                    version: '0.0.0',
+                    type: 'module',
+                    main: 'index.js',
+                })
+            );
+            writeFileSync(join(stub, 'index.js'), 'export function serve() {}\n');
+            writeFileSync(
+                join(project, 'package.json'),
+                JSON.stringify({
+                    name: 'node-pages',
+                    version: '0.0.0',
+                    dependencies: { '@burger-api/node-server': '*' },
+                })
+            );
+            mkdirSync(join(project, 'src', 'pages'), { recursive: true });
+            writeFileSync(
+                join(project, 'src', 'index.ts'),
+                [
+                    "import { Burger } from 'burger-api';",
+                    "const app = new Burger({ pageDir: './src/pages' });",
+                    'export default app;',
+                ].join('\n')
+            );
+            writeFileSync(join(project, 'src', 'pages', 'index.html'), '<p>home</p>\n');
+
+            const staticOnly = await runCli(['build', 'src/index.ts', '--target=node'], {
+                cwd: project,
+            });
+            expect(staticOnly.exitCode).toBe(0);
+            expect(staticOnly.stdout).toContain('one self-contained file');
+            expect(staticOnly.stdout).not.toContain('Dynamic [param] pages');
+
+            mkdirSync(join(project, 'src', 'pages', 'blog', '[slug]'), {
+                recursive: true,
+            });
+            writeFileSync(
+                join(project, 'src', 'pages', 'blog', '[slug]', 'index.html'),
+                '<p>post</p>\n'
+            );
+            const dynamic = await runCli(['build', 'src/index.ts', '--target=node'], {
+                cwd: project,
+            });
+            expect(dynamic.exitCode).toBe(0);
+            expect(dynamic.stdout + dynamic.stderr).toContain('Dynamic [param] pages need Bun');
+        },
+        60000
+    );
 });
