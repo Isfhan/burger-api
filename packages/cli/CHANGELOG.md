@@ -1,5 +1,12 @@
 # Changelog: @burger-api/cli
 
+## Unreleased
+
+- `generate route` no longer makes new routes public. The generated
+  `config.ts` used to set `auth: false`, so a new route skipped your auth
+  plugin. Now it follows your auth, and `auth: false` is a comment you can
+  turn on.
+
 ## 1.0.0-beta.9 (December 17, 2026)
 
 - `create` writes `.mcp.json`, so Claude Code starts the new BurgerAPI MCP

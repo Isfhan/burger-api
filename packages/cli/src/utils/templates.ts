@@ -2033,7 +2033,8 @@ export function generateRouteFiles(
             files['config.js'] = [
                 "/** @type {import('burger-api').RouteConfig} */",
                 'export default {',
-                ' auth: false,',
+                ' // This route follows your auth plugin. To make it public:',
+                ' // auth: false,',
                 '};',
                 '',
             ].join('\n');
@@ -2042,7 +2043,8 @@ export function generateRouteFiles(
                 "import type { RouteConfig } from 'burger-api';",
                 '',
                 'export default {',
-                ' auth: false,',
+                ' // This route follows your auth plugin. To make it public:',
+                ' // auth: false,',
                 '} satisfies RouteConfig;',
                 '',
             ].join('\n');
