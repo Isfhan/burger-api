@@ -67,9 +67,15 @@ describe('generateRouteFiles', () => {
         expect(files['hooks.ts']).toContain('BurgerContext');
     });
 
-    it('config.ts contains auth: false', () => {
-        const files = generateRouteFiles('users');
-        expect(files['config.ts']).toContain('auth: false');
+    it('config.ts follows the app auth: auth: false is only a comment', () => {
+        for (const [file, lang] of [
+            ['config.ts', 'ts'],
+            ['config.js', 'js'],
+        ] as const) {
+            const config = generateRouteFiles('users', {}, lang)[file]!;
+            expect(config).toContain('// auth: false');
+            expect(config).not.toMatch(/^\s*auth: false/m);
+        }
     });
 
     it('respects --no-schema flag', () => {
