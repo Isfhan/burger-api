@@ -6,7 +6,7 @@
  */
 
 /**
- * Options for creating a new Burger API project
+ * Options for creating a new BurgerAPI project
  */
 export interface CreateOptions {
     /** Name of the project */
@@ -77,7 +77,7 @@ export interface GitHubFile {
 }
 
 /**
- * Build-time configuration for Burger API (conventions or burger.build.ts).
+ * Build-time configuration for BurgerAPI (conventions or burger.build.ts).
  * Used by the CLI when generating the virtual entry and scanning routes.
  * Single source of truth: the consumer-facing type exported by `burger-api`.
  */

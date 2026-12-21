@@ -6,7 +6,7 @@
 
 import { Command } from 'commander';
 import { existsSync } from 'fs';
-import { dirname, resolve } from 'path';
+import { resolve } from 'path';
 import { pathToFileURL } from 'url';
 import type { Spinner } from '../utils/logger';
 import {
@@ -358,35 +358,34 @@ export const buildCommand = new Command('build')
                     info('Vercel: vercel bundles it, not this CLI.');
                     dim('Deploy: vercel deploy');
                 } else if (platformTarget === 'node') {
-                    if (result.hasPages) {
-                        info(`Node.js: pages and assets are in ${dirname(outfile)}/`);
-                        dim('Deploy the entire directory.');
+                    info(`Node.js: one self-contained file (${bundleContents(result)}).`);
+                    if (result.hasDynamicPages) {
                         warning(
-                            'HTML page routes are served by the Bun adapter; check the runtime compatibility docs before relying on them under Node.'
+                            'Dynamic [param] pages need Bun. Under Node they return 404; static pages work.'
                         );
-                    } else {
-                        info('Node.js: one self-contained file.');
                     }
                     dim(`Run: node ${outfile}`);
-                } else if (result.hasPages) {
-                    const bundleDir = dirname(outfile);
-                    info(`Pages and assets are in: ${bundleDir}/`);
-                    dim(
-                        'Deploy the whole directory, because HTML pages depend on their chunks.'
-                    );
-                    dim(`Run: bun ${outfile}`);
                 } else {
-                    info(
-                        result.hasWs
-                            ? 'Self-contained single file (API + WebSocket routes).'
-                            : 'API-only bundle: one self-contained file.'
-                    );
+                    info(`Bundle: one self-contained file (${bundleContents(result)}).`);
                     dim(`Run anywhere: bun ${outfile}`);
                 }
                 newline();
             },
         });
     });
+
+/** What a bundle holds, for the build summary. */
+function bundleContents(result: {
+    hasApi: boolean;
+    hasPages: boolean;
+    hasWs: boolean;
+}): string {
+    const parts: string[] = [];
+    if (result.hasApi) parts.push('API routes');
+    if (result.hasPages) parts.push('pages and assets');
+    if (result.hasWs) parts.push('WebSocket routes');
+    return parts.join(', ');
+}
 
 /**
  * `burger-api build:exec <file>`

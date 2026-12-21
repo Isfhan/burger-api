@@ -11,6 +11,12 @@
 - `doctor` shows the installed burger-api version, counts errors and warnings
   separately, uses project-relative paths, and names both folders when two
   dynamic folders clash.
+- `build` now says what the bundle holds. An app with pages is still one
+  self-contained file, so the message no longer tells you to deploy the
+  whole directory. On `--target=node`, the pages warning only shows when you
+  have dynamic `[param]` pages, which need Bun.
+- `create --help` spells BurgerAPI as one word, and the Vercel WebSocket
+  error reads "1 was found".
 
 ## 1.0.0-beta.9 (December 17, 2026)
 

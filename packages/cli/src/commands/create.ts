@@ -72,7 +72,7 @@ function validateDirUnderSrc(
 }
 
 export const createCommand = new Command('create')
-    .description('Create a new Burger API project')
+    .description('Create a new BurgerAPI project')
     .argument('<project-name>', 'Name of your project')
     .option('-l, --lang <lang>', 'Project language: ts or js', 'ts')
     .option(
