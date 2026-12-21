@@ -2,7 +2,7 @@
 
 import { Command } from 'commander';
 import { existsSync, readFileSync } from 'fs';
-import { join, relative, resolve } from 'path';
+import { join, relative, resolve, sep } from 'path';
 import { pathToFileURL } from 'url';
 import {
     CONVENTION_DEFAULTS,
@@ -172,6 +172,26 @@ async function loadModule(file: string): Promise<LoadedModule> {
     }
 }
 
+/** Shortens absolute project paths in a message to project-relative ones. */
+function relativeToProject(message: string, cwd: string): string {
+    const short = message.split(resolve(cwd) + sep).join('');
+    return sep === '\\' ? short.split('\\').join('/') : short;
+}
+
+/** The closing line of the doctor report. */
+export function doctorSummary(errors: number, warnings: number): string {
+    const n = (count: number, word: string) =>
+        `${count} ${word}${count === 1 ? '' : 's'}`;
+    if (errors === 0) {
+        return warnings === 0
+            ? 'All checks passed! Project is ready.'
+            : `No errors, ${n(warnings, 'warning')}. See above.`;
+    }
+    return warnings === 0
+        ? `${n(errors, 'error')} found.`
+        : `${n(errors, 'error')} and ${n(warnings, 'warning')} found.`;
+}
+
 export async function runChecks(cwd: string): Promise<CheckResult[]> {
     const results: CheckResult[] = [];
     const rel = (p: string) => relative(cwd, p).split('\\').join('/');
@@ -199,12 +219,19 @@ export async function runChecks(cwd: string): Promise<CheckResult[]> {
             pkg.dependencies?.['burger-api'] ??
             pkg.devDependencies?.['burger-api'];
         let installed = false;
+        let installedVersion: string | undefined;
         if (depVersion) {
             try {
                 Bun.resolveSync('burger-api', cwd);
                 installed = true;
+                installedVersion = JSON.parse(
+                    readFileSync(
+                        join(cwd, 'node_modules', 'burger-api', 'package.json'),
+                        'utf-8'
+                    )
+                ).version;
             } catch {
-                installed = false;
+                // Resolvable but no readable package.json: keep the range.
             }
         }
         results.push(
@@ -214,7 +241,7 @@ export async function runChecks(cwd: string): Promise<CheckResult[]> {
                 !depVersion
                     ? 'Not found in package.json dependencies. Run: bun add burger-api'
                     : installed
-                      ? `Found (${depVersion})`
+                      ? `Found ${installedVersion ?? `(${depVersion})`}`
                       : `Listed in package.json (${depVersion}) but not installed. Run: bun install`
             )
         );
@@ -289,7 +316,10 @@ export async function runChecks(cwd: string): Promise<CheckResult[]> {
         try {
             routes = await scanApiRoutes(cwd, config.apiDir, config.apiPrefix);
         } catch (err) {
-            scanError = err instanceof Error ? err.message : String(err);
+            scanError = relativeToProject(
+                err instanceof Error ? err.message : String(err),
+                cwd
+            );
         }
         if (scanError) {
             results.push(check('Route files', false, scanError));
@@ -544,13 +574,9 @@ export const doctorCommand = new Command('doctor')
         ).length;
         newline();
         if (errorCount === 0) {
-            success(
-                warningCount === 0
-                    ? 'All checks passed! Project is ready.'
-                    : `No errors, ${warningCount} warning(s). See above.`
-            );
+            success(doctorSummary(errorCount, warningCount));
         } else {
-            warning(`${errorCount} issue(s) found.`);
+            warning(doctorSummary(errorCount, warningCount));
             info('Fix the issues above and run "burger-api doctor" again.');
         }
         newline();

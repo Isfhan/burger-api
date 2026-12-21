@@ -6,6 +6,11 @@
   `config.ts` used to set `auth: false`, so a new route skipped your auth
   plugin. Now it follows your auth, and `auth: false` is a comment you can
   turn on.
+- `doctor`, `dev` and `build` now catch a forbidden `middleware`, `use` or
+  `webhook` file. Before, `doctor` passed a project that could not start.
+- `doctor` shows the installed burger-api version, counts errors and warnings
+  separately, uses project-relative paths, and names both folders when two
+  dynamic folders clash.
 
 ## 1.0.0-beta.9 (December 17, 2026)
 

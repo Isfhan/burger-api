@@ -21,6 +21,12 @@ export const ROUTE_CONSTANTS = {
 };
 
 /**
+ * File names the framework refuses at startup (any convention extension).
+ * Must match the framework's FORBIDDEN_FILES: `bun run test:route-sync`.
+ */
+export const FORBIDDEN_CONVENTION_FILES = ['middleware', 'use', 'webhook'] as const;
+
+/**
  * Returns `{ stem, ext }` when `filename` is a convention-named file
  * (`route.ts`, `schema.js`, `hooks.mjs`, …), or `undefined` otherwise.
  */

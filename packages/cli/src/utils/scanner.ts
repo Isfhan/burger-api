@@ -10,7 +10,11 @@ import { readdir } from 'fs/promises';
 import { existsSync } from 'fs';
 import * as path from 'path';
 import { detectExportedMethods } from './route-methods';
-import { ROUTE_CONSTANTS, splitConventionName } from './route-conventions';
+import {
+    FORBIDDEN_CONVENTION_FILES,
+    ROUTE_CONSTANTS,
+    splitConventionName,
+} from './route-conventions';
 import {
     filePathToApiRoutePath,
     filePathToPageRoutePath,
@@ -229,7 +233,7 @@ async function scanApiDir(
     prefix: string,
     out: ApiRouteScanEntry[]
 ): Promise<void> {
-    let dynamicFolderFound = false;
+    let dynamicFolder: string | undefined;
     let wildcardFolderFound = false;
 
     const entries = await readdir(dir, { withFileTypes: true });
@@ -262,9 +266,9 @@ async function scanApiDir(
             // Dynamic and wildcard folders may coexist at the same level;
             // the router's trie resolves them by priority
             // (static > `:param` > `*`).
-            if (isDynamic && dynamicFolderFound) {
+            if (isDynamic && dynamicFolder) {
                 throw new Error(
-                    `Multiple dynamic route folders in same directory: '${entry.name}' in '${dir}'.`
+                    `Multiple dynamic route folders in same directory: '${dynamicFolder}' and '${entry.name}' in '${dir}'. Keep one.`
                 );
             }
             if (isWildcard && wildcardFolderFound) {
@@ -272,7 +276,7 @@ async function scanApiDir(
                     `Multiple wildcard route folders in same directory: '${entry.name}' in '${dir}'.`
                 );
             }
-            if (isDynamic) dynamicFolderFound = true;
+            if (isDynamic) dynamicFolder = entry.name;
             if (isWildcard) wildcardFolderFound = true;
 
             await scanApiDir(entryPath, relativePath, prefix, out);
@@ -280,6 +284,17 @@ async function scanApiDir(
         }
 
         if (!entry.isFile()) continue;
+        // The runtime refuses these at startup; dev, build and doctor must too.
+        const parts = splitConventionName(entry.name);
+        if (
+            parts &&
+            (FORBIDDEN_CONVENTION_FILES as readonly string[]).includes(parts.stem)
+        ) {
+            throw new Error(
+                `Forbidden file "${entryPath}". BurgerAPI has no middleware or webhook files. ` +
+                    'Write that code as hooks in "hooks.ts" instead.'
+            );
+        }
     }
 
     // Resolve convention files once per directory, across .ts/.js/.mjs.
