@@ -1,6 +1,7 @@
 # JWT Auth Plugin
 
-Official JWT authentication plugin for BurgerAPI. Parses JWT from Authorization header, verifies signature, and attaches decoded payload to context.
+Verifies JWTs from the Authorization header.
+It checks the signature and attaches the decoded payload to the request context.
 
 ## Features
 

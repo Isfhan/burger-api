@@ -1,7 +1,8 @@
 # Cache Control Hook
 
-Sets `Cache-Control` (and optionally `ETag` and `Vary`) headers so browsers,
-CDNs, and proxies cache responses correctly.
+Sets cache headers so responses are cached correctly.
+It sets `Cache-Control`, and optionally `ETag` and `Vary`, for browsers, CDNs,
+and proxies.
 
 ## Features
 

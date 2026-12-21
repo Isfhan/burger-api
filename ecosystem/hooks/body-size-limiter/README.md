@@ -1,7 +1,7 @@
 # Body Size Limiter Hook
 
-Rejects request bodies over a size limit, protecting against oversized-payload
-attacks.
+Rejects request bodies that are over a size limit.
+This protects against oversized-payload attacks.
 
 ## Features
 

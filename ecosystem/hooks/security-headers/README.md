@@ -1,6 +1,6 @@
 # Security Headers Hook
 
-Adds security headers to responses: CSP, HSTS, `X-Frame-Options`, and more.
+Adds security headers: CSP, HSTS, X-Frame-Options and more.
 
 ## Features
 

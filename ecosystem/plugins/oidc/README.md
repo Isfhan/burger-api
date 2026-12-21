@@ -1,6 +1,8 @@
 # OIDC Plugin
 
-Official OpenID Connect authentication plugin for BurgerAPI. Parses OIDC token, verifies signature against provider's JWKS, and attaches user info to context.
+Verifies OpenID Connect tokens with your provider's keys.
+It checks the signature against the provider's JWKS and attaches user info to
+the request context.
 
 ## Features
 

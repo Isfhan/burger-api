@@ -1,7 +1,7 @@
 # Rate Limiter Hook
 
-Limits each client to a number of requests per time window using an in-memory
-counter. Over-limit requests get `429 Too Many Requests`.
+Limits how many requests each client makes per time window.
+It counts in memory. Over-limit requests get `429 Too Many Requests`.
 
 ## Features
 
