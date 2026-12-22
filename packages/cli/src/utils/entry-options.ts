@@ -289,7 +289,7 @@ export function findDroppedEntryCode(source: string): string[] {
     let rest = source.slice(close + 1);
     // Strip `<name>.serve( ... )` calls, including their multi-line callbacks.
     for (;;) {
-        const m = rest.match(/\b[A-Za-z_$][\w$]*\.serve\s*\(/);
+        const m = rest.match(/(?:\bawait\s+)?\b[A-Za-z_$][\w$]*\.serve\s*\(/);
         if (!m || m.index === undefined) break;
         const serveOpen = rest.indexOf('(', m.index);
         const serveClose = findMatchingClosingParen(rest, serveOpen);

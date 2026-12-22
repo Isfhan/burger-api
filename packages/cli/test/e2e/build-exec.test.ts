@@ -18,9 +18,13 @@ const E2E_TIMEOUT = 240_000;
 afterAll(cleanupProjects);
 
 describe('E2E build:exec', () => {
-    it(
-        'the compiled executable boots standalone and serves GET /api',
-        async () => {
+    const canUseAot = Bun.semver.order(Bun.version, '1.5.0') >= 0;
+    const variants = canUseAot ? ['', '--aot --trim'] : [''];
+
+    it.each(variants)(
+        'the compiled executable boots standalone and serves GET /api %s',
+        async (variant) => {
+            const flags = variant.split(' ').filter(Boolean);
             const dir = await scaffoldProject('e2e-exec');
 
             const isWindows = process.platform === 'win32';
@@ -35,6 +39,7 @@ describe('E2E build:exec', () => {
                     'src/index.ts',
                     '--outfile',
                     outfile,
+                    ...flags,
                 ],
                 dir
             );
