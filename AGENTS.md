@@ -177,7 +177,8 @@ bun run dev
 
 Local CLI testing with `bun link` and local mode (`--local` /
 `BURGER_API_LOCAL=1`): see `LOCAL_TESTING.md`. CI (`.github/workflows/ci.yml`)
-runs `test:all` on Bun 1.4.4 + Node 24 and 26.
+runs `test:all` on Bun 1.4.4 and 1.5.0, each with Node 24 and 26. Releases are
+built with Bun 1.5.0; the minimum for users stays 1.4.4.
 
 ## Architecture (code layout)
 
