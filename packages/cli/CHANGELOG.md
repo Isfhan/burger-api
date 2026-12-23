@@ -1,5 +1,17 @@
 # Changelog: @burger-api/cli
 
+## 1.0.0-beta.11 (December 24, 2026)
+
+- `build --compile` and `build:exec` have two new options. Both need Bun 1.5:
+  - `--trim` leaves unused Bun and Node.js APIs out of the executable, so the
+    file is much smaller.
+  - `--aot` (experimental) compiles your app to machine code. The file is
+    smaller still and uses less memory. It type-checks your app first, and
+    builds only for the system you are on.
+- `build` no longer warns about a bare `await ;` when your entry file uses
+  `await app.serve(...)`.
+- The standalone CLI files now include Bun 1.5.0, with its security fixes.
+
 ## 1.0.0-beta.10 (December 22, 2026)
 
 - `generate route` no longer makes new routes public. The generated
