@@ -142,6 +142,8 @@ from `burger.build.ts` (or `.js`) when present.
 | `--sourcemap <type>` | `inline`, `linked` or `none` (`bun` and `node` only) |
 | `--compile` | Compile to a standalone executable (`bun` target only) |
 | `--no-bytecode` | Turn off bytecode compilation (with `--compile`) |
+| `--trim` | Leave unused Bun and Node.js APIs out, for a smaller file (with `--compile`, Bun 1.5+) |
+| `--aot` | Experimental: compile to machine code (with `--compile`, Bun 1.5+) |
 | `--no-bun-check` | Skip the check for Bun-only APIs on portable targets |
 
 `--target browser` bundles client-side code as it is.
@@ -152,6 +154,11 @@ from `burger.build.ts` (or `.js`) when present.
 | `--outfile <path>` | Output file (`.exe` is added for Windows) |
 | `--no-minify` | Turn off minifying (on by default) |
 | `--no-bytecode` | Turn off bytecode compilation |
+| `--trim` | Leave unused Bun and Node.js APIs out, for a smaller file (Bun 1.5+) |
+| `--aot` | Experimental: compile to machine code (Bun 1.5+) |
+
+`--aot` type-checks your app first, so a type error stops the build. It only
+builds for the system you are on. Use both flags for the smallest file.
 
 An executable runs on a server with no Bun or Node installed. For an app with
 pages, deploy the whole `.build/bundle/` folder.

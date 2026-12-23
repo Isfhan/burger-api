@@ -155,6 +155,8 @@ Default entry: `src/index.ts` (or `.js`/`.mjs`).
 | `--sourcemap <type>` | `inline`, `linked` or `none` (bun and node targets only) |
 | `--compile` | Build a standalone executable instead (bun target only) |
 | `--no-bytecode` | Turn off bytecode (with `--compile`) |
+| `--trim` | Leave unused Bun and Node.js APIs out, for a smaller file (with `--compile`, Bun 1.5+) |
+| `--aot` | Experimental: compile to machine code; type errors fail the build, current platform only (with `--compile`, Bun 1.5+) |
 | `--no-bun-check` | Skip the Bun-only API scan for portable targets |
 
 Default output: `.build/bundle/app.js` (bun, node), `.build/cloudflare/index.ts`,
@@ -257,7 +259,7 @@ burger-api build:exec --no-minify
 
 Flags: `--outfile <path>`, `--target <platform>` (`bun-windows-x64`,
 `bun-linux-x64`, `bun-darwin-arm64`), `--no-minify` (output is minified by
-default), `--no-bytecode`.
+default), `--no-bytecode`, `--trim` and `--aot` (Bun 1.5+, see `build` above).
 
 Default output: `.build/executable/<project>` (or `.exe` on Windows)
 

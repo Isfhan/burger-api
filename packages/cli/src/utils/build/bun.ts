@@ -74,6 +74,8 @@ export function createBunBuildOptions(options: {
     sourcemap?: string;
     compile?: boolean;
     bytecode?: boolean;
+    trim?: boolean;
+    aot?: boolean;
 }): Parameters<typeof Bun.build>[0] {
     const buildOptions: Parameters<typeof Bun.build>[0] = {
         entrypoints: [options.entryPath],
@@ -109,8 +111,13 @@ export function createBunBuildOptions(options: {
         ext.compile = {
             outfile: resolve(options.cwd, options.outfile),
             ...(options.target && { target: options.target }),
+            ...(options.trim && { trim: true }),
+            // `aot` turns .env loading off by default; keep it on so both
+            // kinds of executable read the same settings.
+            ...(options.aot && { aot: true, autoloadDotenv: true }),
         };
-        if (options.bytecode !== false) {
+        // Machine code replaces bytecode, so `aot` never needs both.
+        if (options.bytecode !== false && !options.aot) {
             ext.bytecode = true;
         }
         delete ext.outdir;

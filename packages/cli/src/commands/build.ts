@@ -192,6 +192,8 @@ interface BuildCommandOptions {
     target?: string;
     compile?: boolean;
     bytecode?: boolean;
+    trim?: boolean;
+    aot?: boolean;
     /** false with --no-bun-check */
     bunCheck?: boolean;
 }
@@ -204,6 +206,38 @@ interface BuildExecutableOptions {
     target?: string;
     minify: boolean;
     bytecode: boolean;
+    trim?: boolean;
+    aot?: boolean;
+}
+
+const TRIM_HELP =
+    'Leave unused Bun and Node.js APIs out of the executable (smaller file, Bun 1.5+)';
+const AOT_HELP =
+    'Experimental: compile to machine code at build time (Bun 1.5+, current platform only)';
+
+/** First Bun version with `compile.trim` and `compile.aot`. */
+const MIN_BUN_TRIM_AOT = '1.5.0';
+
+/**
+ * Older Bun versions ignore `trim` and `aot` without a word, so the build
+ * would succeed but give a normal executable. Returns the problem, if any.
+ */
+export function trimAotProblem(
+    options: { trim?: boolean; aot?: boolean },
+    bunVersion: string = Bun.version
+): string | undefined {
+    const flag = options.aot ? '--aot' : options.trim ? '--trim' : undefined;
+    if (!flag || Bun.semver.order(bunVersion, MIN_BUN_TRIM_AOT) >= 0) {
+        return undefined;
+    }
+    return `${flag} needs Bun ${MIN_BUN_TRIM_AOT} or newer (you have ${bunVersion}). Run: bun upgrade`;
+}
+
+function exitOnTrimAotProblem(options: { trim?: boolean; aot?: boolean }): void {
+    const problem = trimAotProblem(options);
+    if (!problem) return;
+    logError(problem);
+    process.exit(1);
 }
 
 /**
@@ -238,6 +272,8 @@ export const buildCommand = new Command('build')
         'Compile to a standalone executable instead of bundling (bun target only)'
     )
     .option('--no-bytecode', 'Disable bytecode compilation (--compile only)')
+    .option('--trim', `${TRIM_HELP} (--compile only)`)
+    .option('--aot', `${AOT_HELP} (--compile only)`)
     .option(
         '--no-bun-check',
         'Skip the Bun-only API scan for portable targets (cloudflare, deno, vercel, node)'
@@ -263,6 +299,14 @@ export const buildCommand = new Command('build')
             logError('--compile cannot be combined with --target=browser.');
             process.exit(1);
         }
+
+        if ((options.trim || options.aot) && !options.compile) {
+            logError(
+                `${options.aot ? '--aot' : '--trim'} only works together with --compile.`
+            );
+            process.exit(1);
+        }
+        exitOnTrimAotProblem(options);
 
         const outfile =
             options.outfile ??
@@ -309,6 +353,8 @@ export const buildCommand = new Command('build')
                 sourcemap: options.sourcemap,
                 compile: options.compile,
                 bytecode: options.bytecode !== false,
+                trim: options.trim,
+                aot: options.aot,
                 bunCheck: options.bunCheck,
             },
             onBeforeBuild: (spin) => {
@@ -409,8 +455,11 @@ export const buildExecutableCommand = new Command('build:exec')
     )
     .option('--no-minify', 'Do not minify the output (minified by default)')
     .option('--no-bytecode', 'Disable bytecode compilation')
+    .option('--trim', TRIM_HELP)
+    .option('--aot', AOT_HELP)
     .action(async (fileArg: string | undefined, options: BuildExecutableOptions) => {
         const cwd = process.cwd();
+        exitOnTrimAotProblem(options);
         const file = resolveEntryFile(fileArg, cwd);
         let outfile = options.outfile;
         if (!outfile) {
@@ -436,6 +485,8 @@ export const buildExecutableCommand = new Command('build:exec')
                 target: options.target,
                 minify: options.minify,
                 bytecode: options.bytecode !== false,
+                trim: options.trim,
+                aot: options.aot,
                 compile: true,
             },
             onBeforeBuild: (spin) =>

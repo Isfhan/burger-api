@@ -310,6 +310,10 @@ export async function runVirtualEntryBuild(options: {
     sourcemap?: string;
     compile?: boolean;
     bytecode?: boolean;
+    /** Leave unused Bun and Node.js APIs out of the executable. */
+    trim?: boolean;
+    /** Compile to machine code at build time. */
+    aot?: boolean;
     /**
      * Set false via `build --no-bun-check` to skip the portable-target scan
      * that warns about Bun-only APIs in user source.
@@ -552,6 +556,8 @@ export async function runVirtualEntryBuild(options: {
                 sourcemap: options.sourcemap,
                 compile: options.compile,
                 bytecode: options.bytecode,
+                trim: options.trim,
+                aot: options.aot,
             });
 
             const result = await runBunBuildOrThrow(buildOptions);
