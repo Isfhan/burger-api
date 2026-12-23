@@ -9,40 +9,49 @@
   "types": "dist/src/index.d.ts",
   "exports": {
     ".": {
+      "aot": "./src/index.ts",
       "types": "./dist/src/index.d.ts",
       "import": "./dist/src/index.js"
     },
     "./validation": {
+      "aot": "./src/validation/index.ts",
       "types": "./dist/src/validation/index.d.ts",
       "import": "./dist/src/validation/index.js"
     },
     "./compiler": {
+      "aot": "./src/compiler/index.ts",
       "types": "./dist/src/compiler/index.d.ts",
       "import": "./dist/src/compiler/index.js"
     },
     "./openapi": {
+      "aot": "./src/core/openapi.ts",
       "types": "./dist/src/core/openapi.d.ts",
       "import": "./dist/src/core/openapi.js"
     },
     "./ws": {
+      "aot": "./src/ws/index.ts",
       "types": "./dist/src/ws/index.d.ts",
       "import": "./dist/src/ws/index.js"
     },
     "./adapter": {
+      "aot": "./src/adapter/index.ts",
       "types": "./dist/src/adapter/index.d.ts",
       "import": "./dist/src/adapter/index.js"
     },
     "./adapter/web-standard": {
+      "aot": "./src/adapter/web-standard/index.ts",
       "types": "./dist/src/adapter/web-standard/index.d.ts",
       "import": "./dist/src/adapter/web-standard/index.js"
     },
     "./adapter/bun": {
+      "aot": "./src/adapter/bun/index.ts",
       "types": "./dist/src/adapter/bun/index.d.ts",
       "import": "./dist/src/adapter/bun/index.js"
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "src"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
