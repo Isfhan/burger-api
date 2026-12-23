@@ -1,10 +1,10 @@
 # Changelog: burger-api
 
-## Unreleased
+## 1.0.0-beta.9 (December 24, 2026)
 
 - **Faster compiled apps.** Executables built with `burger-api build --compile
-  --aot` handle requests about 6% faster on average. The package now includes
-  its TypeScript source, and Bun's compiler uses it. Nothing changes for other
+  --aot` handle requests faster. The package now includes its TypeScript
+  source, and Bun's compiler uses it. Nothing changes for other
   builds, older Bun versions or Node.
 
 ## 1.0.0-beta.8 (December 19, 2026)
