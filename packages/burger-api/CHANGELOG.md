@@ -1,6 +1,6 @@
 # Changelog: burger-api
 
-## Unreleased
+## 1.0.0-beta.11 (December 26, 2026)
 
 - **Fix:** Bun closed `sse()` streams that sent nothing for about 12 seconds,
   because the default heartbeat was too slow. It is now 8 seconds.
