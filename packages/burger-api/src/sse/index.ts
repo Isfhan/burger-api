@@ -20,7 +20,8 @@ export interface SSEEvent<T = unknown> {
 export interface SSEOptions {
     /**
      * Send a comment line every N seconds so quiet connections stay open.
-     * Set `false` to disable. Defaults to 15 seconds.
+     * Set `false` to disable. Defaults to 8 seconds: Bun closes a connection
+     * after 10 quiet seconds, unless you raise `idleTimeout`.
      */
     heartbeat?: false | number;
 
@@ -360,7 +361,7 @@ export function sse<T = unknown>(
             '[burger-api] sse() needs something to iterate or a function as its second argument, like sse(ctx, async function* () { yield "hello"; }).'
         );
     }
-    const { heartbeat = 15 } = options;
+    const { heartbeat = 8 } = options;
     if (heartbeat !== false && !(heartbeat > 0 && Number.isFinite(heartbeat))) {
         throw new Error(
             '[burger-api] sse() heartbeat must be a number of seconds above 0. Use heartbeat: false to turn it off.'

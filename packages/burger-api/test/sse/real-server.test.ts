@@ -198,4 +198,25 @@ describe('sse over a real Bun server', () => {
         expect(aborted).toBe(true);
         expect(finished).toBe(true);
     });
+
+    // Bun closes a connection after 10 quiet seconds, so this test has to wait
+    // longer than that.
+    it('keeps a quiet stream open with the default heartbeat', async () => {
+        const base = await start([
+            {
+                path: '/quiet',
+                handlers: {
+                    GET: (ctx: BurgerContext) =>
+                        sse(ctx, async function* () {
+                            yield 'first';
+                            await Bun.sleep(14_000);
+                            yield 'late';
+                        }),
+                },
+            },
+        ]);
+        const text = await (await fetch(`${base}/quiet`)).text();
+        expect(text).toContain('data: first');
+        expect(text).toEndWith('data: late\n\n');
+    }, 25_000);
 });
