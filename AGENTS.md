@@ -136,9 +136,9 @@ backpressure and cleanup. `burger-api/testing` exports
 ecosystem/hooks/   # body-size-limiter, cache, compression, cors, csrf,
                    # health-check, ip-filter, logger, rate-limiter
                    # (+ redis-store, sqlite-store), security-headers,
-                   # server-timing, timeout
-ecosystem/plugins/ # api-key, basic-auth, env, jwt-auth, oidc, session
-                   # (+ redis-store, sqlite-store)
+                   # server-timing, timeout, webhook-signature
+ecosystem/plugins/ # api-key, basic-auth, env, idempotency, jwt-auth, oidc,
+                   # session (+ redis-store, sqlite-store)
 ecosystem/skills/  # AI skills (burger-api)
 ```
 

@@ -123,7 +123,7 @@ Available via `burger-api add <name>`: these are **hook factories** wired into `
 | cors | Cross-Origin Resource Sharing |
 | logger | Request/response logging |
 | rate-limiter | Request rate limiting (memory, Redis or SQLite store) |
-| compression | gzip/deflate response compression |
+| compression | zstd/Brotli/gzip/deflate response compression |
 | security-headers | Security HTTP headers |
 | timeout | Request timeout |
 | cache | HTTP caching headers |
@@ -132,12 +132,14 @@ Available via `burger-api add <name>`: these are **hook factories** wired into `
 | csrf | CSRF protection for state-changing requests |
 | ip-filter | IPv4/IPv6 allow and deny rules |
 | server-timing | `Server-Timing` response header with named spans |
+| webhook-signature | Verify Stripe, GitHub, Slack, Standard Webhooks and custom signatures |
 
 Register `logger`, `security-headers`, `compression` and `server-timing` in
 `onRequest`: it runs for every request, so their response mappers also cover
 404, 405, validation errors and `onError` responses, and see the final status.
 Register `csrf` and `ip-filter` in `onRequest` so rejected requests never reach
-a route, and `health-check` there too so probes skip routing.
+a route, and `health-check` there too so probes skip routing. Register
+`webhook-signature` in `beforeRoute` of the webhook's own route.
 
 `rateLimit()` defaults to an in-memory store. For several servers or processes,
 pass a shared store from `../ecosystem/hooks/rate-limiter/redis-store`

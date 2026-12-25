@@ -586,6 +586,46 @@ curl -i -X POST http://localhost:4000/readyz
 
 ---
 
+### 13. Webhook Signature Hook
+
+**Setup:**
+
+```typescript
+// src/hooks.ts
+import { webhookSignature } from '../ecosystem/hooks/webhook-signature/webhook-signature';
+
+export const beforeRoute = [
+    webhookSignature({
+        provider: 'github',
+        secret: process.env.WEBHOOK_SECRET!,
+    }),
+];
+```
+
+**Test Commands:**
+
+```bash
+# Missing signature is rejected
+curl -i -X POST http://localhost:4000/api/test \
+  -H "Content-Type: application/json" \
+  -d '{"ok":true}'
+
+# Valid signature (sign the exact body bytes)
+SIG=$(printf '%s' 'Hello, World!' | openssl dgst -sha256 -hmac "It's a Secret to Everybody" | sed 's/^.* //')
+curl -i -X POST http://localhost:4000/api/test \
+  -H "Content-Type: application/json" \
+  -H "X-Hub-Signature-256: sha256=$SIG" \
+  --data-binary 'Hello, World!'
+```
+
+**Expected Results:**
+
+- Missing, wrong, expired or far-future signature: `401` with one generic message
+- Valid signature: handler runs and returns its response
+- Body schemas still allow reading the exact raw bytes in the handler
+
+---
+
 ## Testing Multiple Hooks Together
 
 **Complete Setup:**

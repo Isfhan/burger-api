@@ -199,7 +199,8 @@ Register `logger`, `security-headers`, `compression` and `server-timing` in
 `onRequest`: it runs for every request, so their response mappers also cover
 404, 405, validation errors and `onError` responses, and see the final status.
 Register `csrf` and `ip-filter` in `onRequest` so rejected requests never reach
-a route, and `health-check` there too so probes skip routing.
+a route, and `health-check` there too so probes skip routing. Register
+`webhook-signature` in `beforeRoute` of the webhook's own route.
 
 ## Plugins vs hooks
 

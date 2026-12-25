@@ -6,7 +6,7 @@
 export const ECOSYSTEM_VERSIONS: Record<string, string> = {
     'body-size-limiter': '0.1.0',
     cache: '0.1.0',
-    compression: '0.1.0',
+    compression: '0.2.0',
     cors: '0.1.0',
     csrf: '0.1.0',
     'ip-filter': '0.1.0',
@@ -16,6 +16,8 @@ export const ECOSYSTEM_VERSIONS: Record<string, string> = {
     'health-check': '0.1.0',
     'server-timing': '0.1.0',
     timeout: '0.1.0',
+    'webhook-signature': '0.1.0',
+    idempotency: '0.1.0',
     'api-key': '0.2.0',
     'basic-auth': '0.2.0',
     env: '0.1.0',

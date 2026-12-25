@@ -11,8 +11,8 @@ ecosystem/
 
 | Folder | Role |
 |--------|------|
-| **hooks/** | Small factories for the request lifecycle (CORS, CSRF, IP filter, logger, rate-limit, compression, server timing, …). Compose in `src/hooks.ts` or route `hooks.ts`. |
-| **plugins/** | Larger integrations (JWT, session, API key, OIDC, env validation, …). Register via `src/plugins.ts` + `burger.usePlugin()`. A plugin contributes hooks only; shared services go in `src/providers.ts`. |
+| **hooks/** | Small factories for the request lifecycle (CORS, CSRF, IP filter, logger, rate-limit, compression, webhook signatures, server timing, …). Compose in `src/hooks.ts` or route `hooks.ts`. |
+| **plugins/** | Larger integrations (JWT, session, API key, OIDC, idempotency, env validation, …). Register via `src/plugins.ts` + `burger.usePlugin()`. A plugin contributes hooks only; shared services go in `src/providers.ts`. |
 | **skills/** | AI agent skills for BurgerAPI projects. |
 
 **Hooks** control request execution. **Plugins** extend the application. They are separate concepts.

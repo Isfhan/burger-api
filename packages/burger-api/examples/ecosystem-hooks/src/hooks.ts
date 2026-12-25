@@ -3,6 +3,7 @@ import { cors } from '../../../../../ecosystem/hooks/cors/cors';
 import { csrf } from '../../../../../ecosystem/hooks/csrf/csrf';
 import { ipFilter } from '../../../../../ecosystem/hooks/ip-filter/ip-filter';
 import { serverTiming } from '../../../../../ecosystem/hooks/server-timing/server-timing';
+import { webhookSignature } from '../../../../../ecosystem/hooks/webhook-signature/webhook-signature';
 import { logger } from '../../../../../ecosystem/hooks/logger/logger';
 import { rateLimit } from '../../../../../ecosystem/hooks/rate-limiter/rate-limiter';
 import { compress } from '../../../../../ecosystem/hooks/compression/compression';
@@ -27,6 +28,8 @@ export const onRequest: GlobalHooks['onRequest'] = [
 ];
 
 export const beforeRoute: GlobalHooks['beforeRoute'] = [
+    // Demo verifier: accept every request. Replace with a real provider and secret.
+    webhookSignature({ verify: () => true }),
     logger(),
     // Direct connections: provide a keyGenerator (e.g. an API key or
     // session id). Behind a proxy that overwrites X-Forwarded-For /

@@ -44,6 +44,11 @@
 - New ecosystem hooks: `csrf` for state-changing request protection,
   `ip-filter` for IPv4/IPv6 allow and deny lists, and `server-timing` for
   `Server-Timing` headers with named spans. Each has tests in `test/ecosystem`.
+- New `webhook-signature` hook for Stripe, GitHub, Slack and Standard Webhooks.
+- New `idempotency` plugin: a repeated request with the same `Idempotency-Key`
+  gets the saved response instead of running again.
+- The `compression` hook 0.2.0 adds Brotli and Zstandard, and follows the
+  client's `Accept-Encoding` preferences.
 - The hooks README, agent docs and ecosystem hooks example list the new hooks.
 
 ## 1.0.0-beta.9 (December 24, 2026)

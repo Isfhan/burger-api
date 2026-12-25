@@ -1,6 +1,12 @@
 import type { BurgerContext, ForwardHookResult } from 'burger-api';
 
 /**
+ * Compression encodings the hook can negotiate. `br` and `zstd` are sent as
+ * those HTTP `Content-Encoding` names when the runtime supports them.
+ */
+export type CompressionEncoding = 'br' | 'zstd' | 'gzip' | 'deflate';
+
+/**
  * Configuration options for the compression hook.
  */
 export interface CompressionOptions {
@@ -12,12 +18,11 @@ export interface CompressionOptions {
     threshold?: number;
 
     /**
-     * Compression algorithms to support in order of preference.
-     * Note: this hook implements 'gzip' and 'deflate'; a 'br' entry is
-     * skipped with a warning and the response is sent uncompressed.
-     * @default ['gzip', 'deflate']
+     * Compression algorithms to offer, in the server's order of preference.
+     * Encodings the runtime does not support are skipped at startup.
+     * @default ['zstd', 'br', 'gzip', 'deflate']
      */
-    encodings?: ('gzip' | 'deflate' | 'br')[];
+    encodings?: CompressionEncoding[];
 
     /**
      * Content types to compress. If not specified, compresses all types.
@@ -36,11 +41,78 @@ export interface CompressionOptions {
     excludeContentTypes?: string[] | RegExp;
 }
 
+/** The order offered by default, before runtime support is applied. */
+const DEFAULT_ENCODINGS: readonly CompressionEncoding[] = [
+    'zstd',
+    'br',
+    'gzip',
+    'deflate',
+];
+
+const ALL_ENCODINGS: readonly CompressionEncoding[] = [
+    'br',
+    'zstd',
+    'gzip',
+    'deflate',
+];
+
 /**
- * Creates a hook that gzip/deflate-compresses response bodies based on the
- * client's `Accept-Encoding`. Skips small responses, bodiless responses,
- * already-compressed content, and excluded content types. Brotli requests
- * are skipped with a warning.
+ * Constructor names to try for each HTTP encoding. Runtimes differ: Bun and
+ * Node accept named formats such as `brotli` for `br`, while other
+ * implementations may accept `br` itself.
+ */
+const PROBE_FORMATS: Record<CompressionEncoding, readonly string[]> = {
+    br: ['br', 'brotli'],
+    zstd: ['zstd'],
+    gzip: ['gzip'],
+    deflate: ['deflate'],
+};
+
+type CompressionFormatName = ConstructorParameters<typeof CompressionStream>[0];
+
+interface ActiveEncoding {
+    encoding: CompressionEncoding;
+    format: CompressionFormatName;
+}
+
+type CompressorConstructor = new (
+    format: CompressionFormatName
+) => CompressionStream;
+
+/**
+ * Detects which formats this runtime can compress with by constructing a
+ * `CompressionStream` once per candidate at startup.
+ */
+function detectSupportedEncodings(): Map<CompressionEncoding, CompressionFormatName> {
+    const supported = new Map<CompressionEncoding, CompressionFormatName>();
+    const Ctor = (
+        globalThis as {
+            CompressionStream?: CompressorConstructor;
+        }
+    ).CompressionStream;
+    if (typeof Ctor !== 'function') {
+        return supported;
+    }
+
+    for (const encoding of ALL_ENCODINGS) {
+        for (const candidate of PROBE_FORMATS[encoding]) {
+            try {
+                new Ctor(candidate as CompressionFormatName);
+                supported.set(encoding, candidate as CompressionFormatName);
+                break;
+            } catch {
+                // Try the next possible name; unsupported formats throw.
+            }
+        }
+    }
+    return supported;
+}
+
+/**
+ * Creates a hook that compresses response bodies with the first encoding the
+ * client accepts and this runtime supports. Skips small responses, bodiless
+ * responses, already-encoded responses, event streams, `no-transform`
+ * responses, excluded content types and partial content.
  *
  * @param options - Configuration options for compression behavior
  * @returns A hook function that compresses responses
@@ -53,34 +125,61 @@ export interface CompressionOptions {
  * // Only compress responses larger than 2KB
  * const compression = compress({ threshold: 2048 });
  *
- * // Only compress specific content types
- * const compression = compress({
- *   contentTypes: ['text/html', 'application/json', 'text/css', 'application/javascript']
- * });
+ * // Prefer Brotli, then gzip
+ * const compression = compress({ encodings: ['br', 'gzip'] });
  * ```
  */
-export function compress(options: CompressionOptions = {}): (ctx: BurgerContext) => Promise<ForwardHookResult> | ForwardHookResult {
+export function compress(
+    options: CompressionOptions = {}
+): (ctx: BurgerContext) => Promise<ForwardHookResult> | ForwardHookResult {
     const {
         threshold = 1024, // 1KB
-        encodings = ['gzip', 'deflate'],
+        encodings,
         contentTypes,
         excludeContentTypes = ['image/', 'video/', 'audio/', 'font/'],
     } = options;
 
-    return (ctx: BurgerContext): ForwardHookResult => {
-        const acceptEncoding = ctx.headers.get('Accept-Encoding') || '';
-
-        // Pick the first configured encoding the client accepts.
-        let selectedEncoding: 'gzip' | 'deflate' | 'br' | null = null;
-
+    if (encodings !== undefined) {
+        if (!Array.isArray(encodings)) {
+            throw new Error(
+                '[burger-api] compress() encodings must be an array of "br", "zstd", "gzip" or "deflate".'
+            );
+        }
         for (const encoding of encodings) {
-            if (acceptEncoding.includes(encoding)) {
-                selectedEncoding = encoding;
-                break;
+            if (!ALL_ENCODINGS.includes(encoding)) {
+                throw new Error(
+                    `[burger-api] compress() unknown encoding ${JSON.stringify(encoding)}. ` +
+                        'Use "br", "zstd", "gzip" or "deflate".'
+                );
             }
         }
+    }
 
-        if (!selectedEncoding) {
+    const supported = detectSupportedEncodings();
+    const configured = encodings ?? DEFAULT_ENCODINGS;
+    const active: ActiveEncoding[] = [];
+    const seen = new Set<CompressionEncoding>();
+    for (const encoding of configured) {
+        if (seen.has(encoding)) continue;
+        seen.add(encoding);
+        const format = supported.get(encoding);
+        if (format !== undefined) {
+            active.push({ encoding, format });
+        }
+    }
+
+    return (ctx: BurgerContext): ForwardHookResult => {
+        if (active.length === 0) {
+            return undefined;
+        }
+
+        const acceptEncoding = ctx.headers.get('Accept-Encoding') || '';
+        if (!acceptEncoding.trim()) {
+            return undefined;
+        }
+
+        const selected = negotiateEncoding(acceptEncoding, active);
+        if (!selected) {
             return undefined;
         }
 
@@ -130,7 +229,7 @@ export function compress(options: CompressionOptions = {}): (ctx: BurgerContext)
             let compressedBody: ArrayBuffer;
 
             try {
-                compressedBody = await compressData(body, selectedEncoding);
+                compressedBody = await compressData(body, selected.format);
             } catch (error) {
                 // Compression failed: send the original body.
                 console.error('Compression failed:', error);
@@ -141,17 +240,13 @@ export function compress(options: CompressionOptions = {}): (ctx: BurgerContext)
                 });
             }
 
-            // Only use the compressed body if it's actually smaller.
-            const finalBody = compressedBody.byteLength < body.byteLength
-                ? compressedBody
-                : body;
-
             const shouldUseCompressed = compressedBody.byteLength < body.byteLength;
+            const finalBody = shouldUseCompressed ? compressedBody : body;
 
             const headers = new Headers(response.headers);
 
             if (shouldUseCompressed) {
-                headers.set('Content-Encoding', selectedEncoding);
+                headers.set('Content-Encoding', selected.encoding);
                 appendVary(headers, 'Accept-Encoding');
             }
 
@@ -172,58 +267,140 @@ export function compress(options: CompressionOptions = {}): (ctx: BurgerContext)
     };
 }
 
+/** Fallback quality for an unlisted `identity` coding. */
+const MIN_QUALITY = 0.0001;
+
+interface ParsedAcceptEncoding {
+    explicit: Map<string, number>;
+    wildcard: number | null;
+}
+
+function parseAcceptEncoding(header: string): ParsedAcceptEncoding {
+    const explicit = new Map<string, number>();
+    let wildcard: number | null = null;
+
+    for (const part of header.split(',')) {
+        const token = part.trim();
+        if (!token) continue;
+
+        const pieces = token.split(';');
+        const coding = pieces[0]!.trim().toLowerCase();
+        if (!coding) continue;
+
+        let q = 1;
+        for (let i = 1; i < pieces.length; i++) {
+            const param = pieces[i]!.trim();
+            const match = /^q\s*=\s*(.+)$/i.exec(param);
+            if (!match) continue;
+            const value = Number(match[1]!.trim());
+            q = Number.isFinite(value) && value >= 0 && value <= 1 ? value : 0;
+            break;
+        }
+
+        if (coding === '*') {
+            wildcard = wildcard === null ? q : Math.max(wildcard, q);
+        } else {
+            const previous = explicit.get(coding);
+            explicit.set(coding, previous === undefined ? q : Math.max(previous, q));
+        }
+    }
+
+    return { explicit, wildcard };
+}
+
 /**
- * Compress data using the specified encoding.
+ * Picks the server-preferred active encoding that the client accepts, honoring
+ * q-values, `q=0`, `*` and `identity`. Returns `undefined` when the client
+ * prefers the uncompressed representation.
+ */
+function negotiateEncoding(
+    header: string,
+    active: readonly ActiveEncoding[]
+): ActiveEncoding | undefined {
+    const parsed = parseAcceptEncoding(header);
+    const explicitIdentity = parsed.explicit.get('identity');
+
+    let identityQuality: number;
+    if (explicitIdentity !== undefined) {
+        identityQuality = explicitIdentity;
+    } else if (parsed.wildcard !== null) {
+        identityQuality = parsed.wildcard;
+    } else {
+        identityQuality = MIN_QUALITY;
+    }
+
+    let best: ActiveEncoding | undefined;
+    let bestQuality = 0;
+
+    for (const candidate of active) {
+        const name = candidate.encoding;
+        let quality: number;
+        if (parsed.explicit.has(name)) {
+            quality = parsed.explicit.get(name)!;
+        } else if (parsed.wildcard !== null) {
+            quality = parsed.wildcard;
+        } else {
+            quality = 0;
+        }
+
+        if (quality <= 0) continue;
+        // Active encodings are in server preference order, so equal quality
+        // keeps the first one.
+        if (best === undefined || quality > bestQuality) {
+            best = candidate;
+            bestQuality = quality;
+        }
+    }
+
+    if (best === undefined) {
+        return undefined;
+    }
+
+    return bestQuality >= identityQuality ? best : undefined;
+}
+
+/**
+ * Compress data using the runtime's `CompressionStream` for the given format.
  */
 async function compressData(
     data: ArrayBuffer,
-    encoding: 'gzip' | 'deflate' | 'br'
+    format: CompressionFormatName
 ): Promise<ArrayBuffer> {
-    // Available on Bun, Deno and modern browsers.
-    if (typeof CompressionStream !== 'undefined') {
-        // This hook does not implement Brotli: warn and send the body
-        // uncompressed.
-        if (encoding === 'br') {
-            console.warn(
-                '[burger-api/compression] Brotli (br) is not supported by this hook, skipping compression'
-            );
-            return data;
+    const Ctor = (
+        globalThis as {
+            CompressionStream?: CompressorConstructor;
         }
-
-        const stream = new ReadableStream({
-            start(controller) {
-                controller.enqueue(new Uint8Array(data));
-                controller.close();
-            },
-        });
-
-        const compressedStream = stream.pipeThrough(
-            new CompressionStream(encoding)
-        );
-
-        const reader = compressedStream.getReader();
-        const chunks: Uint8Array[] = [];
-
-        while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            chunks.push(value);
-        }
-
-        const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
-        const result = new Uint8Array(totalLength);
-        let offset = 0;
-        for (const chunk of chunks) {
-            result.set(chunk, offset);
-            offset += chunk.length;
-        }
-
-        return result.buffer;
+    ).CompressionStream;
+    if (typeof Ctor !== 'function') {
+        throw new Error('CompressionStream is not available in this runtime');
     }
 
-    // No CompressionStream: send the body uncompressed.
-    console.warn('CompressionStream not available, skipping compression');
-    return data;
+    const stream = new ReadableStream({
+        start(controller) {
+            controller.enqueue(new Uint8Array(data));
+            controller.close();
+        },
+    });
+
+    const compressedStream = stream.pipeThrough(new Ctor(format));
+    const reader = compressedStream.getReader();
+    const chunks: Uint8Array[] = [];
+
+    while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+    }
+
+    const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+    const result = new Uint8Array(totalLength);
+    let offset = 0;
+    for (const chunk of chunks) {
+        result.set(chunk, offset);
+        offset += chunk.length;
+    }
+
+    return result.buffer;
 }
 
 /**
@@ -289,4 +466,3 @@ function shouldIncludeContentType(
 
     return includeTypes.some((type) => contentType.includes(type));
 }
-

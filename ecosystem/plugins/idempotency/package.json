@@ -1,0 +1,16 @@
+{
+  "name": "@burger-api/plugin-idempotency",
+  "version": "0.1.0",
+  "description": "Idempotency-Key plugin for BurgerAPI",
+  "main": "idempotency.ts",
+  "type": "module",
+  "peerDependencies": {
+    "burger-api": ">=1.0.0-beta"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/burger-api/burger-api",
+    "directory": "ecosystem/plugins/idempotency"
+  }
+}

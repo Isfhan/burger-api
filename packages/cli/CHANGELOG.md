@@ -12,6 +12,8 @@
 - `add` knows the new `csrf`, `ip-filter` and `server-timing` hooks and wires
   their `onRequest` hints.
 - `doctor` knows the versions of the three new official hooks.
+- `add` and `doctor` know the new `webhook-signature` hook, the `idempotency`
+  plugin and compression 0.2.0.
 
 ## 1.0.0-beta.11 (December 24, 2026)
 
