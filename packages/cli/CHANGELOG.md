@@ -1,19 +1,14 @@
 # Changelog: @burger-api/cli
 
-## Unreleased
+## 1.0.0-beta.12 (December 26, 2026)
 
 - `burger-api start` gives your app up to 30 seconds to stop, so its graceful
   shutdown is not cut short.
-- `burger-api add health-check` prints an `onRequest` `healthCheck()` hint,
-  and `doctor` knows the hook's `0.1.0` version.
-- `add` copies the optional `redis-store.ts` and `sqlite-store.ts` files
-  alongside `rate-limiter` and `session`; tests cover multi-file copies.
-- `doctor` knows `rate-limiter` 0.2.0 and `session` 0.3.0.
-- `add` knows the new `csrf`, `ip-filter` and `server-timing` hooks and wires
-  their `onRequest` hints.
-- `doctor` knows the versions of the three new official hooks.
-- `add` and `doctor` know the new `webhook-signature` hook, the `idempotency`
-  plugin and compression 0.2.0.
+- `add` and `doctor` know the new `csrf`, `health-check`, `ip-filter`,
+  `server-timing` and `webhook-signature` hooks, the `idempotency` plugin, and
+  the new versions of `compression`, `rate-limiter` and `session`.
+- `add rate-limiter` and `add session` also copy the optional Redis and SQLite
+  stores.
 
 ## 1.0.0-beta.11 (December 24, 2026)
 

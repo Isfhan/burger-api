@@ -1,6 +1,6 @@
 {
   "name": "burger-api",
-  "version": "1.0.0-beta.9",
+  "version": "1.0.0-beta.10",
   "description": "AI-native. Bun-fast. Type-safe. A file-based API framework for Bun, built for you and your coding agent: typed validation, hooks, OpenAPI and WebSockets, with version-matched docs for agents in the package. Runs on Bun, Node, Cloudflare Workers, Deno and Vercel.",
   "author": "Isfhan Ahmed",
   "type": "module",
