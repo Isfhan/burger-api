@@ -137,8 +137,7 @@ export class Router {
         this.engine = config.engine;
         this.compiler = new RouterCompiler(
             this.debug,
-            config.validation ?? {},
-            config.jit !== false
+            config.validation ?? {}
         );
     }
 

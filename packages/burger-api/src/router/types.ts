@@ -120,11 +120,4 @@ export interface RouterConfig {
      * Static routes are unaffected — they never reach this dispatch.
      */
     engine?: 'auto' | 'regex' | 'trie';
-    /**
-     * JIT-compile each route's HookPlan into one async function
-     * (`lifecycle/jit.ts`). ON by default — capability-probed per process;
-     * runtimes without dynamic codegen keep the interpreter. Set `false` to
-     * force the interpreter everywhere.
-     */
-    jit?: boolean;
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { executeHookPlan } from '../../src/lifecycle/executor';
+import { runPlan } from './run-plan';
 import type { HookPlan } from '../../src/lifecycle/types';
 import { BurgerContext } from '../../src/context/context';
 
@@ -20,15 +20,14 @@ describe('onError', () => {
         const ctx = BurgerContext.create(new Request('http://h/test'), {
             route: { path: '/test', pattern: '/test' },
         });
-        const res = await executeHookPlan(
+        const res = await runPlan(
             ctx,
             plan,
             {
                 GET: () => {
                     throw new Error('boom');
                 },
-            },
-            new Request('http://h/test')
+            }
         );
         expect(res.status).toBe(200);
         const data = await res.json();
@@ -49,15 +48,14 @@ describe('onError', () => {
         const ctx = BurgerContext.create(new Request('http://h/test'), {
             route: { path: '/test', pattern: '/test' },
         });
-        const res = await executeHookPlan(
+        const res = await runPlan(
             ctx,
             plan,
             {
                 GET: () => {
                     throw new Error('handler-boom');
                 },
-            },
-            new Request('http://h/test')
+            }
         );
         expect(res.status).toBe(500);
         expect(res.headers.get('content-type')).toBe(
@@ -91,15 +89,14 @@ describe('onError', () => {
         const ctx = BurgerContext.create(new Request('http://h/test'), {
             route: { path: '/test', pattern: '/test' },
         });
-        await executeHookPlan(
+        await runPlan(
             ctx,
             plan,
             {
                 GET: () => {
                     throw new Error('boom');
                 },
-            },
-            new Request('http://h/test')
+            }
         );
         // Route onError handled it → global never runs
         expect(order).toEqual(['route']);
@@ -125,15 +122,14 @@ describe('onError', () => {
         const ctx = BurgerContext.create(new Request('http://h/test'), {
             route: { path: '/test', pattern: '/test' },
         });
-        await executeHookPlan(
+        await runPlan(
             ctx,
             plan,
             {
                 GET: () => {
                     throw new Error('boom');
                 },
-            },
-            new Request('http://h/test')
+            }
         );
         expect(order).toEqual(['first-pass', 'second-handles']);
     });
@@ -158,13 +154,12 @@ describe('onError', () => {
         const ctx = BurgerContext.create(new Request('http://h/test'), {
             route: { path: '/test', pattern: '/test' },
         });
-        const res = await executeHookPlan(
+        const res = await runPlan(
             ctx,
             plan,
             {
                 GET: () => new Response('ok', { status: 200 }),
-            },
-            new Request('http://h/test')
+            }
         );
         expect(res.status).toBe(400);
         const data = await res.json();
