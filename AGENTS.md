@@ -25,7 +25,7 @@ hook-based request lifecycle, small core + rich ecosystem.
 ```
 src/index.ts          # new Burger({...}) + serve() ONLY
 src/plugins.ts        # export default function (burger) { burger.usePlugin(...) }
-src/providers.ts      # export default function (burger) { burger.provide(name, service) } → ctx.services
+src/providers.ts      # export default function (burger) { burger.provide(name, service, { onStop? }) } → ctx.services
 src/hooks.ts          # global hooks (6 HTTP points) + WebSocket onOpen/onMessage/onClose
 src/openapi.config.ts # OpenAPI metadata, docs UI, docs auth
 src/types.ts          # app types and `declare module 'burger-api'` augmentations (scaffolded)
@@ -101,7 +101,9 @@ Error hooks (`onError`) run nearest-first, Route → Global → Plugin → Frame
 **Deploy surface:**
 
 - Bun: `burger.serve(port)`. Routes are served through Bun's native per-method
-  routes (see Router for the exceptions).
+  routes (see Router for the exceptions). `serve()` shuts down gracefully on
+  SIGTERM/SIGINT by default (`shutdown` option or `await burger.stop()`; service
+  cleanup via `provide(..., { onStop })`).
 - WinterCG (Cloudflare Workers, Vercel, Deno, Node 24+):
   `burger.fetchHandler()` or `toFetchHandler(burger)` →
   `(request, env?, ctx?) => Promise<Response>`. HTTP-only, no filesystem
@@ -132,11 +134,20 @@ backpressure and cleanup. `burger-api/testing` exports
 
 ```
 ecosystem/hooks/   # body-size-limiter, cache, compression, cors, csrf,
-                   # ip-filter, logger, rate-limiter, security-headers,
-                   # server-timing, timeout
-ecosystem/plugins/ # api-key, basic-auth, env, jwt-auth, oidc, session
+                   # health-check, ip-filter, logger, rate-limiter
+                   # (+ redis-store, sqlite-store), security-headers,
+                   # server-timing, timeout, webhook-signature
+ecosystem/plugins/ # api-key, basic-auth, env, idempotency, jwt-auth, oidc,
+                   # session (+ redis-store, sqlite-store)
 ecosystem/skills/  # AI skills (burger-api)
 ```
+
+`burger-api add` copies every top-level file of a package, so extra files such
+as `rate-limiter/redis-store.ts` and `session/sqlite-store.ts` are installed
+without adding dependencies. A main hook or plugin file must never import
+`bun`, `bun:sqlite` or these store files; users import a store file only when
+they choose it, so apps using the default memory store stay portable to Node
+and Cloudflare Workers.
 
 **Auth:** ecosystem plugins under `ecosystem/plugins/` **only**, reading route
 `config.ts` (`auth: false` opts a route out). Auth plugins type `ctx.user` by

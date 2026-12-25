@@ -29,10 +29,13 @@ describe('resolveExportName', () => {
             ['hooks', 'logger', 'createLogger'],
             ['hooks', 'cors', 'cors'],
             ['hooks', 'csrf', 'csrf'],
+            ['plugins', 'idempotency', 'idempotency'],
+            ['hooks', 'webhook-signature', 'webhookSignature'],
             ['hooks', 'security-headers', 'securityHeaders'],
             ['hooks', 'ip-filter', 'ipFilter'],
             ['hooks', 'server-timing', 'serverTiming'],
             ['hooks', 'body-size-limiter', 'bodySizeLimiter'],
+            ['hooks', 'health-check', 'healthCheck'],
             ['plugins', 'jwt-auth', 'jwtAuth'],
             ['plugins', 'api-key', 'apiKey'],
             ['plugins', 'basic-auth', 'basicAuth'],
@@ -49,6 +52,8 @@ describe('resolveExportName', () => {
             'jwt-auth',
             'body-size-limiter',
             'csrf',
+            'idempotency',
+            'webhook-signature',
             'ip-filter',
             'server-timing',
         ]) {
@@ -84,13 +89,18 @@ describe('USAGE_HINTS', () => {
             'ip-filter',
             'server-timing',
             'compression',
+            'health-check',
         ]) {
             expect(USAGE_HINTS[name]?.stage, name).toBe('onRequest');
         }
     });
 
     it('keeps route-scoped hooks in beforeRoute', () => {
-        for (const name of ['cache', 'timeout']) {
+        for (const name of [
+            'cache',
+            'timeout',
+            'webhook-signature',
+        ]) {
             expect(USAGE_HINTS[name]?.stage, name).toBe('beforeRoute');
         }
     });

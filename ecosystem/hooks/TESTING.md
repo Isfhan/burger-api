@@ -552,6 +552,80 @@ curl -i http://localhost:4000/missing | grep -i "server-timing"
 
 ---
 
+### 12. Health Check Hook
+
+**Setup:**
+
+```typescript
+// src/hooks.ts
+import { healthCheck } from '../ecosystem/hooks/health-check/health-check';
+
+export const onRequest = [
+    healthCheck({
+        checks: {
+            db: () => true,
+        },
+    }),
+];
+```
+
+**Test Commands:**
+
+```bash
+curl -i http://localhost:4000/livez
+curl -i http://localhost:4000/readyz
+curl -i -X POST http://localhost:4000/readyz
+```
+
+**Expected Results:**
+
+- `/livez` returns `200` even while the app is stopping
+- `/readyz` returns `200` when every check passes and `503` when one fails or the app is stopping
+- Health responses include `Cache-Control: no-store`
+- `POST` returns `405` with `Allow: GET, HEAD`
+
+---
+
+### 13. Webhook Signature Hook
+
+**Setup:**
+
+```typescript
+// src/hooks.ts
+import { webhookSignature } from '../ecosystem/hooks/webhook-signature/webhook-signature';
+
+export const beforeRoute = [
+    webhookSignature({
+        provider: 'github',
+        secret: process.env.WEBHOOK_SECRET!,
+    }),
+];
+```
+
+**Test Commands:**
+
+```bash
+# Missing signature is rejected
+curl -i -X POST http://localhost:4000/api/test \
+  -H "Content-Type: application/json" \
+  -d '{"ok":true}'
+
+# Valid signature (sign the exact body bytes)
+SIG=$(printf '%s' 'Hello, World!' | openssl dgst -sha256 -hmac "It's a Secret to Everybody" | sed 's/^.* //')
+curl -i -X POST http://localhost:4000/api/test \
+  -H "Content-Type: application/json" \
+  -H "X-Hub-Signature-256: sha256=$SIG" \
+  --data-binary 'Hello, World!'
+```
+
+**Expected Results:**
+
+- Missing, wrong, expired or far-future signature: `401` with one generic message
+- Valid signature: handler runs and returns its response
+- Body schemas still allow reading the exact raw bytes in the handler
+
+---
+
 ## Testing Multiple Hooks Together
 
 **Complete Setup:**

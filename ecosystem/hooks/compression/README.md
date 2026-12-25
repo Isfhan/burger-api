@@ -1,11 +1,13 @@
 # Compression Hook
 
-Compresses responses with gzip or deflate.
-It only compresses when the client supports it.
+Compresses responses with zstd, Brotli, gzip or deflate, choosing the first
+encoding the client accepts and the runtime supports.
 
 ## Features
 
-- gzip and deflate encoding, chosen from `Accept-Encoding`
+- `zstd`, `br`, `gzip` and `deflate` through `CompressionStream`
+- Detects supported formats at startup and offers only those
+- Honours `Accept-Encoding` q-values, `q=0`, `*` and `identity`
 - Minimum-size threshold
 - Content-type include and exclude filters
 - Skips already compressed and bodiless responses
@@ -50,41 +52,63 @@ export const onRequest = [
 ];
 ```
 
+### Choose server preference
+
+```typescript
+export const onRequest = [
+    compress({ encodings: ['br', 'gzip', 'deflate'] }),
+];
+```
+
 ## Options
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `threshold` | `number` | `1024` | Minimum body size in bytes to compress |
-| `encodings` | `('gzip' \| 'deflate' \| 'br')[]` | `['gzip', 'deflate']` | Supported encodings, in preference order |
+| `encodings` | `('br' \| 'zstd' \| 'gzip' \| 'deflate')[]` | `['zstd', 'br', 'gzip', 'deflate']` | Encodings to offer, in the server's order of preference |
 | `contentTypes` | `string[] \| RegExp` | - | Only compress matching content types |
 | `excludeContentTypes` | `string[] \| RegExp` | `['image/', 'video/', 'audio/', 'font/']` | Skip matching content types |
 
 ## How it works
 
-1. Reads `Accept-Encoding` and picks the first configured encoding the client
-   accepts.
-2. Skips responses that already have `Content-Encoding`, have no body, or are
+1. At startup the hook probes `CompressionStream` with each format. Formats the
+   runtime rejects are left out, so a Cloudflare Worker offers gzip and deflate
+   while Bun offers all four.
+2. Reads `Accept-Encoding` and picks the acceptable encoding with the highest
+   quality. Equal qualities use the order in `encodings`. `q=0` disables a
+   coding even when `*` matches it; `*` supplies the quality for unlisted
+   codings; an explicit `identity` takes part in the comparison.
+3. Skips responses that already have `Content-Encoding`, have no body, or are
    `204`/`304`/`206`.
-3. Skips `text/event-stream` (live streams must pass through unbuffered) and
+4. Skips `text/event-stream` (live streams must pass through unbuffered) and
    responses with `Cache-Control: no-transform`.
-4. Skips excluded content types, and non-matching types when `contentTypes`
+5. Skips excluded content types, and non-matching types when `contentTypes`
    is set.
-5. Compresses the body and uses the result only if it is smaller than the
+6. Compresses the body and uses the result only if it is smaller than the
    original.
-6. On compression, sets `Content-Encoding`, appends `Accept-Encoding` to
+7. On compression, sets `Content-Encoding`, appends `Accept-Encoding` to
    `Vary` (keeping tokens other hooks set), and removes `Content-Length`.
 
-## Brotli
+## Default order
 
-This hook does not implement Brotli. If `'br'` is in `encodings` and the
-client asks for it, compression is skipped with a warning and the response is
-sent uncompressed. Because the first matching encoding wins, listing `'br'`
-before `gzip` also shadows gzip for browsers. Keep the default
-`['gzip', 'deflate']`.
+The default is `['zstd', 'br', 'gzip', 'deflate']`. Dynamic responses are
+usually small and latency-sensitive: zstd compresses much faster than Brotli
+at a similar ratio, so it comes first. Brotli follows for clients that do not
+send zstd, then gzip and deflate as universal fallbacks. Use the `encodings`
+option to prefer Brotli for static content.
+
+## Runtime formats
+
+`br` means the HTTP `Content-Encoding: br` (Brotli). The hook maps it to the
+runtime `CompressionStream` name the runtime accepts (`br` or `brotli`) and
+maps `zstd` to `zstd`. `Content-Encoding` always carries the HTTP name, never
+`brotli`.
 
 ## Notes
 
 - Compression runs on the whole body, so very large streaming responses are
   buffered before they are sent.
+- `Content-Encoding` names and decompression round trips are covered for every
+  format the runtime supports.
 - If a CDN in front of your app already compresses, disable this hook to
   avoid double compression.

@@ -34,14 +34,14 @@ export interface ChildSignalOptions {
     getChild: () => SignalableChild | undefined;
     /** Command cleanup (flags, watchers, timers); runs once, before the kill. */
     onSignal?: () => void;
-    /** Milliseconds to wait for the child; defaults to `$TIMEOUT_ENV`. */
+    /** Milliseconds to wait for the child. `$TIMEOUT_ENV` wins over it. */
     timeoutMs?: number;
 }
 
 function resolveTimeout(timeoutMs: number | undefined): number {
-    if (timeoutMs !== undefined) return timeoutMs;
     const fromEnv = Number(process.env[TIMEOUT_ENV]);
-    return Number.isFinite(fromEnv) && fromEnv > 0 ? fromEnv : DEFAULT_TIMEOUT_MS;
+    if (Number.isFinite(fromEnv) && fromEnv > 0) return fromEnv;
+    return timeoutMs ?? DEFAULT_TIMEOUT_MS;
 }
 
 function signalChild(child: SignalableChild, signal: string): void {

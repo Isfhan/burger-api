@@ -12,11 +12,17 @@ returns a `Plugin` object, registered in `src/plugins.ts` through the
 | Plugin | Factory | Description |
 |--------|---------|-------------|
 | [`jwt-auth`](./jwt-auth/) | `jwtAuth(options)` | JWT authentication (HS256/384/512, RS256/384/512, ES256/384/512) |
-| [`session`](./session/) | `session(options)` | Cookie-based session management |
+| [`session`](./session/) | `session(options)` | Cookie-based session management (memory, Redis or SQLite store) |
 | [`api-key`](./api-key/) | `apiKey(options)` | API key authentication via a header |
 | [`basic-auth`](./basic-auth/) | `basicAuth(options)` | HTTP Basic authentication |
 | [`oidc`](./oidc/) | `oidc(options)` | OpenID Connect authentication |
 | [`env`](./env/) | `env(options)` | Environment variable validation |
+| [`idempotency`](./idempotency/) | `idempotency(options)` | Answer repeated requests with the saved response |
+
+The session plugin defaults to an in-memory store and ships optional
+`redis-store.ts` and `sqlite-store.ts` files for shared sessions across
+processes or servers. Import a store file only when you use it; the main
+plugin file never imports them.
 
 ## Usage
 

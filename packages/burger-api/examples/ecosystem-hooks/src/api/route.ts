@@ -5,6 +5,7 @@ export async function GET() {
             'cors',
             'csrf',
             'server-timing',
+            'webhook-signature',
             'ip-filter',
             'logger',
             'rate-limiter',
@@ -13,6 +14,7 @@ export async function GET() {
             'timeout',
             'body-size-limiter',
             'cache (no-cache)',
+            'health-check',
         ],
     });
 }

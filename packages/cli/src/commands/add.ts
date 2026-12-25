@@ -64,9 +64,15 @@ export const USAGE_HINTS: Record<
     compression: { stage: 'onRequest', call: 'compress()' },
     logger: { stage: 'onRequest', call: 'logger()' },
     'security-headers': { stage: 'onRequest', call: 'securityHeaders()' },
+    'health-check': { stage: 'onRequest', call: 'healthCheck()' },
     'ip-filter': { stage: 'onRequest', call: 'ipFilter()' },
     'server-timing': { stage: 'onRequest', call: 'serverTiming()' },
     timeout: { stage: 'beforeRoute', call: 'requestTimeout()' },
+    'webhook-signature': {
+        stage: 'beforeRoute',
+        call: "webhookSignature({ provider: 'github', secret: process.env.WEBHOOK_SECRET })",
+    },
+    idempotency: { call: 'idempotency()' },
     'api-key': {
         call: "apiKey({ keys: (process.env.API_KEYS ?? '').split(',') })",
     },

@@ -116,8 +116,9 @@ Every project is ready for coding agents from the first command:
   form data, query, params, headers, cookies and responses. Errors follow RFC 9457.
 - **OpenAPI 3.1:** generated from your routes and schemas, with Swagger UI,
   Scalar or Redoc.
-- **Plugins and providers:** add hooks with `burger.usePlugin()`, share services
-  with `burger.provide()`.
+- **Plugins and providers:** add hooks with
+  `burger.usePlugin()`, share services with `burger.provide()` (with optional
+  `{ onStop }` cleanup) and stop the server with `burger.stop()`.
 - **WebSockets:** file-based routes under `src/websocket/`.
 - **Server-Sent Events:** stream `text/event-stream` responses with `sse`
   from `burger-api/sse`.
@@ -246,9 +247,11 @@ Official hooks and plugins you can copy into your project with the CLI:
 burger-api add cors logger rate-limiter jwt-auth
 ```
 
-- **Hooks:** cors, logger, rate-limiter, cache, compression, security-headers,
-  timeout, body-size-limiter, csrf, ip-filter, server-timing
-- **Plugins:** jwt-auth, api-key, basic-auth, session, oidc, env
+- **Hooks:** cors, logger, rate-limiter (memory, Redis or SQLite store), cache,
+  compression, security-headers, timeout, body-size-limiter, csrf, ip-filter,
+  server-timing, health-check, webhook-signature
+- **Plugins:** jwt-auth, api-key, basic-auth, session (memory, Redis or SQLite
+  store), oidc, env, idempotency
 
 ## Documentation
 

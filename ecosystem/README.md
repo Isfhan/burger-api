@@ -11,11 +11,17 @@ ecosystem/
 
 | Folder | Role |
 |--------|------|
-| **hooks/** | Small factories for the request lifecycle (CORS, CSRF, IP filter, logger, rate-limit, compression, server timing, …). Compose in `src/hooks.ts` or route `hooks.ts`. |
-| **plugins/** | Larger integrations (JWT, session, API key, OIDC, env validation, …). Register via `src/plugins.ts` + `burger.usePlugin()`. A plugin contributes hooks only; shared services go in `src/providers.ts`. |
+| **hooks/** | Small factories for the request lifecycle (CORS, CSRF, IP filter, logger, rate-limit, compression, webhook signatures, server timing, …). Compose in `src/hooks.ts` or route `hooks.ts`. |
+| **plugins/** | Larger integrations (JWT, session, API key, OIDC, idempotency, env validation, …). Register via `src/plugins.ts` + `burger.usePlugin()`. A plugin contributes hooks only; shared services go in `src/providers.ts`. |
 | **skills/** | AI agent skills for BurgerAPI projects. |
 
 **Hooks** control request execution. **Plugins** extend the application. They are separate concepts.
+
+Some packages ship optional extra files next to the main file. For example
+`rate-limiter` and `session` include `redis-store.ts` and `sqlite-store.ts`.
+`burger-api add` copies every top-level file in the package folder; the main
+file never imports the stores, so import `redis-store` or `sqlite-store` only
+when you need that store.
 
 ---
 

@@ -224,6 +224,23 @@ describe('local ecosystem source', () => {
         expect(existsSync(`${target}.download`)).toBe(false);
     });
 
+    it('copies every top-level file, including extra store files', async () => {
+        writeFileSync(
+            join(root, 'ecosystem', 'hooks', 'cors', 'redis-store.ts'),
+            'export function redisStore() {}\n'
+        );
+        const target = join(makeTemp('burger-local-target-'), 'cors');
+
+        const count = await downloadComponent('cors', target, 'hook');
+
+        expect(count).toBe(3);
+        expect(
+            readFileSync(join(target, 'redis-store.ts'), 'utf8')
+        ).toBe('export function redisStore() {}\n');
+        expect(existsSync(join(target, 'cors.ts'))).toBe(true);
+        expect(existsSync(join(target, 'README.md'))).toBe(true);
+    });
+
     it('lists, describes, and copies skills recursively', async () => {
         expect(await getSkillList()).toEqual(['demo']);
 
