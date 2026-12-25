@@ -38,6 +38,7 @@ describe('generateAgentsMd', () => {
             '## Project layout',
             '## Route convention files',
             '## Rules',
+            '## Built-in helpers',
             '## After changes',
             '## Learn more',
         ]) {
@@ -48,6 +49,20 @@ describe('generateAgentsMd', () => {
     it('points agents to the docs bundled with the installed version', () => {
         const content = generateAgentsMd(baseOptions());
         expect(content).toContain('node_modules/burger-api/dist/docs/README.md');
+    });
+
+    it('names the built-in client, streaming and testing helpers', () => {
+        const content = generateAgentsMd(baseOptions());
+        for (const name of [
+            'burger-api generate client',
+            'burger-api/client',
+            'burger-api/sse',
+            'burger-api/testing',
+        ]) {
+            expect(content).toContain(name);
+        }
+        const noApi = generateAgentsMd(baseOptions({ useApi: false }));
+        expect(noApi).not.toContain('generate client');
     });
 
     it('names the key CLI commands and project files', () => {

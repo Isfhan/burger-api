@@ -1470,6 +1470,11 @@ export function generateAgentsMd(
         '- `burger-api generate route <path>` - scaffold a route directory'
     );
     lines.push('- `burger-api add <name>` - add an ecosystem hook or plugin');
+    if (options.useApi) {
+        lines.push(
+            '- `burger-api generate client` - write `src/client.gen.ts`, the API types for a frontend'
+        );
+    }
     lines.push('');
 
     lines.push('## Project layout');
@@ -1578,6 +1583,26 @@ export function generateAgentsMd(
             '- App-wide type extensions (e.g. `ctx.services`) go in `src/types.ts` via `declare module \'burger-api\'`.'
         );
     }
+    lines.push('');
+
+    lines.push('## Built-in helpers');
+    lines.push('');
+    lines.push('Use these before you add a package or write your own:');
+    lines.push('');
+    if (options.useApi) {
+        lines.push(
+            '- Call this API from a frontend: `onetype<Api>(url)` from `burger-api/client`. Paths, body and reply are typed from the schemas. Never edit `src/client.gen.ts`.'
+        );
+        lines.push(
+            `- Give each route a \`response\` schema in \`schema.${ext}\`. It types the reply in the client and shows it in the API docs.`
+        );
+    }
+    lines.push(
+        '- Stream an AI reply or live updates: `sse(ctx, source)` from `burger-api/sse`.'
+    );
+    lines.push(
+        '- Test routes without a port: `createTestApp(app)` from `burger-api/testing`.'
+    );
     lines.push('');
 
     lines.push('## After changes');

@@ -158,6 +158,7 @@ Also available via `burger-api add <name>`, but these are **plugins** (`burger.u
 | session | Cookie-based sessions (`ctx.session`, memory, Redis or SQLite store) |
 | oidc | OpenID Connect authentication |
 | env | Validates required environment variables on startup |
+| idempotency | Safe retries: a repeated `Idempotency-Key` gets the saved response |
 
 Auth plugins read `ctx.config.auth` and default-deny unless it is disabled.
 The session plugin also ships optional `redis-store.ts` and `sqlite-store.ts`

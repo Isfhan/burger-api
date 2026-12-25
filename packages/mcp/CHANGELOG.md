@@ -1,5 +1,9 @@
 # Changelog: @burger-api/mcp
 
+## 0.1.1 (December 26, 2026)
+
+- The server tells your agent how to call the API from a frontend with full types.
+
 ## 0.1.0 (December 17, 2026)
 
 First release: the MCP server for BurgerAPI projects, over stdio.

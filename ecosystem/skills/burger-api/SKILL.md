@@ -1,6 +1,6 @@
 ---
 name: burger-api
-description: Build APIs with BurgerAPI: Bun-first, file-based routing, Standard Schema validation, hook lifecycle, plugins/providers, OpenAPI. Use when creating routes, schema.ts, hooks, config.ts, plugins, or CLI workflows.
+description: Build APIs with BurgerAPI, the Bun-first framework where each route is a folder. Use when you add or change routes, schema.ts validation, hooks, config.ts, plugins, auth, WebSockets, streaming (SSE), tests or OpenAPI docs, when a frontend calls the API (OneType typed client), or when you run the burger-api CLI.
 ---
 
 # BurgerAPI Development Skill
@@ -9,17 +9,33 @@ description: Build APIs with BurgerAPI: Bun-first, file-based routing, Standard 
 
 ## Overview
 
-BurgerAPI is a Bun-first, WinterCG-compatible TypeScript and JavaScript API
-framework. It runs on Bun 1.4.4+ (primary), Node 24+, and other WinterCG
-targets through `toFetchHandler`.
+BurgerAPI is an API framework for TypeScript and JavaScript. It is made for Bun
+(1.4.4+) and also runs on Node 24+, Cloudflare Workers, Deno and Vercel.
 
-- File-based routing (route = directory of sibling files)
+- A route is a folder. Each file in it has one job
 - **Hooks** = request lifecycle
 - **Plugins** = application extensions
 - Standard Schema validation (Zod default)
 - OpenAPI 3.1 generation
 - Handlers return standard Web `Response`
 - Public context type: **`BurgerContext`**
+
+## What do you want to do?
+
+| Task | Do this | Read |
+|------|---------|------|
+| Add a route | `burger-api generate route users` | `references/routing.md` |
+| Check input, type the reply | Edit the route's `schema.ts` | `references/validation.md` |
+| Run code before or after requests | `src/hooks.ts`, or `hooks.ts` in one route | `references/hooks.md` |
+| Add login, CORS, rate limits | `burger-api add <name>` | `references/hooks.md` |
+| Call the API from a frontend | `burger-api generate client`, then `onetype<Api>(url)` | `references/client.md` |
+| Stream an AI reply or live updates | `sse()` from `burger-api/sse` | `references/streaming.md` |
+| Test a route | `createTestApp()` from `burger-api/testing` | `references/testing.md` |
+| Change the API docs page | `src/openapi.config.ts` and `openapi.ts` | `references/openapi.md` |
+| Build for production | `burger-api build` | `references/cli.md` |
+| Find a problem | `burger-api doctor` | `references/cli.md` |
+
+After each change, run `bun run typecheck` and `burger-api doctor`.
 
 ## Target project structure
 
@@ -365,6 +381,7 @@ ecosystem/plugins/<name>/
 - `basic-auth`: HTTP Basic authentication
 - `oidc`: OpenID Connect authentication
 - `env`: Environment variable validation
+- `idempotency`: Safe retries: a repeated `Idempotency-Key` gets the saved response
 
 ## OpenAPI
 

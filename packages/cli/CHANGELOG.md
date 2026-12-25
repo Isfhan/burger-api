@@ -1,5 +1,13 @@
 # Changelog: @burger-api/cli
 
+## 1.0.0-beta.14 (December 26, 2026)
+
+- New projects: `AGENTS.md` now tells your coding agent about the typed client,
+  streaming and test helpers, so it uses them instead of writing its own.
+- The burger-api skill now loads in agents that read its header strictly. Before,
+  they could skip it. Run `burger-api skills install --force` to update it.
+- The skill starts with a "What do you want to do?" table.
+
 ## 1.0.0-beta.13 (December 26, 2026)
 
 - `generate client` writes `src/client.gen.ts`, the API types for
