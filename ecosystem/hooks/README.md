@@ -24,6 +24,9 @@ separate middleware layer: hooks are the lifecycle.
 | [**Timeout**](./timeout/) `requestTimeout(options)` | `beforeRoute` | Replace slow responses with `408` |
 | [**Cache Control**](./cache/) `cacheControl()` / `noCache()` / `publicCache()` / `privateCache()` / `immutableCache()` / `cdnCache()` | `beforeRoute` | HTTP caching headers |
 | [**Body Size Limiter**](./body-size-limiter/) `bodySizeLimiter(options)` | `onRequest` / `beforeRoute` | Request body size limits |
+| [**CSRF**](./csrf/) `csrf(options)` | `onRequest` | CSRF protection for state-changing requests |
+| [**IP Filter**](./ip-filter/) `ipFilter(options)` | `onRequest` | IPv4/IPv6 allow and deny rules |
+| [**Server Timing**](./server-timing/) `serverTiming(options)` | `onRequest` | `Server-Timing` header with named spans |
 
 ## Quick Start
 
@@ -91,9 +94,12 @@ Every hook receives `(ctx: BurgerContext)` (`onError` receives
 - `rateLimit()` and `bodySizeLimiter()` belong in `onRequest` when you want
   them to cover unmatched paths and run before body validation. They also
   work in `beforeRoute`.
-- `logger()`, `compress()` and `securityHeaders()` belong in `onRequest`: it
-  runs for every request, so their response mappers also cover 404, 405,
-  validation errors and `onError` responses, and see the final status.
+- `logger()`, `compress()`, `securityHeaders()` and `serverTiming()` belong in
+  `onRequest`: it runs for every request, so their response mappers also cover
+  404, 405, validation errors and `onError` responses, and see the final
+  status.
+- `csrf()` and `ipFilter()` belong in `onRequest` so rejected requests never
+  reach a route. `ipFilter()` also works in `beforeRoute`.
 - Cache presets and `requestTimeout()` return response transforms. Wire them
   into `beforeRoute` so the response they receive is the handler's.
 

@@ -135,7 +135,7 @@ burger-api add cors logger rate-limiter jwt-auth
 ```
 
 - **Hooks:** cors, logger, rate-limiter, cache, compression, security-headers,
-  timeout, body-size-limiter
+  timeout, body-size-limiter, csrf, ip-filter, server-timing
 - **Plugins:** jwt-auth, api-key, basic-auth, session, oidc, env
 
 ## Documentation
