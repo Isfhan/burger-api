@@ -444,7 +444,7 @@ describe('rate-limiter Redis store (fake client)', () => {
 
         await store.decrement('client', second.resetAt);
         expect(fake.calls[2]!.script).toContain('DECR');
-        expect(fake.calls[2]!.args).toEqual(['app:client']);
+        expect(fake.calls[2]!.args).toEqual(['app:client', expect.any(Number)]);
         expect((await store.hit('client', 5000)).count).toBe(2);
 
         const other = redisStore({ client: fake, prefix: 'other:' });
