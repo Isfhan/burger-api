@@ -111,8 +111,8 @@ survive.
 - The pipeline is sync-first: `await` happens only when a step really returns
   a promise.
 - On Bun, `serve()` uses Bun's native per-method routes (`{ GET, POST, ... }`)
-  or a single `Map` lookup for static API routes, so there is no per-request
-  method scan. Hooks and handlers run the same either way.
+  or, in apps with very many routes, its own route tree, so there is no
+  per-request method scan. Hooks and handlers run the same either way.
 
 ## Ecosystem Hooks
 
