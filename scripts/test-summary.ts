@@ -135,6 +135,11 @@ const suites: Suite[] = [
         kind: 'tests',
     },
     {
+        label: 'client',
+        cmd: ['bun', 'run', '--filter', 'burger-api', 'test:client'],
+        kind: 'tests',
+    },
+    {
         label: 'ecosystem types',
         cmd: ['bun', 'run', 'typecheck:ecosystem'],
         kind: 'typecheck',

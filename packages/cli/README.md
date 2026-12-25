@@ -66,7 +66,7 @@ Your API runs at http://localhost:4000, with docs at `/docs`.
 | `start` | Run the production build |
 | `build [file]` | Bundle the app for production |
 | `build:exec [file]` | Compile to a standalone executable |
-| `generate` (`g`) | Create a route, hook, plugin or WebSocket route |
+| `generate` (`g`) | Create a route, hook, plugin or WebSocket route, or the client types |
 | `add <names...>` | Add official hooks or plugins |
 | `list` (`ls`) | List official hooks and plugins |
 | `skills` | Install AI agent skills |
@@ -170,6 +170,7 @@ burger-api generate route users
 burger-api generate hook audit-log
 burger-api generate plugin billing
 burger-api generate ws chat
+burger-api generate client   # types for burger-api/client
 ```
 
 | Option | Description |

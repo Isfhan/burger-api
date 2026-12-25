@@ -226,6 +226,16 @@ Scaffold a plugin under `ecosystem/plugins/<name>/`:
 burger-api generate plugin my-plugin
 ```
 
+### `generate client`
+
+Write `src/client.gen.ts`, the API types for `burger-api/client`:
+
+```bash
+burger-api generate client
+```
+
+Once the file exists, `burger-api dev` keeps it up to date. See `client.md`.
+
 ### `inspect`
 
 Print a summary of everything discovered in the project: config, API/page/WebSocket routes, hooks, plugins, and convention-file coverage:

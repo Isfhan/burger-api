@@ -1,5 +1,11 @@
 # Changelog: burger-api
 
+## Unreleased
+
+- **Typed client.** `createClient()` from `burger-api/client` calls your API from a
+  frontend. Paths, params, query, body and response are typed from your
+  `schema.ts` files. Create the types with `burger-api generate client`.
+
 ## 1.0.0-beta.11 (December 26, 2026)
 
 - **Fix:** Bun closed `sse()` streams that sent nothing for about 12 seconds,
