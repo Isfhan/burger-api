@@ -109,6 +109,8 @@ export interface RequestIPHolder {
     server?: RequestIPSource & Partial<PublishSource>;
     /** Per-app shutdown flag, read lazily by `ctx.isStopping`. */
     stopState?: { stopping: boolean };
+    /** Resolved app debug flag, set once at startup for helpers like sse(). */
+    debug?: boolean;
 }
 
 /**

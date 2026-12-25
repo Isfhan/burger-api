@@ -118,10 +118,8 @@ export interface ServerOptions {
     validation?: ValidatorConfig;
 
     /**
-     * JIT-compile each route's HookPlan into a single async function.
-     * ON by default; capability-probed at startup, so runtimes that forbid
-     * dynamic code generation (Cloudflare Workers) silently keep the
-     * interpreter. Set `false` to opt out.
+     * @deprecated Has no effect. Hooks no longer run through generated code,
+     * so every runtime uses the same pipeline.
      */
     jit?: boolean;
 
@@ -181,9 +179,9 @@ export interface ServerOptions {
     tls?: TLSOptions;
 
     /**
-     * Graceful shutdown for `serve()` (and `@burger-api/node-server`).
-     * `false` disables it and installs no signal handlers. Seconds.
-     * Defaults: timeout 10, delay 0.
+     * How `serve()` stops on SIGTERM and SIGINT, in seconds (default: timeout
+     * 10, delay 0). `false` leaves the signals alone. They are also left alone
+     * when your program has its own handler for them; call `burger.stop()` there.
      */
     shutdown?: false | ShutdownOptions;
 
@@ -241,7 +239,10 @@ export interface TLSOptions {
 
 /** Graceful shutdown timing, in seconds. */
 export interface ShutdownOptions {
-    /** Seconds to wait for running requests before forcing close. Default 10. */
+    /**
+     * Seconds running requests get to finish, and services to clean up.
+     * Default 10, or 1 in dev.
+     */
     timeout?: number;
     /** Seconds to wait after the signal before stopping the listener. Default 0. */
     delay?: number;

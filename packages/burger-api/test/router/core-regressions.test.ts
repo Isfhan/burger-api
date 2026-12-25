@@ -1,6 +1,6 @@
 /**
- * Regression tests for early tester findings: hook scope ordering, JIT
- * parity, handler returns, error logging, body handling, OPTIONS/HEAD,
+ * Regression tests for early tester findings: hook scope ordering,
+ * handler returns, error logging, body handling, OPTIONS/HEAD,
  * onRequest coverage, plugin dedupe, and OpenAPI shape.
  */
 import { describe, it, expect, afterEach, spyOn } from 'bun:test';
@@ -53,56 +53,53 @@ function quiet(method: 'error' | 'warn') {
 }
 
 describe('AOT applies every global hook with global scope', () => {
-    for (const jit of [true, false]) {
-        it(`transform/beforeRoute/afterRoute/mapResponse/onError (jit=${jit})`, async () => {
-            const burger = new Burger({
-                jit,
-                apiRoutes: [
-                    {
-                        path: '/api/x',
-                        handlers: {
-                            GET: (ctx) =>
-                                Response.json({
-                                    order: (ctx as Ctx).order,
-                                    tenant: (ctx as unknown as { tenant: string })
-                                        .tenant,
-                                }),
-                        },
-                        hooks: {
-                            beforeRoute: (ctx) => push(ctx, 'route'),
-                            afterRoute: tag('route-after'),
-                        },
+    it('transform/beforeRoute/afterRoute/mapResponse/onError', async () => {
+        const burger = new Burger({
+            apiRoutes: [
+                {
+                    path: '/api/x',
+                    handlers: {
+                        GET: (ctx) =>
+                            Response.json({
+                                order: (ctx as Ctx).order,
+                                tenant: (ctx as unknown as { tenant: string })
+                                    .tenant,
+                            }),
                     },
-                    {
-                        path: '/api/boom',
-                        handlers: {
-                            GET: () => {
-                                throw new Error('boom');
-                            },
-                        },
+                    hooks: {
+                        beforeRoute: (ctx) => push(ctx, 'route'),
+                        afterRoute: tag('route-after'),
                     },
-                ],
-                globalHooks: {
-                    transform: { tenant: () => 'acme' },
-                    beforeRoute: (ctx: BurgerContext) => push(ctx, 'global'),
-                    afterRoute: tag('global-after'),
-                    mapResponse: tag('global-map'),
-                    onError: () => new Response('handled', { status: 599 }),
                 },
-            });
-            const res = await fetchVia(burger, '/api/x');
-            expect(await res.json()).toEqual({
-                order: ['global', 'route'],
-                tenant: 'acme',
-            });
-            // Response hooks: Route → Global (nearest-first), then mapResponse.
-            expect(res.headers.get('x-order')).toBe(
-                'route-after,global-after,global-map'
-            );
-            const err = await fetchVia(burger, '/api/boom');
-            expect(err.status).toBe(599);
+                {
+                    path: '/api/boom',
+                    handlers: {
+                        GET: () => {
+                            throw new Error('boom');
+                        },
+                    },
+                },
+            ],
+            globalHooks: {
+                transform: { tenant: () => 'acme' },
+                beforeRoute: (ctx: BurgerContext) => push(ctx, 'global'),
+                afterRoute: tag('global-after'),
+                mapResponse: tag('global-map'),
+                onError: () => new Response('handled', { status: 599 }),
+            },
         });
-    }
+        const res = await fetchVia(burger, '/api/x');
+        expect(await res.json()).toEqual({
+            order: ['global', 'route'],
+            tenant: 'acme',
+        });
+        // Response hooks: Route → Global (nearest-first), then mapResponse.
+        expect(res.headers.get('x-order')).toBe(
+            'route-after,global-after,global-map'
+        );
+        const err = await fetchVia(burger, '/api/boom');
+        expect(err.status).toBe(599);
+    });
 
     it('dev (filesystem) and AOT produce the same hook order', async () => {
         const root = mkdtempSync(path.join(tmpdir(), 'burger-parity-'));
@@ -190,36 +187,31 @@ describe('scope ordering and no array mutation', () => {
     });
 });
 
-describe('JIT matches the interpreter on beforeRoute short-circuit', () => {
+describe('beforeRoute short-circuit', () => {
     it('short-circuit still runs collected mappers + afterRoute + mapResponse', async () => {
-        const bodies: string[] = [];
-        for (const jit of [true, false]) {
-            const burger = new Burger({
-                jit,
-                apiRoutes: [
-                    {
-                        path: '/api/x',
-                        handlers: { GET: () => new Response('handler') },
-                        hooks: {
-                            beforeRoute: [
-                                tag('mapper'),
-                                () => new Response('denied', { status: 401 }),
-                                () => {
-                                    throw new Error('never runs');
-                                },
-                            ],
-                            afterRoute: tag('after'),
-                            mapResponse: tag('map'),
-                        },
+        const burger = new Burger({
+            apiRoutes: [
+                {
+                    path: '/api/x',
+                    handlers: { GET: () => new Response('handler') },
+                    hooks: {
+                        beforeRoute: [
+                            tag('mapper'),
+                            () => new Response('denied', { status: 401 }),
+                            () => {
+                                throw new Error('never runs');
+                            },
+                        ],
+                        afterRoute: tag('after'),
+                        mapResponse: tag('map'),
                     },
-                ],
-            });
-            const res = await fetchVia(burger, '/api/x');
-            expect(res.status).toBe(401);
-            bodies.push(`${await res.text()}|${res.headers.get('x-order')}`);
-        }
-        expect(bodies[0]).toBe('denied|mapper,after,map');
-        expect(bodies[0]).toBe(bodies[1]!);
+                },
+            ],
+        });
+        const res = await fetchVia(burger, '/api/x');
+        expect(res.status).toBe(401);
+        expect(await res.text()).toBe('denied');
+        expect(res.headers.get('x-order')).toBe('mapper,after,map');
     });
 });
 

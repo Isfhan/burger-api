@@ -447,7 +447,112 @@ curl -i -X POST http://localhost:4000/api/test \
 
 ---
 
-### 9. Health Check Hook
+### 9. CSRF Hook
+
+**Setup:**
+
+```typescript
+// src/hooks.ts
+import { csrf } from '../ecosystem/hooks/csrf/csrf';
+
+export const onRequest = [
+    csrf({ origin: 'http://localhost:3000' }),
+];
+```
+
+**Test Commands:**
+
+```bash
+# Safe method passes
+curl -i http://localhost:4000/api/test
+
+# State-changing request with matching Origin passes
+curl -i -X POST http://localhost:4000/api/test \
+  -H "Origin: http://localhost:4000" \
+  -H "Content-Type: application/json" \
+  -d '{"test": "data"}'
+
+# Cross-site request with no matching Origin is rejected
+curl -i -X POST http://localhost:4000/api/test \
+  -H "Sec-Fetch-Site: cross-site" \
+  -H "Origin: https://evil.example" \
+  -H "Content-Type: application/json" \
+  -d '{"test": "data"}'
+```
+
+**Expected Results:**
+
+- Safe methods: 200 OK
+- Matching Origin or listed origin: 200 OK
+- Cross-site request with an unlisted origin: 403 Forbidden
+
+---
+
+### 10. IP Filter Hook
+
+**Setup:**
+
+```typescript
+// src/hooks.ts
+import { ipFilter } from '../ecosystem/hooks/ip-filter/ip-filter';
+
+export const onRequest = [
+    ipFilter({
+        allow: ['127.0.0.1', '::1'],
+        deny: ['10.0.0.0/8'],
+    }),
+];
+```
+
+**Test Commands:**
+
+```bash
+# Local request passes
+curl -i http://localhost:4000/api/test
+
+# Request with spoofed X-Forwarded-For is still checked by socket IP
+curl -i http://localhost:4000/api/test \
+  -H "X-Forwarded-For: 203.0.113.7"
+```
+
+**Expected Results:**
+
+- Allowed address: 200 OK
+- Denied or unknown address: 403 Forbidden
+- `X-Forwarded-For` is ignored unless `getIp` reads it
+
+---
+
+### 11. Server Timing Hook
+
+**Setup:**
+
+```typescript
+// src/hooks.ts
+import { serverTiming } from '../ecosystem/hooks/server-timing/server-timing';
+
+export const onRequest = [serverTiming()];
+```
+
+**Test Commands:**
+
+```bash
+# Check the Server-Timing header
+curl -i http://localhost:4000/api/test | grep -i "server-timing"
+
+# Check that 404 responses also carry it
+curl -i http://localhost:4000/missing | grep -i "server-timing"
+```
+
+**Expected Results:**
+
+- Responses include `Server-Timing: total;dur=...`
+- Named spans recorded with `startTime` / `endTime` or `timing` appear too
+- `404` and error responses include `total`
+
+---
+
+### 12. Health Check Hook
 
 **Setup:**
 
@@ -637,10 +742,11 @@ chmod +x test-all.sh
 ### Hooks Not Working?
 
 1. **Check import paths**: Make sure imports point at `ecosystem/hooks/<name>/<name>`
-2. **Check hook points**: `cors()` belongs in `onRequest` (pre-routing, for
-   preflight). `logger()`, `compress()` and `securityHeaders()` also belong in
-   `onRequest`, so they cover every response. Rate limiting, body size, cache
-   and timeout hooks work in `beforeRoute`.
+2. **Check hook points**: `cors()`, `csrf()` and `ipFilter()` belong in
+   `onRequest` (pre-routing so rejected requests stop before routing).
+   `logger()`, `compress()`, `securityHeaders()` and `serverTiming()` also
+   belong in `onRequest`, so they cover every response. Rate limiting, body
+   size, cache and timeout hooks work in `beforeRoute`.
 3. **Check Bun version**: Run `bun --version` (need v1.4.4+)
 4. **Check console errors**: Look for any error messages
 5. **Test hooks in isolation**: Remove other hooks temporarily

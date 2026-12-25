@@ -1,5 +1,8 @@
 import type { GlobalHooks } from 'burger-api';
 import { cors } from '../../../../../ecosystem/hooks/cors/cors';
+import { csrf } from '../../../../../ecosystem/hooks/csrf/csrf';
+import { ipFilter } from '../../../../../ecosystem/hooks/ip-filter/ip-filter';
+import { serverTiming } from '../../../../../ecosystem/hooks/server-timing/server-timing';
 import { logger } from '../../../../../ecosystem/hooks/logger/logger';
 import { rateLimit } from '../../../../../ecosystem/hooks/rate-limiter/rate-limiter';
 import { compress } from '../../../../../ecosystem/hooks/compression/compression';
@@ -19,6 +22,8 @@ import { noCache } from '../../../../../ecosystem/hooks/cache/cache';
 export const onRequest: GlobalHooks['onRequest'] = [
     cors({ origin: '*', debug: true }),
     healthCheck(),
+    csrf(),
+    serverTiming(),
 ];
 
 export const beforeRoute: GlobalHooks['beforeRoute'] = [
@@ -32,6 +37,7 @@ export const beforeRoute: GlobalHooks['beforeRoute'] = [
         maxRequests: 100,
         keyGenerator: () => 'example-client',
     }),
+    ipFilter({ deny: ['203.0.113.0/24'] }),
     compress({ threshold: 512 }),
     securityHeaders(),
     requestTimeout({ ms: 10000 }),

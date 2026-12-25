@@ -758,9 +758,6 @@ export class WebSocketAdapter {
                     void adapter.handleOpen(ws);
                 });
             },
-            close(code = 1001, reason = 'Going Away'): void {
-                adapter.closeAll(code, reason);
-            },
         };
     }
 

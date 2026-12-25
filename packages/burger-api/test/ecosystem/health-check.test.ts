@@ -31,7 +31,7 @@ async function makeHandler(options: HealthCheckOptions = {}) {
 describe('health-check', () => {
     it('returns 200 for live even while stopping, with no-store', async () => {
         const { burger, request } = await makeHandler();
-        burger.markStopping();
+        void burger.stop();
         const res = await request('/livez');
         expect(res.status).toBe(200);
         expect(res.headers.get('Cache-Control')).toBe('no-store');
@@ -92,7 +92,7 @@ describe('health-check', () => {
             checks: { db: () => true },
         });
         expect((await request('/readyz')).status).toBe(200);
-        burger.markStopping();
+        void burger.stop();
         const res = await request('/readyz');
         expect(res.status).toBe(503);
         expect(await res.json()).toEqual({

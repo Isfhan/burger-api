@@ -2,8 +2,13 @@
 
 ## Unreleased
 
+- `burger-api start` gives your app up to 30 seconds to stop, so its graceful
+  shutdown is not cut short.
 - `burger-api add health-check` prints an `onRequest` `healthCheck()` hint,
   and `doctor` knows the hook's `0.1.0` version.
+- `add` knows the new `csrf`, `ip-filter` and `server-timing` hooks and wires
+  their `onRequest` hints.
+- `doctor` knows the versions of the three new official hooks.
 
 ## 1.0.0-beta.11 (December 24, 2026)
 

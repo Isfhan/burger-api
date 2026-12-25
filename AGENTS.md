@@ -124,11 +124,18 @@ validation.
 **OpenAPI:** 3.1 document generated from routes and schemas, served at
 `/openapi.json` with a docs UI at `/docs` (configured in `openapi.config.ts`).
 
+**Helpers (subpath exports, no cost to apps that do not import them):**
+`burger-api/sse` exports `sse(ctx, source, options?)` and `event({ data,
+event, id, retry })` for `text/event-stream` responses with heartbeats,
+backpressure and cleanup. `burger-api/testing` exports
+`createTestApp(burger)` for in-process tests through `fetchHandler()`.
+
 **Ecosystem** (copied into projects by `burger-api add`):
 
 ```
-ecosystem/hooks/   # body-size-limiter, cache, compression, cors, health-check, logger,
-                   # rate-limiter, security-headers, timeout
+ecosystem/hooks/   # body-size-limiter, cache, compression, cors, csrf,
+                   # health-check, ip-filter, logger, rate-limiter,
+                   # security-headers, server-timing, timeout
 ecosystem/plugins/ # api-key, basic-auth, env, jwt-auth, oidc, session
 ecosystem/skills/  # AI skills (burger-api)
 ```
@@ -185,7 +192,7 @@ built with Bun 1.5.0; the minimum for users stays 1.4.4.
 ## Architecture (code layout)
 
 - `packages/burger-api/`: core (`Burger`, compiler, router, lifecycle, OpenAPI,
-  validation, ws, adapters). Live discovery: `compiler/scanner.ts` +
+  validation, ws, sse, testing, adapters). Live discovery: `compiler/scanner.ts` +
   `compiler/module-loader.ts`. Adapters: `adapter/bun/` (Bun-only) and
   `adapter/web-standard/` (`toFetchHandler`, WinterCG).
 - `packages/cli/`: create, add, list, skills, generate, dev, start, build,

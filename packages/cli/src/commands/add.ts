@@ -53,6 +53,8 @@ export const USAGE_HINTS: Record<
 > = {
     // CORS must answer OPTIONS preflights before routing.
     cors: { stage: 'onRequest', call: 'cors()' },
+    // Rejects state-changing cross-site requests before any route work.
+    csrf: { stage: 'onRequest', call: 'csrf()' },
     // Rejects floods before any route work.
     'rate-limiter': { stage: 'onRequest', call: 'rateLimit()' },
     // Must run before body validation reads the whole body.
@@ -63,6 +65,8 @@ export const USAGE_HINTS: Record<
     logger: { stage: 'onRequest', call: 'logger()' },
     'security-headers': { stage: 'onRequest', call: 'securityHeaders()' },
     'health-check': { stage: 'onRequest', call: 'healthCheck()' },
+    'ip-filter': { stage: 'onRequest', call: 'ipFilter()' },
+    'server-timing': { stage: 'onRequest', call: 'serverTiming()' },
     timeout: { stage: 'beforeRoute', call: 'requestTimeout()' },
     'api-key': {
         call: "apiKey({ keys: (process.env.API_KEYS ?? '').split(',') })",

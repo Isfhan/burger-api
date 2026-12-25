@@ -3,6 +3,9 @@ export async function GET() {
         message: 'All ecosystem hooks are active',
         hooks: [
             'cors',
+            'csrf',
+            'server-timing',
+            'ip-filter',
             'logger',
             'rate-limiter',
             'compression',

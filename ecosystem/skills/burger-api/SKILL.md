@@ -95,7 +95,8 @@ accepting connections, lets running requests finish, closes WebSockets with
 code 1001, runs provider `onStop` cleanup, and exits 0. Set
 `shutdown: false` to install no signal handlers, or
 `shutdown: { timeout?: seconds, delay?: seconds }` (defaults 10 and 0). Call
-`await app.stop()` to do the same without exiting the process.
+`await app.stop()` to do the same without exiting the process. A program with its
+own SIGTERM or SIGINT handler stays in charge: call `await app.stop()` there.
 `@burger-api/node-server` takes the same `shutdown` option in `serve(app, {
 shutdown })`. Server options for Bun: `idleTimeout` (seconds, 0 to 255),
 `reusePort`, and `http2`; they are ignored by `fetchHandler()` with a warning.
@@ -136,8 +137,7 @@ Handlers and hooks receive `ctx`:
 - `ctx.set`: response mutations
 - `ctx.env`: platform bindings on WinterCG targets
 - `ctx.services`: app services; app-scoped, shared and frozen (read only)
-- `ctx.isStopping`: true once the app is stopping (`app.stop()` or a signal);
-  `isStopping(ctx)` / `app.isStopping()` read the same per-app state
+- `ctx.isStopping`: true once the app is stopping (`app.stop()` or a signal)
 
 ## Validation (`schema.ts`)
 
@@ -195,9 +195,11 @@ assets, `/docs`, `/openapi.json`. Route-level response hooks run only for
 their matched route. `ctx.set.headers` is always defined; array values (and
 `set-cookie`) append.
 
-Register `health-check`, `logger`, `security-headers` and `compression` in
+Register `logger`, `security-headers`, `compression` and `server-timing` in
 `onRequest`: it runs for every request, so their response mappers also cover
 404, 405, validation errors and `onError` responses, and see the final status.
+Register `csrf` and `ip-filter` in `onRequest` so rejected requests never reach
+a route, and `health-check` there too so probes skip routing.
 
 ## Plugins vs hooks
 
@@ -407,6 +409,16 @@ ecosystem/plugins/   # jwt, session, env, ...
 ecosystem/skills/
 ```
 
+## Streaming and testing helpers
+
+- **SSE:** `burger-api/sse` exports `sse(ctx, source, options?)` and
+  `event({ data, event, id, retry })`. `source` is an async iterable or a
+  writer function `(stream) => void | Promise<void>`. See
+  `references/streaming.md` for an AI chat example.
+- **Testing:** `burger-api/testing` exports `createTestApp(burger)` for
+  in-process requests through `fetchHandler()` with no port. See
+  `references/testing.md`.
+
 ## Supported
 
 - **WebSocket:** file-based router under `src/websocket/` (default `wsDir`; `ws.ts`/`hooks.ts`/`config.ts` convention files) plus programmatic `burger.websocket()`; CLI `generate ws <name>`, or opt in at `create` time via the WebSocket-routes prompt. Handlers get `ws.url` / `ws.query` for the upgrade URL, `ws.wildcardParams` mirrors `ctx.wildcardParams`, and HTTP handlers can fan out with `ctx.publish(topic, message)` (Bun; `ws.publish` does not echo to the publishing socket, `ctx.publish` reaches every subscriber). Messages for one socket are delivered in order and only after `open` finished; route matching uses HTTP specificity (static > param > wildcard). `ws.user` shares the `ctx.user` type via `BurgerAuthUser`.
@@ -423,4 +435,6 @@ Prefer: `BurgerContext`, the six hook names, `burger.build.ts`, `config.ts`, upp
 - `references/validation.md`: schemas, forms, coercion
 - `references/hooks.md`: lifecycle hooks and plugins
 - `references/openapi.md`: OpenAPI and the docs UI
+- `references/streaming.md`: Server-Sent Events with `burger-api/sse`
+- `references/testing.md`: in-process tests with `burger-api/testing`
 - `references/cli.md`: CLI commands

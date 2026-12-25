@@ -33,6 +33,16 @@
       "types": "./dist/src/ws/index.d.ts",
       "import": "./dist/src/ws/index.js"
     },
+    "./sse": {
+      "aot": "./src/sse/index.ts",
+      "types": "./dist/src/sse/index.d.ts",
+      "import": "./dist/src/sse/index.js"
+    },
+    "./testing": {
+      "aot": "./src/testing/index.ts",
+      "types": "./dist/src/testing/index.d.ts",
+      "import": "./dist/src/testing/index.js"
+    },
     "./adapter": {
       "aot": "./src/adapter/index.ts",
       "types": "./dist/src/adapter/index.d.ts",
@@ -57,9 +67,9 @@
     "typecheck": "tsc --noEmit",
     "build": "rm -rf dist && tsc --project tsconfig.build.json && bun scripts/copy-docs.ts",
     "prepare": "bun run build",
-    "test": "bun run test:examples && bun run test:ecosystem && bun run test:lifecycle && bun run test:context && bun run test:utils && bun run test:chain && bun run test:plugin && bun run test:router && bun run test:core && bun run test:errors && bun run test:validation && bun run test:compiler && bun run test:adapter && bun run test:provider && bun run test:smoke && bun run test:ws",
+    "test": "bun run test:examples && bun run test:ecosystem && bun run test:lifecycle && bun run test:context && bun run test:utils && bun run test:chain && bun run test:plugin && bun run test:router && bun run test:core && bun run test:errors && bun run test:validation && bun run test:compiler && bun run test:adapter && bun run test:provider && bun run test:smoke && bun run test:ws && bun run test:sse && bun run test:testing",
     "test:examples": "bun test --timeout 30000 --max-concurrency 1 ./examples",
-    "test:ecosystem": "bun test --timeout 60000 --max-concurrency 1 test/ecosystem-smoke.test.ts test/ecosystem/u16-hardening.test.ts test/ecosystem/correctness.test.ts test/ecosystem/auth-before-validation.test.ts test/ecosystem/onrequest-response-hooks.test.ts test/ecosystem/health-check.test.ts",
+    "test:ecosystem": "bun test --timeout 60000 --max-concurrency 1 test/ecosystem-smoke.test.ts test/ecosystem/u16-hardening.test.ts test/ecosystem/correctness.test.ts test/ecosystem/auth-before-validation.test.ts test/ecosystem/onrequest-response-hooks.test.ts test/ecosystem/health-check.test.ts test/ecosystem/csrf.test.ts test/ecosystem/ip-filter.test.ts test/ecosystem/server-timing.test.ts",
     "test:lifecycle": "bun test --timeout 30000 ./test/lifecycle",
     "test:context": "bun test --timeout 30000 ./test/context",
     "test:utils": "bun test --timeout 30000 ./test/utils",
@@ -70,6 +80,8 @@
     "test:errors": "bun test --timeout 30000 ./test/errors",
     "test:smoke": "bun test --timeout 30000 test/plugin-smoke.test.ts",
     "test:ws": "bun test --timeout 30000 ./test/ws",
+    "test:sse": "bun test --timeout 30000 ./test/sse",
+    "test:testing": "bun test --timeout 30000 ./test/testing",
     "test:validation": "bun test --timeout 30000 ./test/validation",
     "test:compiler": "bun test --timeout 30000 ./test/compiler",
     "test:adapter": "bun test --timeout 30000 ./test/adapter",

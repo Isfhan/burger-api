@@ -687,8 +687,8 @@ async function waitForChildReady(
     void exited.then(() => {
         exitedEarly = true;
     });
-    const deadline = Date.now() + 10_000;
-    while (Date.now() < deadline) {
+    const deadline = performance.now() + 10_000;
+    while (performance.now() < deadline) {
         if (exitedEarly) {
             throw new Error('child exited early');
         }

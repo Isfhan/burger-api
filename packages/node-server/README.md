@@ -46,7 +46,9 @@ On SIGTERM or SIGINT the server stops accepting connections, lets running
 requests finish, closes open WebSockets with code 1001, runs the app's service
 cleanup through `app.stop()`, and exits 0. If `timeout` passes first it forces
 connections closed and exits 1. A second signal exits at once. Set
-`shutdown: false` to install no signal handlers.
+`shutdown: false` to turn this off. If your program handles these signals itself,
+it stays in charge: call `await app.stop()` in your handler. Needs burger-api
+1.0.0-beta.10 or newer.
 
 With the CLI, `burger-api build --target=node` builds a file-based project
 for Node and uses this package for you.

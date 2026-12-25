@@ -2,27 +2,36 @@
 
 ## Unreleased
 
-- **Graceful shutdown on Bun.** `serve()` handles SIGTERM and SIGINT by default:
-  it marks the app as stopping, waits `delay` seconds (default 0), stops
-  accepting connections, lets running requests finish, closes open WebSockets
-  with code 1001, runs service cleanup, and exits 0. After `timeout` seconds
-  (default 10) it forces connections closed and exits 1. A second signal exits
-  at once. Set `shutdown: false` to install no signal handlers, or
-  `shutdown: { timeout, delay }` to tune it.
-- **`await burger.stop()`** runs the same shutdown without exiting the process.
-  It is idempotent, removes signal handlers, and works before `serve()` to run
-  service cleanup only.
-- **Provider cleanup.** `burger.provide(name, service, { onStop })` (also on the
-  `providers.ts` registrar) runs cleanup in reverse registration order. A
-  failing cleanup is logged and the rest still run.
-- **Bun server options.** `idleTimeout` (seconds, 0 to 255, validated at
-  startup), `reusePort` and `http2` are passed to `Bun.serve` only when set.
-  Like `tls`, they warn when used with `fetchHandler()`.
-- **Stopping state.** `burger.isStopping()`, `ctx.isStopping` and the exported
-  `isStopping(appOrContext)` report per-app shutdown state for hooks.
-- **New `health-check` ecosystem hook.** Serves `/livez` and `/readyz` with
-  parallel checks, per-check timeout, `no-store`, GET/HEAD only, and 503 while
-  stopping.
+- **Graceful shutdown.** On SIGTERM or SIGINT, `serve()` now lets running
+  requests finish, closes WebSockets and then exits. Tune it with
+  `shutdown: { timeout, delay }` in seconds, or turn it off with
+  `shutdown: false`. If your program handles these signals itself, nothing
+  changes: call `await burger.stop()` in your handler to get the same.
+- **Close services when the app stops.** `burger.provide(name, service,
+  { onStop })`, also in `providers.ts`.
+- **New server options on Bun:** `idleTimeout`, `reusePort` and `http2`.
+- **New `health-check` hook** with `/livez` and `/readyz`. Ready answers 503
+  while the app is stopping. Your own hooks can read `ctx.isStopping`.
+- **Server-Sent Events:** new `burger-api/sse` subpath exports `sse(ctx,
+  source, options?)` and `event({ data, event, id, retry })`. It streams
+  `text/event-stream` responses from async iterables or writer functions with
+  heartbeats, backpressure, cleanup when the client leaves and safe error
+  events.
+- **Testing:** new `burger-api/testing` subpath exports `createTestApp(burger)`
+  for in-process requests through `fetchHandler()` with no port. It includes
+  `get`, `post`, `put`, `patch`, `delete`, `request` and `json<T>()` helpers.
+  Plain objects and arrays are sent as JSON; other body types are sent as is.
+- Package docs and the bundled agent references document both helpers.
+- **Faster routes with hooks**, in normal and compiled apps and on Cloudflare
+  Workers. Hooks now run the same way on every runtime. The internal `jit`
+  option has no effect any more.
+- **Faster startup.** The OpenAPI document is built on the first visit to
+  `/docs` or `/openapi.json` (in dev, still at startup), and Zod is only loaded
+  when your app uses it.
+- New ecosystem hooks: `csrf` for state-changing request protection,
+  `ip-filter` for IPv4/IPv6 allow and deny lists, and `server-timing` for
+  `Server-Timing` headers with named spans. Each has tests in `test/ecosystem`.
+- The hooks README, agent docs and ecosystem hooks example list the new hooks.
 
 ## 1.0.0-beta.9 (December 24, 2026)
 

@@ -28,7 +28,10 @@ describe('resolveExportName', () => {
             ['hooks', 'timeout', 'requestTimeout'],
             ['hooks', 'logger', 'createLogger'],
             ['hooks', 'cors', 'cors'],
+            ['hooks', 'csrf', 'csrf'],
             ['hooks', 'security-headers', 'securityHeaders'],
+            ['hooks', 'ip-filter', 'ipFilter'],
+            ['hooks', 'server-timing', 'serverTiming'],
             ['hooks', 'body-size-limiter', 'bodySizeLimiter'],
             ['hooks', 'health-check', 'healthCheck'],
             ['plugins', 'jwt-auth', 'jwtAuth'],
@@ -42,7 +45,14 @@ describe('resolveExportName', () => {
     });
 
     it('produces a valid JS identifier even for a hyphenated name', () => {
-        for (const name of ['rate-limiter', 'jwt-auth', 'body-size-limiter']) {
+        for (const name of [
+            'rate-limiter',
+            'jwt-auth',
+            'body-size-limiter',
+            'csrf',
+            'ip-filter',
+            'server-timing',
+        ]) {
             const filePath = join(
                 ECOSYSTEM,
                 name === 'jwt-auth' ? 'plugins' : 'hooks',
@@ -67,10 +77,13 @@ describe('USAGE_HINTS', () => {
     it('wires every-response and pre-routing hooks into onRequest', () => {
         for (const name of [
             'cors',
+            'csrf',
             'rate-limiter',
             'body-size-limiter',
             'logger',
             'security-headers',
+            'ip-filter',
+            'server-timing',
             'compression',
             'health-check',
         ]) {

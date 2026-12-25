@@ -62,6 +62,11 @@ export class Server {
         return this.handle.port ?? opts.port;
     }
 
+    /** Takes over a server started elsewhere (see `Burger.attachServer`). */
+    public attach(handle: ServerHandle): void {
+        this.handle = handle;
+    }
+
     /**
      * Stops the running server (no-op if it was never started).
      */

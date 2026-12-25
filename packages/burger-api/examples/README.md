@@ -84,7 +84,7 @@ Each example's `api.test.ts` starts its own server.
 
 | Name | Feature |
 |------|---------|
-| `ecosystem-hooks` | All 8 official hooks |
+| `ecosystem-hooks` | All 12 official hooks |
 | `ecosystem-plugins` | The `api-key` plugin |
 
 ### WebSocket (1)

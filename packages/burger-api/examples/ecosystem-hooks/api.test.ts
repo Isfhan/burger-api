@@ -24,9 +24,17 @@ describe('ecosystem-hooks example', () => {
         expect(res.status).toBe(200);
         const data = await res.json();
         expect(data.hooks).toContain('cors');
+        expect(data.hooks).toContain('csrf');
+        expect(data.hooks).toContain('ip-filter');
+        expect(data.hooks).toContain('server-timing');
         expect(data.hooks).toContain('logger');
         expect(data.hooks).toContain('compression');
         expect(data.hooks).toContain('health-check');
+    });
+
+    it('sets a Server-Timing header', async () => {
+        const res = await fetch(`${server!.baseUrl}/api`);
+        expect(res.headers.get('server-timing')).toContain('total;dur=');
     });
 
     it('sets security headers', async () => {

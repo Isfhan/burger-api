@@ -85,6 +85,9 @@ OpenAPI spec, and your editor knows every type.
 - **Production safety:** graceful shutdown on SIGTERM/SIGINT drains running
   requests, closes WebSockets, runs provider cleanup, and exits cleanly.
   `burger.stop()` does the same without exiting the process.
+- **Server-Sent Events and testing:** `burger-api/sse` streams SSE with
+  heartbeats and cleanup, and `burger-api/testing` sends in-process test
+  requests with no port.
 - **[Runs everywhere](https://burger-api.com/docs/compatibility):** Bun, Node,
   Cloudflare Workers, Deno and Vercel.
 - **Fast by design:** routes and hooks are prepared once at startup, so each

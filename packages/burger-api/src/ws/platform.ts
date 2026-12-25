@@ -64,8 +64,6 @@ export interface NodeWsBridge {
         socket: unknown,
         head: unknown
     ): Promise<void>;
-    /** Closes every open WebSocket client (code 1001 by default). */
-    close?(code?: number, reason?: string): void;
 }
 
 /**

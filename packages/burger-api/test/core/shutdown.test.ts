@@ -8,7 +8,7 @@ import { describe, it, expect, afterEach, spyOn } from 'bun:test';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Burger, isStopping } from '../../src/index';
+import { Burger } from '../../src/index';
 import { freePort } from '../free-port';
 
 const apps: Burger[] = [];
@@ -320,7 +320,6 @@ describe('burger.stop()', () => {
                             GET: (ctx) =>
                                 Response.json({
                                     ctxStopping: ctx.isStopping,
-                                    helperStopping: isStopping(ctx),
                                 }),
                         },
                     },
@@ -335,7 +334,6 @@ describe('burger.stop()', () => {
         const res = await fetch(`http://127.0.0.1:${port}/api/state`);
         expect(await res.json()).toEqual({
             ctxStopping: true,
-            helperStopping: true,
         });
         await stopped;
     });
@@ -343,11 +341,31 @@ describe('burger.stop()', () => {
     it('keeps stopping state per app', async () => {
         const appA = track(new Burger({ apiRoutes: basicRoutes }));
         const appB = track(new Burger({ apiRoutes: basicRoutes }));
-        appA.markStopping();
+        void appA.stop();
         expect(appA.isStopping()).toBe(true);
         expect(appB.isStopping()).toBe(false);
-        expect(isStopping(appA)).toBe(true);
-        expect(isStopping(appB)).toBe(false);
+    });
+
+    it('a stopped app can be served again', async () => {
+        const app = track(new Burger({ apiRoutes: basicRoutes }));
+        await app.serve(0);
+        await app.stop();
+        const port = await app.serve(0);
+        expect(app.isStopping()).toBe(false);
+        const res = await fetch(`http://127.0.0.1:${port}${basicRoutes[0]!.path}`);
+        expect(res.status).toBe(200);
+    });
+
+    it('gives up on a cleanup that never finishes', async () => {
+        const errors = spyOn(console, 'error').mockImplementation(() => {});
+        const app = new Burger({
+            shutdown: { timeout: 0.05 },
+            apiRoutes: basicRoutes,
+        });
+        app.provide('stuck', 1, { onStop: () => new Promise(() => {}) });
+        await app.stop();
+        expect(String(errors.mock.calls[0])).toContain('did not finish');
+        errors.mockRestore();
     });
 
     it('shutdown: false installs no signal handlers; stop removes installed handlers', async () => {
@@ -401,8 +419,8 @@ function childSource(body: string): string {
 }
 
 async function waitForReady(base: string): Promise<void> {
-    const deadline = Date.now() + 10_000;
-    while (Date.now() < deadline) {
+    const deadline = performance.now() + 10_000;
+    while (performance.now() < deadline) {
         try {
             const res = await fetch(`${base}/api/fast`);
             if (res.ok) return;
@@ -515,6 +533,79 @@ describe.skipIf(process.platform === 'win32')(
                     // Already exited.
                 }
             }
+        });
+
+        /** Runs `body` as a program, sends SIGTERM during a slow request. */
+        const signalDuringRequest = async (body: string[]) => {
+            const dir = mkdtempSync(join(tmpdir(), 'burger-shutdown-'));
+            dirs.push(dir);
+            const fixture = join(dir, 'app.ts');
+            writeFileSync(fixture, childSource(body.join('\n')));
+            const port = await freePort();
+            const child = Bun.spawn([process.execPath, fixture], {
+                env: { ...process.env, PORT: String(port) },
+                stdout: 'pipe',
+                stderr: 'pipe',
+            });
+            await waitForReady(`http://127.0.0.1:${port}`);
+            const slow = fetch(`http://127.0.0.1:${port}/api/slow`).then(
+                (res) => res.text(),
+                () => 'cut off'
+            );
+            await Bun.sleep(100);
+            process.kill(child.pid, 'SIGTERM');
+            const [text, code, output] = await Promise.all([
+                slow,
+                child.exited,
+                new Response(child.stdout).text(),
+            ]);
+            return { text, code, output };
+        };
+        const app = (options: string, ms: number) => [
+            `const app = new Burger({ ${options} apiRoutes: [`,
+            "    { path: '/api/fast', handlers: { GET: () => new Response('ready') } },",
+            `    { path: '/api/slow', handlers: { GET: async () => { await Bun.sleep(${ms}); return new Response('complete'); } } },`,
+            '] });',
+        ];
+
+        it("leaves a program's own SIGTERM handler in charge", async () => {
+            // Upgrading must not exit while this handler still saves data.
+            const result = await signalDuringRequest([
+                ...app('', 200),
+                "process.on('SIGTERM', async () => {",
+                '    await Bun.sleep(600);',
+                "    console.log('saved');",
+                '    process.exit(7);',
+                '});',
+                'await app.serve(Number(process.env.PORT));',
+            ]);
+            expect(result.text).toBe('complete');
+            expect(result.output).toContain('saved');
+            expect(result.code).toBe(7);
+        });
+
+        it('cleans up services after a timeout too, and exits 1', async () => {
+            const result = await signalDuringRequest([
+                ...app('shutdown: { timeout: 0.2 },', 5000),
+                "app.provide('db', 1, { onStop: () => console.log('closed') });",
+                'await app.serve(Number(process.env.PORT));',
+            ]);
+            expect(result.text).toBe('cut off');
+            expect(result.output).toContain('closed');
+            expect(result.code).toBe(1);
+        });
+
+        it('stops every app in the program before exiting', async () => {
+            const result = await signalDuringRequest([
+                "const other = new Burger({ apiRoutes: [{ path: '/', handlers: { GET: () => new Response('') } }] });",
+                "other.provide('b', 1, { onStop: () => console.log('other closed') });",
+                'await other.serve(0);',
+                ...app('', 300),
+                'await app.serve(Number(process.env.PORT));',
+            ]);
+            expect(result.text).toBe('complete');
+            expect(result.output).toContain('other closed');
+            expect(result.code).toBe(0);
         });
 
         it('a second signal exits at once', async () => {

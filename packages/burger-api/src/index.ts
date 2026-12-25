@@ -1,5 +1,12 @@
 // Import stuff from core
 import { Server } from './core/server.js';
+import {
+    defaultShutdown,
+    finishesWithin,
+    parseShutdown,
+    stopOnSignal,
+    type ShutdownTimes,
+} from './core/shutdown.js';
 import { timingSafeEqual } from './utils/timing-safe.js';
 
 // Import router
@@ -17,9 +24,9 @@ import {
     applySet,
     methodNotAllowed,
     notFound,
-    openApiError,
 } from './utils/response.js';
 import { extractPathnameFromUrl } from './utils/wildcard.js';
+import { resolveDebug } from './utils/env.js';
 import { lowercaseMethodKeys } from './utils/routing.js';
 import {
     requireDefaultFunctionExport,
@@ -82,12 +89,6 @@ export interface ProviderRegistrar {
     ): this;
 }
 
-/** Parsed shutdown timing in milliseconds. */
-interface ShutdownConfig {
-    timeoutMs: number;
-    delayMs: number;
-}
-
 function validateIdleTimeout(value: number | undefined): void {
     if (value === undefined) return;
     if (
@@ -100,39 +101,6 @@ function validateIdleTimeout(value: number | undefined): void {
             `[burger-api] Invalid idleTimeout ${JSON.stringify(value)}. Use an integer from 0 to 255 seconds.`
         );
     }
-}
-
-function parseShutdownOption(
-    value: ServerOptions['shutdown']
-): ShutdownConfig | false {
-    if (value === false) return false;
-    if (value === undefined) return { timeoutMs: 10_000, delayMs: 0 };
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-        throw new Error(
-            `[burger-api] Invalid shutdown option ${JSON.stringify(value)}. Use false or { timeout?: seconds, delay?: seconds }.`
-        );
-    }
-    const timeout = value.timeout ?? 10;
-    const delay = value.delay ?? 0;
-    if (
-        typeof timeout !== 'number' ||
-        !Number.isFinite(timeout) ||
-        timeout < 0
-    ) {
-        throw new Error(
-            `[burger-api] Invalid shutdown.timeout ${JSON.stringify(timeout)}. Use a non-negative number of seconds.`
-        );
-    }
-    if (typeof delay !== 'number' || !Number.isFinite(delay) || delay < 0) {
-        throw new Error(
-            `[burger-api] Invalid shutdown.delay ${JSON.stringify(delay)}. Use a non-negative number of seconds.`
-        );
-    }
-    return { timeoutMs: timeout * 1000, delayMs: delay * 1000 };
-}
-
-function sleep(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 export class Burger {
@@ -197,28 +165,22 @@ export class Burger {
         }
     >();
 
-    /** Memoized cleanup run so `stop()` is idempotent. */
-    private cleanupPromise?: Promise<void>;
-
-    /** Per-app stopping flag, shared with contexts and `isStopping()`. */
+    /** Shared with every context, so `ctx.isStopping` can read it. */
     private stopState = { stopping: false };
 
-    /** Parsed shutdown timing, or false when signal handlers are disabled. */
-    private shutdownConfig: ShutdownConfig | false;
+    /** Parsed `shutdown` option; false when signals are not handled. */
+    private shutdownTimes: ShutdownTimes | false;
 
-    /** Memoized `stop()` run. */
-    private stopPromise?: Promise<void>;
+    /** The running or finished shutdown. Resolves to false when it was cut off. */
+    private stopped?: Promise<boolean>;
 
-    /** Signal handlers installed by `serve()`, removed on stop. */
-    private signalHandlers: Array<{
-        signal: 'SIGTERM' | 'SIGINT';
-        handler: () => void;
-    }> = [];
+    /** Undoes the signal handling set up when a server started. */
+    private ignoreSignals: () => void = () => {};
 
     /**
      * The OpenAPI document
      */
-    private openApiDoc: any = null;
+    private openApiDoc: Promise<any> | null = null;
 
     /**
      * The loaded OpenAPI configuration from openapi.config.ts.
@@ -273,11 +235,6 @@ export class Burger {
     private readonly notFound = notFound;
 
     /**
-     * The OpenAPI error response
-     */
-    private readonly openApiError = openApiError;
-
-    /**
      * Set once API routes have been compiled. Guards `processApiRoutes()` from
      * re-running when both `serve()` and `fetchHandler()` are used.
      */
@@ -312,10 +269,10 @@ export class Burger {
      */
     constructor(private options: ServerOptions) {
         validateIdleTimeout(options.idleTimeout);
-        this.shutdownConfig = parseShutdownOption(options.shutdown);
+        this.shutdownTimes = parseShutdown(options.shutdown);
         // Adapter seam: injectable for tests/embed, else Bun loads lazily.
         this.server = new Server(options, options.adapter, () =>
-            this.removeSignalHandlers()
+            this.ignoreSignals()
         );
 
         const { apiDir, apiPrefix, wsDir } = options;
@@ -386,20 +343,9 @@ export class Burger {
         return this;
     }
 
-    /**
-     * True once the app is shutting down (`stop()` or a termination signal).
-     * Per app; cheap enough for hooks and readiness checks.
-     */
+    /** True once the app is stopping. In a hook or handler, use `ctx.isStopping`. */
     public isStopping(): boolean {
         return this.stopState.stopping;
-    }
-
-    /**
-     * Marks the app as stopping without starting shutdown. Server adapters
-     * call this when a termination signal arrives, before draining.
-     */
-    public markStopping(): void {
-        this.stopState.stopping = true;
     }
 
     /**
@@ -895,21 +841,26 @@ export class Burger {
         const config = this.openAPIConfig;
         const openapiEnabled = config?.enabled !== false;
 
-        // Generate the OpenAPI document lazily and only when docs are enabled.
-        if (hasApiRoutes && openapiEnabled) {
-            const { generateOpenAPIDocument } = await import('./core/openapi.js');
-            this.openApiDoc = generateOpenAPIDocument(
-                apiRoutes,
-                this.options,
-                this.openAPIConfig
-            );
+        // Built on the first request for the spec or the docs, so startup does
+        // not pay for it.
+        const getOpenApiDoc = (): Promise<any> =>
+            (this.openApiDoc ??= import('./core/openapi.js').then(
+                ({ generateOpenAPIDocument }) =>
+                    generateOpenAPIDocument(
+                        apiRoutes,
+                        this.options,
+                        this.openAPIConfig
+                    )
+            ));
+        // In dev, build it now so schema problems show up at startup.
+        if (hasApiRoutes && openapiEnabled && resolveDebug(this.options.debug)) {
+            await getOpenApiDoc();
         }
 
         // Compile routes into the Hybrid Router.
         const router = new Router({
             debug: this.options.debug,
             validation: this.options.validation ?? {},
-            jit: this.options.jit !== false,
             engine: this.options.engine,
             stopState: this.stopState,
         });
@@ -993,11 +944,10 @@ export class Burger {
                 specPath,
                 this.withOnRequest(
                     this.restrictToGetHead(
-                        (request: Request) =>
-                            unauthorized(request) ??
-                            (this.openApiDoc
-                                ? Response.json(this.openApiDoc)
-                                : this.openApiError())
+                        async (request: Request) => {
+                            const denied = unauthorized(request);
+                            return denied ?? Response.json(await getOpenApiDoc());
+                        }
                     )
                 ),
                 'openapi.json route'
@@ -1010,11 +960,11 @@ export class Burger {
             this.registerRoute(
                 docsPath,
                 this.withOnRequest(
-                    this.restrictToGetHead((request: Request) => {
+                    this.restrictToGetHead(async (request: Request) => {
                         const denied = unauthorized(request);
                         if (denied) return denied;
 
-                        const result = provider(this.openApiDoc!, {
+                        const result = provider(await getOpenApiDoc(), {
                             specUrl: specPath,
                         });
                         if (result instanceof Response) return result;
@@ -1448,7 +1398,7 @@ export class Burger {
                 onServer: (server) =>
                     this.dynamicRouter?.setRequestIPSource(server),
             });
-            this.installSignalHandlers();
+            this.serverStarted();
             return boundPort;
         } else {
             // Nothing to serve is a startup error, never a silent no-op.
@@ -1471,194 +1421,90 @@ export class Burger {
     }
 
     /**
-     * Stops the app gracefully without exiting the process: marks it as
-     * stopping, waits the configured delay, stops accepting connections, lets
-     * running requests finish, closes WebSockets with code 1001, forces close
-     * after the timeout, runs service cleanup in reverse order, and removes
-     * the signal handlers. Idempotent. Works before `serve()` (cleanup only).
+     * Stops the app without exiting the process: waits `shutdown.delay`, stops
+     * accepting connections, closes WebSockets with code 1001, lets running
+     * requests finish (at most `shutdown.timeout`), then cleans up services.
+     * Calling it again returns the same result. Before `serve()` it only cleans
+     * up services.
      */
-    public stop(): Promise<void> {
-        if (this.stopPromise) return this.stopPromise;
-        this.stopPromise = this.runStop();
-        return this.stopPromise;
+    public async stop(): Promise<void> {
+        await this.shutDown();
     }
 
-    private effectiveShutdownConfig(): ShutdownConfig {
-        return this.shutdownConfig === false
-            ? { timeoutMs: 10_000, delayMs: 0 }
-            : this.shutdownConfig;
+    /**
+     * For server packages such as `@burger-api/node-server`: hands over a
+     * server they started, so `stop()` and signals work for it too. Call the
+     * returned function when the server closed by itself.
+     */
+    public attachServer(
+        handle: import('./adapter/types.js').ServerHandle,
+        shutdown?: ServerOptions['shutdown']
+    ): () => void {
+        if (shutdown !== undefined) this.shutdownTimes = parseShutdown(shutdown);
+        this.server.attach(handle);
+        this.serverStarted();
+        return () => this.ignoreSignals();
     }
 
-    private installSignalHandlers(): void {
-        if (this.shutdownConfig === false || this.signalHandlers.length > 0) {
-            return;
-        }
-        if (typeof process === 'undefined' || typeof process.on !== 'function') {
-            return;
-        }
-        let signalled = false;
-        for (const signal of ['SIGTERM', 'SIGINT'] as const) {
-            const handler = () => {
-                if (signalled) {
-                    process.exit(1);
-                }
-                signalled = true;
-                this.runSignalShutdown()
-                    .then((code) => process.exit(code))
-                    .catch((error) => {
-                        console.error('[burger-api] Shutdown failed:', error);
-                        process.exit(1);
-                    });
-            };
-            process.on(signal, handler);
-            this.signalHandlers.push({ signal, handler });
+    private serverStarted(): void {
+        // A stopped app may be served again.
+        this.stopped = undefined;
+        this.stopState.stopping = false;
+        this.ignoreSignals();
+        if (this.shutdownTimes !== false) {
+            this.ignoreSignals = stopOnSignal(() => this.shutDown());
         }
     }
 
-    private removeSignalHandlers(): void {
-        if (this.signalHandlers.length === 0) return;
-        if (
-            typeof process !== 'undefined' &&
-            typeof process.removeListener === 'function'
-        ) {
-            for (const { signal, handler } of this.signalHandlers) {
-                process.removeListener(signal, handler);
+    private shutDown(): Promise<boolean> {
+        return (this.stopped ??= this.runShutdown());
+    }
+
+    private async runShutdown(): Promise<boolean> {
+        const { timeoutMs, delayMs } = this.shutdownTimes || defaultShutdown();
+        this.stopState.stopping = true;
+        let clean = true;
+
+        if (this.server.isRunning()) {
+            if (delayMs > 0) {
+                await new Promise((resolve) => setTimeout(resolve, delayMs));
+            }
+            const drained = this.server.stopAndWait();
+            this.wsAdapter?.closeAll();
+            clean = await finishesWithin(drained, timeoutMs);
+            if (!clean) {
+                console.error(
+                    `[burger-api] Requests were still running ${timeoutMs / 1000} s after shutdown started. Closing them now.`
+                );
+                await finishesWithin(this.server.stopAndWait(true), 1000);
             }
         }
-        this.signalHandlers.length = 0;
-    }
 
-    private async stopServerGracefully(): Promise<void> {
-        const stopped = this.server.stopAndWait(false);
-        this.wsAdapter?.closeAll(1001);
-        await stopped;
-    }
-
-    private async stopServerForcefully(): Promise<void> {
-        this.wsAdapter?.closeAll(1001);
-        await this.server.stopAndWait(true);
-    }
-
-    private async runSignalShutdown(): Promise<number> {
-        this.markStopping();
-        const config = this.effectiveShutdownConfig();
-        let timedOut = false;
-        let forceStop: Promise<void> | undefined;
-        const force = (): Promise<void> => {
-            if (!forceStop) {
-                forceStop = this.stopServerForcefully().catch((error) => {
-                    console.error('[burger-api] Forced shutdown failed:', error);
-                });
-            }
-            return forceStop;
-        };
-        let resolveTimeout!: () => void;
-        const timeout = new Promise<'timeout'>((resolve) => {
-            resolveTimeout = () => resolve('timeout');
-        });
-        const timer = setTimeout(() => {
-            timedOut = true;
-            void force();
-            resolveTimeout();
-        }, config.timeoutMs);
-        const sequence = (async (): Promise<'done'> => {
-            if (config.delayMs > 0) {
-                await sleep(config.delayMs);
-            }
-            if (timedOut) return 'done';
-            await this.stopServerGracefully();
-            if (timedOut) return 'done';
-            await this.cleanupServices();
-            return 'done';
-        })();
-        // A late rejection after timeout must not become unhandled.
-        sequence.catch(() => {});
-        try {
-            await Promise.race([sequence, timeout]);
-        } finally {
-            clearTimeout(timer);
+        // Also after a timeout: an open database matters more than a fast exit.
+        if (!(await finishesWithin(this.cleanUpServices(), timeoutMs))) {
+            console.error(
+                `[burger-api] Service cleanup did not finish within ${timeoutMs / 1000} s.`
+            );
+            clean = false;
         }
-        if (timedOut) {
-            await force();
-            return 1;
-        }
-        return 0;
+        this.ignoreSignals();
+        return clean;
     }
 
-    private async runStop(): Promise<void> {
-        this.removeSignalHandlers();
-        this.markStopping();
-        if (!this.server.isRunning()) {
-            await this.cleanupServices();
-            return;
-        }
-        const config = this.effectiveShutdownConfig();
-        const deadline = Date.now() + config.timeoutMs;
-        let timedOut = false;
-        let forceStop: Promise<void> | undefined;
-        const force = (): Promise<void> => {
-            if (!forceStop) {
-                timedOut = true;
-                forceStop = this.stopServerForcefully().catch((error) => {
-                    console.error('[burger-api] Forced stop failed:', error);
-                });
+    /** Runs every `onStop`, last registered first. One failure stops nothing. */
+    private async cleanUpServices(): Promise<void> {
+        for (const [name, { service, onStop }] of [
+            ...this.providerCleanups,
+        ].reverse()) {
+            try {
+                await onStop(service);
+            } catch (error) {
+                console.error(
+                    `[burger-api] Service cleanup failed for "${name}":`,
+                    error
+                );
             }
-            return forceStop;
-        };
-        let resolveTimeout!: () => void;
-        const timeout = new Promise<'timeout'>((resolve) => {
-            resolveTimeout = () => resolve('timeout');
-        });
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        try {
-            timer = setTimeout(() => {
-                timedOut = true;
-                void force();
-                resolveTimeout();
-            }, config.timeoutMs);
-            const sequence = (async (): Promise<'done'> => {
-                if (config.delayMs > 0) {
-                    const remaining = deadline - Date.now();
-                    const wait = Math.min(
-                        config.delayMs,
-                        Math.max(0, remaining)
-                    );
-                    if (wait > 0) await sleep(wait);
-                    if (timedOut || Date.now() >= deadline) {
-                        if (!forceStop) void force();
-                        return 'done';
-                    }
-                }
-                await this.stopServerGracefully();
-                return 'done';
-            })();
-            sequence.catch(() => {});
-            await Promise.race([sequence, timeout]);
-            if (timedOut) await force();
-        } finally {
-            if (timer !== undefined) clearTimeout(timer);
-            if (forceStop) await forceStop;
-            await this.cleanupServices();
         }
-    }
-
-    private cleanupServices(): Promise<void> {
-        if (this.cleanupPromise) return this.cleanupPromise;
-        this.cleanupPromise = (async () => {
-            const entries = Array.from(this.providerCleanups.entries());
-            for (let i = entries.length - 1; i >= 0; i--) {
-                const [name, { service, onStop }] = entries[i]!;
-                try {
-                    await onStop(service);
-                } catch (error) {
-                    console.error(
-                        `[burger-api] Service cleanup failed for "${name}":`,
-                        error
-                    );
-                }
-            }
-        })();
-        return this.cleanupPromise;
     }
 
     /**
@@ -1715,18 +1561,6 @@ function pickWsHooks(
     const { onOpen, onMessage, onClose } = hooks;
     if (!onOpen && !onMessage && !onClose) return undefined;
     return { onOpen, onMessage, onClose } as import('./ws/types.js').WebSocketHooks;
-}
-
-/**
- * Per-app shutdown state for hooks and handlers. Accepts the app or a
- * request context: `isStopping(ctx)` inside a hook, `isStopping(app)` from
- * app code. There is no process-global flag, so apps in one process do not
- * affect each other.
- */
-export function isStopping(appOrContext: Burger | BurgerContext): boolean {
-    return appOrContext instanceof Burger
-        ? appOrContext.isStopping()
-        : appOrContext.isStopping;
 }
 
 // Export BurgerContext (the public request context type)

@@ -2,13 +2,11 @@
 
 ## Unreleased
 
-- **Graceful shutdown.** `serve(app, { shutdown })` handles SIGTERM and SIGINT
-  like `burger.serve()`: it marks the app stopping, waits `delay` seconds,
-  stops accepting connections, lets running requests finish, closes open
-  WebSockets with code 1001, runs the app's service cleanup through
-  `app.stop()`, and exits 0. After `timeout` seconds it forces connections
-  closed and exits 1. A second signal exits at once. `shutdown: false` installs
-  no signal handlers.
+- **Graceful shutdown.** On SIGTERM or SIGINT, `serve()` now lets running
+  requests finish, closes WebSockets, cleans up services and then exits. Tune
+  it with `shutdown: { timeout, delay }` in seconds, or turn it off with
+  `shutdown: false`. Programs with their own signal handler are not affected.
+  Needs burger-api 1.0.0-beta.10 or newer.
 
 ## 0.1.2 (November 27, 2026)
 
