@@ -118,10 +118,8 @@ export interface ServerOptions {
     validation?: ValidatorConfig;
 
     /**
-     * JIT-compile each route's HookPlan into a single async function.
-     * ON by default; capability-probed at startup, so runtimes that forbid
-     * dynamic code generation (Cloudflare Workers) silently keep the
-     * interpreter. Set `false` to opt out.
+     * @deprecated Has no effect. Hooks no longer run through generated code,
+     * so every runtime uses the same pipeline.
      */
     jit?: boolean;
 

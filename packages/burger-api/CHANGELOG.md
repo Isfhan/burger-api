@@ -2,15 +2,30 @@
 
 ## Unreleased
 
+- **Server-Sent Events:** new `burger-api/sse` subpath exports `sse(ctx,
+  source, options?)` and `event({ data, event, id, retry })`. It streams
+  `text/event-stream` responses from async iterables or writer functions with
+  heartbeats, backpressure, cleanup when the client leaves and safe error
+  events.
+- **Testing:** new `burger-api/testing` subpath exports `createTestApp(burger)`
+  for in-process requests through `fetchHandler()` with no port. It includes
+  `get`, `post`, `put`, `patch`, `delete`, `request` and `json<T>()` helpers.
+  Plain objects and arrays are sent as JSON; other body types are sent as is.
+- Package docs and the bundled agent references document both helpers.
+- **Faster routes with hooks**, in normal and compiled apps and on Cloudflare
+  Workers. Hooks now run the same way on every runtime. The internal `jit`
+  option has no effect any more.
+- **Faster startup.** The OpenAPI document is built on the first visit to
+  `/docs` or `/openapi.json` (in dev, still at startup), and Zod is only loaded
+  when your app uses it.
 - New ecosystem hooks: `csrf` for state-changing request protection,
-  `ip-filter` for IPv4/IPv6 allow and deny lists, `server-timing` for
-  `Server-Timing` headers with named spans, `webhook-signature` for Stripe,
-  GitHub, Slack and Standard Webhooks verification, and `idempotency` for
-  saved-response replays with per-caller key scoping. Each has tests in
-  `test/ecosystem`.
-- The compression hook 0.2.0 adds Brotli (`br`) and `zstd`, detects runtime
-  support at startup, and negotiates `Accept-Encoding` q-values, `*` and
-  `identity`.
+  `ip-filter` for IPv4/IPv6 allow and deny lists, and `server-timing` for
+  `Server-Timing` headers with named spans. Each has tests in `test/ecosystem`.
+- New `webhook-signature` hook for Stripe, GitHub, Slack and Standard Webhooks.
+- New `idempotency` plugin: a repeated request with the same `Idempotency-Key`
+  gets the saved response instead of running again.
+- The `compression` hook 0.2.0 adds Brotli and Zstandard, and follows the
+  client's `Accept-Encoding` preferences.
 - The hooks README, agent docs and ecosystem hooks example list the new hooks.
 
 ## 1.0.0-beta.9 (December 24, 2026)

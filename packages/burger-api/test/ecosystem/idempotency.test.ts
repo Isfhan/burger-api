@@ -1,18 +1,18 @@
 /**
- * Idempotency hook: replay, conflicts, concurrent claims, error release,
+ * Idempotency plugin: replay, conflicts, concurrent claims, error release,
  * caller scoping, key and body limits, streaming pass-through, and bounded
  * expiring memory store.
  */
 import { describe, it, expect } from 'bun:test';
 import { Burger } from '../../src/index';
-import type { ErrorHook, Hook, RouteHooks } from '../../src/index';
+import type { ErrorHook } from '../../src/index';
 import {
     idempotency,
     MemoryIdempotencyStore,
     type IdempotencyOptions,
     type IdempotencyStoredResponse,
     type IdempotencyStore,
-} from '../../../../ecosystem/hooks/idempotency/idempotency';
+} from '../../../../ecosystem/plugins/idempotency/idempotency';
 import type { Plugin } from '../../src/plugin/types';
 
 type Run = (path: string, init?: RequestInit) => Promise<Response>;
@@ -34,43 +34,16 @@ async function makeApp(
             },
         },
     ],
-    extra?: { onError?: ErrorHook; plugin?: Plugin; routeHooks?: RouteHooks }
+    extra?: { onError?: ErrorHook; plugin?: Plugin }
 ): Promise<Run> {
-    const hook = idempotency(options);
     const burger = new Burger({
-        globalHooks: {
-            beforeRoute: extra?.routeHooks ? [] : [hook],
-            ...(extra?.onError ? { onError: extra.onError } : {}),
-        },
-        apiRoutes: routes.map((route) => ({
-            path: route.path,
-            handlers: route.handlers,
-            hooks: extra?.routeHooks
-                ? makeAppRouteHooks({
-                      ...extra.routeHooks,
-                      beforeRoute: [
-                          hook,
-                          ...(Array.isArray(extra.routeHooks.beforeRoute)
-                              ? extra.routeHooks.beforeRoute
-                              : extra.routeHooks.beforeRoute
-                                ? [extra.routeHooks.beforeRoute]
-                                : []),
-                      ],
-                  })
-                : undefined,
-        })),
+        globalHooks: extra?.onError ? { onError: extra.onError } : {},
+        apiRoutes: routes,
     });
-    if (extra?.plugin) {
-        burger.usePlugin(extra.plugin);
-    }
+    if (extra?.plugin) burger.usePlugin(extra.plugin);
+    burger.usePlugin(idempotency(options));
     const fetch = await burger.fetchHandler();
     return (path, init) => fetch(new Request(`http://localhost${path}`, init));
-}
-
-function makeAppRouteHooks(
-    routeHooks: RouteHooks
-): RouteHooks {
-    return routeHooks;
 }
 
 async function call(
@@ -377,31 +350,32 @@ describe('idempotency', () => {
         expect(await second.json()).toEqual({ calls: 2 });
     });
 
-    it('releases the key for route-level hooks too', async () => {
+    it('keeps the scope when other user fields change, and separates API keys', async () => {
         let calls = 0;
-        const hook = idempotency({});
-        const burger = new Burger({
-            apiRoutes: [
-                {
-                    path: '/api/items',
-                    handlers: {
-                        POST: () => {
-                            calls++;
-                            if (calls === 1) throw new Error('temporary');
-                            return Response.json({ calls });
-                        },
-                    },
-                    hooks: { beforeRoute: [hook] },
-                },
-            ],
-        });
-        const fetch = await burger.fetchHandler();
-        const run: Run = (path, init) =>
-            fetch(new Request(`http://localhost${path}`, init));
-        expect((await call(run, '/api/items', 'route-key')).status).toBe(500);
-        const second = await call(run, '/api/items', 'route-key');
-        expect(second.status).toBe(200);
-        expect(second.headers.get('Idempotency-Replayed')).toBeNull();
+        const routes = [
+            {
+                path: '/api/items',
+                handlers: { POST: () => Response.json({ calls: ++calls }) },
+            },
+        ];
+        let issuedAt = 0;
+        const auth: Plugin = {
+            name: 'auth',
+            hooks: {
+                transform: { user: () => ({ sub: 'u1', iat: ++issuedAt }) },
+            },
+        };
+        const withUser = await makeApp({}, routes, { plugin: auth });
+        await call(withUser, '/api/items', 'k');
+        const again = await call(withUser, '/api/items', 'k');
+        expect(again.headers.get('Idempotency-Replayed')).toBe('true');
+
+        const withKeys = await makeApp({}, routes);
+        const as = (key: string) =>
+            call(withKeys, '/api/items', 'k', { headers: { 'X-API-Key': key } });
+        await as('alice');
+        expect((await as('bob')).headers.has('Idempotency-Replayed')).toBe(false);
+        expect((await as('alice')).headers.has('Idempotency-Replayed')).toBe(true);
     });
 
     it('scopes keys to ctx.user when an auth plugin sets it', async () => {

@@ -17,6 +17,7 @@ returns a `Plugin` object, registered in `src/plugins.ts` through the
 | [`basic-auth`](./basic-auth/) | `basicAuth(options)` | HTTP Basic authentication |
 | [`oidc`](./oidc/) | `oidc(options)` | OpenID Connect authentication |
 | [`env`](./env/) | `env(options)` | Environment variable validation |
+| [`idempotency`](./idempotency/) | `idempotency(options)` | Answer repeated requests with the saved response |
 
 ## Usage
 

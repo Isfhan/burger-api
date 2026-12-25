@@ -27,7 +27,15 @@ describe('bundled docs', () => {
         for (const [, file] of links) {
             expect(existsSync(join(out, 'references', file!))).toBe(true);
         }
-        for (const file of ['routing', 'validation', 'hooks', 'openapi', 'cli']) {
+        for (const file of [
+            'routing',
+            'validation',
+            'hooks',
+            'openapi',
+            'streaming',
+            'testing',
+            'cli',
+        ]) {
             expect(existsSync(join(out, 'references', `${file}.md`))).toBe(true);
         }
     });

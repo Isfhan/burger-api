@@ -1,5 +1,5 @@
 import { HTTPError } from 'burger-api';
-import type { BurgerContext, ForwardHookResult } from 'burger-api';
+import type { BurgerContext, ForwardHookResult, Plugin } from 'burger-api';
 
 /**
  * A saved response. Headers never include `Set-Cookie`.
@@ -198,8 +198,8 @@ export interface IdempotencyOptions {
 
     /**
      * Returns the caller scope. The default uses `ctx.user` when an auth
-     * plugin set it, otherwise a hash of the `Authorization` and `Cookie`
-     * headers.
+     * plugin set it (its `id` or `sub` when present), otherwise a hash of the
+     * `Authorization`, `Cookie` and `X-API-Key` headers.
      */
     scope?: (ctx: BurgerContext) => string;
 
@@ -211,46 +211,29 @@ export interface IdempotencyOptions {
     maxBodySize?: number;
 }
 
-/** Internal per-request state stored in a WeakMap, never on the public ctx. */
-interface RequestState {
-    storeKey: string;
-    released: boolean;
-    replayed: boolean;
-}
-
-const states = new WeakMap<BurgerContext, RequestState>();
-
-/**
- * Companion cleanup metadata read at compile time by BurgerAPI. When the
- * handler throws, the framework runs this before rendering the error so the
- * pending key is released.
- */
-const ERROR_CLEANUP = Symbol.for('burger-api.hook-error-cleanup');
+/** A key this request claimed and has not saved or released yet. */
+const claimed = new WeakMap<BurgerContext, string>();
 
 const encoder = new TextEncoder();
 
 /**
- * Creates a `beforeRoute` hook that makes requests idempotent. The first
- * request with a key runs; a repeat with the same key gets the saved response
- * plus `Idempotency-Replayed: true`. Different requests with the same key get
- * `422`; in-flight duplicates get `409`. 5xx responses and thrown errors are
+ * Creates a plugin that makes requests idempotent. The first request with a
+ * key runs; a repeat with the same key gets the saved response plus
+ * `Idempotency-Replayed: true`. A different request with the same key gets
+ * `422`, a repeat while the first one still runs gets `409`. 5xx responses are
  * not saved.
- *
- * @param options - Store, TTL, header, scope and body-size options
- * @returns A hook function that handles idempotent requests
  *
  * @example
  * ```typescript
- * import { idempotency } from '../ecosystem/hooks/idempotency/idempotency';
+ * // src/plugins.ts
+ * import { idempotency } from '../ecosystem/plugins/idempotency/idempotency';
  *
- * export const beforeRoute = [
- *     idempotency({ ttl: 86400 }),
- * ];
+ * export default function (burger) {
+ *     burger.usePlugin(idempotency());
+ * }
  * ```
  */
-export function idempotency(
-    options: IdempotencyOptions = {}
-): (ctx: BurgerContext) => Promise<ForwardHookResult> {
+export function idempotency(options: IdempotencyOptions = {}): Plugin {
     const {
         store = new MemoryIdempotencyStore(),
         ttl = 86400,
@@ -314,11 +297,12 @@ export function idempotency(
         methodSet.add(method.trim().toUpperCase());
     }
 
-    const releaseKey = async (state: RequestState): Promise<void> => {
-        if (state.released) return;
-        state.released = true;
+    const release = async (ctx: BurgerContext): Promise<void> => {
+        const key = claimed.get(ctx);
+        if (key === undefined) return;
+        claimed.delete(ctx);
         try {
-            await store.release(state.storeKey);
+            await store.release(key);
         } catch (error) {
             console.error(
                 '[burger-api/idempotency] could not release key:',
@@ -327,17 +311,7 @@ export function idempotency(
         }
     };
 
-    const cleanup = (
-        _error: unknown,
-        ctx: BurgerContext
-    ): void | Promise<void> => {
-        const state = states.get(ctx);
-        if (!state || state.replayed) return;
-        if (state.released) return;
-        return releaseKey(state);
-    };
-
-    const forwardHook = async (
+    const beforeRoute = async (
         ctx: BurgerContext
     ): Promise<ForwardHookResult> => {
         if (!methodSet.has(ctx.method.toUpperCase())) {
@@ -384,40 +358,19 @@ export function idempotency(
             );
         }
         if (outcome.state === 'replay') {
-            states.set(ctx, {
-                storeKey,
-                released: false,
-                replayed: true,
-            });
             return replayResponse(outcome.response);
         }
-
-        const state: RequestState = {
-            storeKey,
-            released: false,
-            replayed: false,
-        };
-        states.set(ctx, state);
+        claimed.set(ctx, storeKey);
 
         return async (response: Response): Promise<Response> => {
-            if (state.released || state.replayed) {
-                return response;
-            }
-
-            if (effectiveStatus(ctx, response) >= 500) {
-                await releaseKey(state);
-                return response;
-            }
-
+            if (effectiveStatus(ctx, response) >= 500) return response;
             try {
                 const saved = await captureResponse(ctx, response, maxBodySize);
-                if (!saved) {
-                    await releaseKey(state);
-                    return response;
+                if (saved) {
+                    await store.complete(storeKey, saved, ttl);
+                    claimed.delete(ctx);
                 }
-                await store.complete(storeKey, saved, ttl);
             } catch (error) {
-                await releaseKey(state);
                 console.error(
                     '[burger-api/idempotency] could not save response:',
                     error
@@ -427,12 +380,18 @@ export function idempotency(
         };
     };
 
-    // The framework reads this companion on startup so thrown errors release
-    // the pending key even when no mapper from this hook runs.
-    (forwardHook as unknown as Record<symbol, unknown>)[ERROR_CLEANUP] =
-        cleanup;
-
-    return forwardHook;
+    return {
+        name: 'idempotency',
+        hooks: {
+            // Runs last for every response, also when the handler threw: a key
+            // that was not saved must not stay claimed.
+            onRequest: (ctx) => async (response) => {
+                await release(ctx);
+                return response;
+            },
+            beforeRoute,
+        },
+    };
 }
 
 function isValidKey(key: string): boolean {
@@ -459,12 +418,18 @@ async function resolveScope(
     }
 
     if (ctx.user !== undefined && ctx.user !== null) {
-        return `user:${canonicalJson(ctx.user)}`;
+        // Prefer the id: other fields, such as a token's expiry, change while
+        // the user stays the same.
+        const id = ctx.user.id ?? ctx.user.sub;
+        return typeof id === 'string' || typeof id === 'number'
+            ? `user-id:${typeof id}:${id}`
+            : `user:${canonicalJson(ctx.user)}`;
     }
 
     return `headers:${JSON.stringify([
         ctx.headers.get('Authorization'),
         ctx.headers.get('Cookie'),
+        ctx.headers.get('X-API-Key'),
     ])}`;
 }
 
@@ -700,5 +665,3 @@ async function captureResponse(
         body,
     });
 }
-
-export { MemoryIdempotencyStore as memoryStore };

@@ -1,7 +1,7 @@
 {
-  "name": "@burger-api/hook-idempotency",
+  "name": "@burger-api/plugin-idempotency",
   "version": "0.1.0",
-  "description": "Idempotency key handling hook for BurgerAPI",
+  "description": "Idempotency-Key plugin for BurgerAPI",
   "main": "idempotency.ts",
   "type": "module",
   "peerDependencies": {
@@ -11,6 +11,6 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/burger-api/burger-api",
-    "directory": "ecosystem/hooks/idempotency"
+    "directory": "ecosystem/plugins/idempotency"
   }
 }

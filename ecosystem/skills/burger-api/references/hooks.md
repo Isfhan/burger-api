@@ -132,17 +132,12 @@ Available via `burger-api add <name>`: these are **hook factories** wired into `
 | ip-filter | IPv4/IPv6 allow and deny rules |
 | server-timing | `Server-Timing` response header with named spans |
 | webhook-signature | Verify Stripe, GitHub, Slack, Standard Webhooks and custom signatures |
-| idempotency | Replay saved responses and reject key conflicts |
 
 Register `logger`, `security-headers`, `compression` and `server-timing` in
 `onRequest`: it runs for every request, so their response mappers also cover
 404, 405, validation errors and `onError` responses, and see the final status.
 Register `csrf` and `ip-filter` in `onRequest` so rejected requests never reach
-a route. Register `webhook-signature` and `idempotency` in `beforeRoute`: they
-run after auth (`transform`) and validation, before the handler.
-`webhookSignature()` sees the exact bytes through `ctx.arrayBuffer()` after
-validation. `idempotency()` needs `ctx.user` from auth for its default caller
-scope; rate limiting in `onRequest` runs before it.
+a route. Register `webhook-signature` in `beforeRoute` of the webhook's own route.
 
 ## Ecosystem Plugins
 

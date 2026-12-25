@@ -1,6 +1,6 @@
 # Ecosystem Hooks Example
 
-All 13 official hooks from `ecosystem/hooks/`, wired as global hooks in
+All 12 official hooks from `ecosystem/hooks/`, wired as global hooks in
 `src/hooks.ts`.
 
 ## Hooks
@@ -11,7 +11,6 @@ All 13 official hooks from `ecosystem/hooks/`, wired as global hooks in
 | `csrf` | CSRF protection for state-changing requests | `onRequest` |
 | `server-timing` | `Server-Timing` response header with named spans | `onRequest` |
 | `webhook-signature` | Webhook signature verification (demo verifier accepts all) | `beforeRoute` |
-| `idempotency` | Saved response replay for `Idempotency-Key` requests | `beforeRoute` |
 | `logger` | Request and response logging | `beforeRoute` |
 | `rate-limiter` | Rate limiting per client | `beforeRoute` |
 | `ip-filter` | IPv4/IPv6 allow and deny rules | `beforeRoute` |

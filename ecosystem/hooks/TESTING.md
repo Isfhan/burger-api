@@ -593,48 +593,6 @@ curl -i -X POST http://localhost:4000/api/test \
 
 ---
 
-### 13. Idempotency Hook
-
-**Setup:**
-
-```typescript
-// src/hooks.ts
-import { idempotency } from '../ecosystem/hooks/idempotency/idempotency';
-
-export const beforeRoute = [idempotency()];
-```
-
-**Test Commands:**
-
-```bash
-# First request runs
-curl -i -X POST http://localhost:4000/api/test \
-  -H "Idempotency-Key: demo-key" \
-  -H "Content-Type: application/json" \
-  -d '{"hello":"world"}'
-
-# Repeat returns the saved response plus Idempotency-Replayed: true
-curl -i -X POST http://localhost:4000/api/test \
-  -H "Idempotency-Key: demo-key" \
-  -H "Content-Type: application/json" \
-  -d '{"hello":"world"}'
-
-# Same key with a different body is rejected
-curl -i -X POST http://localhost:4000/api/test \
-  -H "Idempotency-Key: demo-key" \
-  -H "Content-Type: application/json" \
-  -d '{"hello":"other"}'
-```
-
-**Expected Results:**
-
-- Repeat: same status, headers and body, `Idempotency-Replayed: true`, no `Set-Cookie`
-- Different body, method or path with the same key: `422`
-- Same key while the first request is still running: `409` with `Retry-After`
-- 5xx responses and thrown errors are not saved; the key is released
-
----
-
 ## Testing Multiple Hooks Together
 
 **Complete Setup:**
@@ -794,9 +752,8 @@ chmod +x test-all.sh
 2. **Check hook points**: `cors()`, `csrf()` and `ipFilter()` belong in
    `onRequest` (pre-routing so rejected requests stop before routing).
    `logger()`, `compress()`, `securityHeaders()` and `serverTiming()` also
-   belong in `onRequest`, so they cover every response. `webhookSignature()`
-   and `idempotency()` belong in `beforeRoute`, after auth and validation.
-   Rate limiting, body size, cache and timeout hooks work in `beforeRoute`.
+   belong in `onRequest`, so they cover every response. Rate limiting, body
+   size, cache and timeout hooks work in `beforeRoute`.
 3. **Check Bun version**: Run `bun --version` (need v1.4.4+)
 4. **Check console errors**: Look for any error messages
 5. **Test hooks in isolation**: Remove other hooks temporarily

@@ -133,11 +133,11 @@ export class Router {
         // (hook plans) and renderUnhandled share this exact value, so
         // onRequest errors and handler errors render the same.
         this.debug = resolveDebug(config.debug);
+        this.ipHolder.debug = this.debug;
         this.engine = config.engine;
         this.compiler = new RouterCompiler(
             this.debug,
-            config.validation ?? {},
-            config.jit !== false
+            config.validation ?? {}
         );
     }
 

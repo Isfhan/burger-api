@@ -28,7 +28,6 @@ separate middleware layer: hooks are the lifecycle.
 | [**IP Filter**](./ip-filter/) `ipFilter(options)` | `onRequest` | IPv4/IPv6 allow and deny rules |
 | [**Server Timing**](./server-timing/) `serverTiming(options)` | `onRequest` | `Server-Timing` header with named spans |
 | [**Webhook Signature**](./webhook-signature/) `webhookSignature(options)` | `beforeRoute` | Verify Stripe, GitHub, Slack, Standard Webhooks and custom signatures |
-| [**Idempotency**](./idempotency/) `idempotency(options)` | `beforeRoute` | Replay saved responses and reject key conflicts |
 
 ## Quick Start
 
@@ -102,11 +101,8 @@ Every hook receives `(ctx: BurgerContext)` (`onError` receives
   status.
 - `csrf()` and `ipFilter()` belong in `onRequest` so rejected requests never
   reach a route. `ipFilter()` also works in `beforeRoute`.
-- `webhookSignature()` and `idempotency()` belong in `beforeRoute`: they run
-  after auth (`transform`) and validation, before the handler.
-  `webhookSignature()` checks the exact request bytes (readable after
-  validation through `ctx.arrayBuffer()`), and `idempotency()` needs
-  `ctx.user` from auth for its default caller scope.
+- `webhookSignature()` belongs in `beforeRoute` of the webhook's own route. It checks
+  the exact request bytes, also when a body schema ran first.
 - Cache presets and `requestTimeout()` return response transforms. Wire them
   into `beforeRoute` so the response they receive is the handler's.
 

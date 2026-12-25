@@ -29,7 +29,7 @@ describe('resolveExportName', () => {
             ['hooks', 'logger', 'createLogger'],
             ['hooks', 'cors', 'cors'],
             ['hooks', 'csrf', 'csrf'],
-            ['hooks', 'idempotency', 'idempotency'],
+            ['plugins', 'idempotency', 'idempotency'],
             ['hooks', 'webhook-signature', 'webhookSignature'],
             ['hooks', 'security-headers', 'securityHeaders'],
             ['hooks', 'ip-filter', 'ipFilter'],

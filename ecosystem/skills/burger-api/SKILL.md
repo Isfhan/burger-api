@@ -187,11 +187,7 @@ Register `logger`, `security-headers`, `compression` and `server-timing` in
 `onRequest`: it runs for every request, so their response mappers also cover
 404, 405, validation errors and `onError` responses, and see the final status.
 Register `csrf` and `ip-filter` in `onRequest` so rejected requests never reach
-a route. Register `webhook-signature` and `idempotency` in `beforeRoute`: they
-run after auth (`transform`) and validation, before the handler.
-`webhookSignature()` sees the exact bytes through `ctx.arrayBuffer()` after
-validation. `idempotency()` needs `ctx.user` from auth for its default caller
-scope; rate limiting in `onRequest` runs before it.
+a route. Register `webhook-signature` in `beforeRoute` of the webhook's own route.
 
 ## Plugins vs hooks
 
@@ -394,6 +390,16 @@ ecosystem/plugins/   # jwt, session, env, ...
 ecosystem/skills/
 ```
 
+## Streaming and testing helpers
+
+- **SSE:** `burger-api/sse` exports `sse(ctx, source, options?)` and
+  `event({ data, event, id, retry })`. `source` is an async iterable or a
+  writer function `(stream) => void | Promise<void>`. See
+  `references/streaming.md` for an AI chat example.
+- **Testing:** `burger-api/testing` exports `createTestApp(burger)` for
+  in-process requests through `fetchHandler()` with no port. See
+  `references/testing.md`.
+
 ## Supported
 
 - **WebSocket:** file-based router under `src/websocket/` (default `wsDir`; `ws.ts`/`hooks.ts`/`config.ts` convention files) plus programmatic `burger.websocket()`; CLI `generate ws <name>`, or opt in at `create` time via the WebSocket-routes prompt. Handlers get `ws.url` / `ws.query` for the upgrade URL, `ws.wildcardParams` mirrors `ctx.wildcardParams`, and HTTP handlers can fan out with `ctx.publish(topic, message)` (Bun; `ws.publish` does not echo to the publishing socket, `ctx.publish` reaches every subscriber). Messages for one socket are delivered in order and only after `open` finished; route matching uses HTTP specificity (static > param > wildcard). `ws.user` shares the `ctx.user` type via `BurgerAuthUser`.
@@ -410,4 +416,6 @@ Prefer: `BurgerContext`, the six hook names, `burger.build.ts`, `config.ts`, upp
 - `references/validation.md`: schemas, forms, coercion
 - `references/hooks.md`: lifecycle hooks and plugins
 - `references/openapi.md`: OpenAPI and the docs UI
+- `references/streaming.md`: Server-Sent Events with `burger-api/sse`
+- `references/testing.md`: in-process tests with `burger-api/testing`
 - `references/cli.md`: CLI commands

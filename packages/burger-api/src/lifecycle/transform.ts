@@ -35,12 +35,6 @@ const RESERVED = new Set([
 ]);
 
 /**
- * Keys a `transform` factory may never claim — built-ins plus prototype
- * hazards. Exported so the JIT compiler shares the exact same guard.
- */
-export const TRANSFORM_RESERVED = RESERVED;
-
-/**
  * Every name a transform may never claim: the full `BurgerContext` prototype
  * (getters, methods, delegated `Request` members) plus the reserved names
  * above. Built once at module load.

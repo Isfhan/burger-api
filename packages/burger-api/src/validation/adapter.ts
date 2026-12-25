@@ -8,7 +8,7 @@
  * comes in. Schema-check logic lives in each adapter implementation.
  */
 
-import { z } from 'zod';
+import type { z } from 'zod';
 import type {
     SchemaInput,
     StandardSchemaV1,

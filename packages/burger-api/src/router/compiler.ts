@@ -1,3 +1,4 @@
+import { compileHookPlan } from '../lifecycle/pipeline.js';
 import type { RouteDefinition, RequestHandler } from '../types/index.js';
 import type { HTTPMethod, LowercaseHTTPMethod } from '../utils/routing.js';
 import { HTTP_METHODS } from '../utils/routing.js';
@@ -17,13 +18,11 @@ import {
 import { HTTPError } from '../errors/http-error.js';
 import {
     dispatchOnError,
-    executeHookPlanForHandler,
     globalErrorFinisher,
     hasGlobalResponseHooks,
     runGlobalResponseHooks,
 } from '../lifecycle/executor.js';
 import type { GlobalResponsePlan } from '../lifecycle/executor.js';
-import { compileJitHookPlan } from '../lifecycle/jit.js';
 import type {
     Hook,
     HookPlan,
@@ -121,13 +120,10 @@ export function buildGlobalResponsePlan(
 export class RouterCompiler {
     private debug?: boolean;
     private config: ValidatorConfig;
-    /** JIT HookPlan compilation (capability-gated; on unless `jit: false`). */
-    private jit: boolean;
 
-    constructor(debug?: boolean, config: ValidatorConfig = {}, jit = false) {
+    constructor(debug?: boolean, config: ValidatorConfig = {}) {
         this.debug = debug;
         this.config = config;
-        this.jit = jit;
     }
 
     compile(
@@ -334,7 +330,6 @@ export class RouterCompiler {
                 baseConfig,
                 methodConfigs,
                 this.config,
-                this.jit,
                 services,
                 ipHolder,
                 globalResponse
@@ -518,7 +513,6 @@ function buildRouteCores(
     config: Record<string, unknown> | undefined,
     methodConfigs: Record<string, Record<string, unknown>> | undefined,
     validatorBase: ValidatorConfig,
-    jit: boolean,
     services: BurgerServices,
     ipHolder: RequestIPHolder | undefined,
     globalResponse: GlobalResponsePlan
@@ -555,7 +549,6 @@ function buildRouteCores(
             isWildcard,
             staticRouteMeta,
             methodConfig,
-            jit,
             services,
             ipHolder,
             globalResponse
@@ -587,7 +580,6 @@ function buildRouteCores(
             isWildcard,
             staticRouteMeta,
             headConfig,
-            jit,
             services,
             ipHolder,
             globalResponse
@@ -828,7 +820,6 @@ function buildMethodCore(
     isWildcard: boolean,
     staticRouteMeta: RouteMeta | undefined,
     config: Record<string, unknown> | undefined,
-    jit: boolean,
     services: BurgerServices,
     ipHolder: RequestIPHolder | undefined,
     globalResponse: GlobalResponsePlan
@@ -1019,38 +1010,6 @@ function buildMethodCore(
         }
     };
 
-    // JIT state: undefined = not yet attempted, null = unavailable, otherwise
-    // the compiled dispatcher (lazily built on first hit so unused routes pay
-    // no startup cost).
-    let jitFn:
-        | ((
-              ctx: BurgerContext,
-              handler: RequestHandler,
-              method: string
-          ) => Response | Promise<Response>)
-        | null
-        | undefined;
-    const runPlan = (
-        ctx: BurgerContext,
-        handler: RequestHandler,
-        request: Request
-    ): Response | Promise<Response> => {
-        if (jit) {
-            if (jitFn === undefined) {
-                // The handler is passed for compile-time async analysis only;
-                // the generated function still receives it per request.
-                jitFn = compileJitHookPlan(plan, plan.debug, planHandler);
-            }
-            const compiled = jitFn;
-            if (compiled) {
-                // The compiled function stays synchronous when every step was
-                // provably sync — no `Promise.resolve` wrapper on that path.
-                return compiled(ctx, handler, request.method);
-            }
-        }
-        return executeHookPlanForHandler(ctx, plan, handler, request);
-    };
-
     const hasPlanStages =
         plan.transform !== undefined ||
         plan.validation !== undefined ||
@@ -1094,9 +1053,10 @@ function buildMethodCore(
         };
     }
 
+    const runPlan = compileHookPlan(plan, planHandler);
     return (request, ctxInit, prebuilt, env, executionCtx) => {
         const ctx = makeCtx(request, ctxInit, prebuilt, env, executionCtx);
-        const result = runPlan(ctx, planHandler, request);
+        const result = runPlan(ctx, request.method);
         // Sync-first exit: a synchronously resolved plan finishes without an
         // extra `.then` microtask.
         if (isThenable(result)) {

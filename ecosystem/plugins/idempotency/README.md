@@ -1,4 +1,4 @@
-# Idempotency Hook
+# Idempotency Plugin
 
 Makes state-changing requests idempotent with an `Idempotency-Key` header. The
 first request runs. A repeat with the same key gets the saved status, headers
@@ -11,7 +11,7 @@ and body with `Idempotency-Replayed: true`.
 - Same key while the first request still runs gets `409` with `Retry-After`
 - 5xx responses and thrown errors are not saved and release the key
 - `Set-Cookie` is never saved
-- Per-caller scoping using `ctx.user`, then `Authorization` and `Cookie`
+- Per-caller scoping using `ctx.user`, then `Authorization`, `Cookie` and `X-API-Key`
 - Key length and visible ASCII validation
 - Maximum saved body size with pass-through for larger or streaming responses
 - Async store interface with atomic `begin`; bounded expiring memory store
@@ -24,15 +24,17 @@ burger-api add idempotency
 
 ## Usage
 
-Wire it into `beforeRoute` so it runs after auth (`transform`) and after body
-validation, before the handler.
-
 ```typescript
-// src/hooks.ts
-import { idempotency } from '../ecosystem/hooks/idempotency/idempotency';
+// src/plugins.ts
+import type { PluginRegistrar } from 'burger-api';
+import { idempotency } from '../ecosystem/plugins/idempotency/idempotency';
 
-export const beforeRoute = [idempotency()];
+export default function (burger: PluginRegistrar) {
+    burger.usePlugin(idempotency());
+}
 ```
+
+It only acts on requests that send an `Idempotency-Key` header.
 
 Clients send a key with `POST` or `PATCH`:
 
@@ -49,16 +51,14 @@ and body returns the saved response and adds `Idempotency-Replayed: true`.
 ### Custom options
 
 ```typescript
-export const beforeRoute = [
+burger.usePlugin(
     idempotency({
         ttl: 3600,
-        header: 'Idempotency-Key',
-        required: true,
-        methods: ['POST', 'PATCH'],
-        maxBodySize: 1048576,
-        scope: (ctx) => ctx.headers.get('X-Tenant') ?? 'default',
-    }),
-];
+        methods: ['POST'],
+        // Include something only this caller has.
+        scope: (ctx) => String(ctx.user?.id),
+    })
+);
 ```
 
 ## Options
@@ -96,12 +96,12 @@ cookies; a replay does not send them.
 The store key combines the caller scope and the client key. One user can never
 receive another user's saved response.
 
-- If an auth plugin set `ctx.user`, the default scope is a stable hash of the
-  user object.
-- Otherwise the default scope is a hash of the `Authorization` and `Cookie`
-  headers.
-- Without a user or either header, all anonymous callers share one scope.
-  Send `Authorization`, `Cookie`, or use the `scope` option to separate them.
+- If an auth plugin set `ctx.user`, the scope is its `id` or `sub`, or the whole
+  user object when it has neither.
+- Otherwise it is a hash of the `Authorization`, `Cookie` and `X-API-Key` headers.
+- **Without any of these, all callers share one scope**: anyone who sends the same
+  key gets the saved response. If your app identifies callers another way, set
+  the `scope` option.
 
 ## Store interface
 
@@ -129,26 +129,13 @@ one operation. Return:
 in seconds. The default `MemoryIdempotencyStore` has `maxEntries` (default
 `1000`), evicts the oldest completed entry when full, and drops expired keys.
 
-## Hook order
+## Order
 
-Idempotency is a `beforeRoute` hook.
-
-- Auth plugins run in `transform`, before `beforeRoute`. Rejected auth
-  requests get `401` before the key is checked, and are not saved. Valid auth
-  sets `ctx.user`, so the default scope uses the authenticated user.
-- Body validation runs before `beforeRoute`. A validation failure gets `422`
-  before a key is claimed, so it is not saved; a retry with a corrected body
-  starts fresh.
-- Rate limiting in `onRequest` runs before idempotency, so replayed responses
-  count toward the limit.
-- When both are in `beforeRoute`, put `rateLimit()` before `idempotency()` to
-  count replays, or after it to let replays skip the limiter.
-- The hook reads the request body to fingerprint the method, path and body.
-  The body remains readable in the handler through `ctx.json()`, `ctx.text()`
-  and `ctx.arrayBuffer()`.
-- The response is saved from the handler response. Later `mapResponse` or
-  `onRequest` response hooks can still add headers to the live response and to
-  replays.
+- Auth plugins and body validation run first. A rejected request never reaches the
+  key, and a repeat is only answered after auth passed again.
+- Rate limiting in `onRequest` counts repeats too.
+- The handler can still read the body with `ctx.json()`, `ctx.text()` and
+  `ctx.arrayBuffer()`.
 
 ## Notes
 
@@ -158,8 +145,9 @@ Idempotency is a `beforeRoute` hook.
 - Streaming responses with `text/event-stream`, `multipart/x-mixed-replace` or
   `Transfer-Encoding`, and bodies over `maxBodySize`, pass through and release
   the key.
-- Thrown errors release the key before the error response is rendered, even
-  when an `onError` hook handles the error.
+- Thrown errors release the key, also when an `onError` hook handles them.
+- A retry must send exactly the same bytes. A multipart form built again gets a new
+  boundary, so it counts as a different request (`422`).
 - Response bodies are buffered once to save them. Keep handlers that return
   very large or unbounded streams out of idempotent routes or raise
   `maxBodySize` only as needed.

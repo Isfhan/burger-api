@@ -71,7 +71,7 @@ export const USAGE_HINTS: Record<
         stage: 'beforeRoute',
         call: "webhookSignature({ provider: 'github', secret: process.env.WEBHOOK_SECRET })",
     },
-    idempotency: { stage: 'beforeRoute', call: 'idempotency()' },
+    idempotency: { call: 'idempotency()' },
     'api-key': {
         call: "apiKey({ keys: (process.env.API_KEYS ?? '').split(',') })",
     },

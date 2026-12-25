@@ -201,8 +201,9 @@ export function webhookSignature(
         try {
             const rawBody = new Uint8Array(await ctx.arrayBuffer());
             valid = await verifyRequest(ctx, rawBody);
-        } catch {
-            valid = false;
+        } catch (error) {
+            // The caller only sees the 401, so say here what went wrong.
+            console.error('[burger-api/webhook-signature]', error);
         }
 
         if (!valid) {

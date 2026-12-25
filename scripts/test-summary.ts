@@ -125,6 +125,16 @@ const suites: Suite[] = [
         kind: 'tests',
     },
     {
+        label: 'sse',
+        cmd: ['bun', 'run', '--filter', 'burger-api', 'test:sse'],
+        kind: 'tests',
+    },
+    {
+        label: 'testing',
+        cmd: ['bun', 'run', '--filter', 'burger-api', 'test:testing'],
+        kind: 'tests',
+    },
+    {
         label: 'typecheck',
         cmd: ['bun', 'run', '--filter', 'burger-api', 'typecheck'],
         kind: 'typecheck',
