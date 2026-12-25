@@ -460,10 +460,10 @@ const clientCommand = new Command('client')
         success(`${rel(file)} written (${routes} route${routes === 1 ? '' : 's'})`);
         newline();
         header('How to use');
-        code("import { createClient } from 'burger-api/client';");
+        code("import { typeshake } from 'burger-api/client';");
         code(`import type { Api } from './${rel(file).replace(/\.ts$/, '')}';`);
         code('');
-        code("const api = createClient<Api>('http://localhost:4000');");
+        code("const api = typeshake<Api>('http://localhost:4000');");
         newline();
         info('Commit this file. "burger-api dev" keeps it up to date.');
         if (!hasClientExport(cwd)) {

@@ -1,8 +1,8 @@
-# Typed Client Reference
+# TypeShake (Typed Client) Reference
 
-`burger-api/client` calls your API with full types. Paths, params, query, body
-and response come from the route's `schema.ts`, so a wrong name is a type error
-in the frontend.
+TypeShake is the typed client in `burger-api/client`. It calls your API with full
+types. Paths, params, query, body and response come from the route's
+`schema.ts`, so a wrong name is a type error in the frontend.
 
 ## Setup
 
@@ -19,10 +19,10 @@ in the frontend.
 2. Add `burger-api` to the frontend and create the client:
 
    ```ts
-   import { createClient } from 'burger-api/client';
+   import { typeshake } from 'burger-api/client';
    import type { Api } from '../../api/src/client.gen';
 
-   export const api = createClient<Api>('http://localhost:4000');
+   export const api = typeshake<Api>('http://localhost:4000');
    ```
 
    Use `import type`, so no server code reaches the browser. The frontend must be
@@ -80,7 +80,7 @@ Name a type for props or variables with
 ## Client options
 
 ```ts
-const api = createClient<Api>('https://api.example.com', {
+const api = typeshake<Api>('https://api.example.com', {
     headers: () => ({ authorization: `Bearer ${getToken()}` }), // each request
     init: { credentials: 'include' },
 });
@@ -95,7 +95,7 @@ Use `''` as the URL when the API has the same origin. For another origin, add th
 import { createTestApp } from 'burger-api/testing';
 
 const app = createTestApp(burger);
-const api = createClient<Api>('http://localhost', { fetch: app.request });
+const api = typeshake<Api>('http://localhost', { fetch: app.request });
 ```
 
 ## JavaScript APIs

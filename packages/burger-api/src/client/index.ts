@@ -1,7 +1,8 @@
 /**
- * Typed client for BurgerAPI apps, for browsers and any runtime with `fetch`.
+ * TypeShake: the typed client for BurgerAPI apps, for browsers and any runtime
+ * with `fetch`.
  *
- * `createClient<Api>(baseUrl)` takes the `Api` type that
+ * `typeshake<Api>(baseUrl)` takes the `Api` type that
  * `burger-api generate client` writes. Paths, params, query, body and response
  * are then checked against the route schemas. This file must not import server
  * code: it ends up in frontend bundles.
@@ -21,7 +22,7 @@ export type {
 
 type HeadersInput = NonNullable<RequestInit['headers']>;
 
-/** Options for {@link createClient}. */
+/** Options for {@link typeshake}. */
 export interface ClientOptions {
     /**
      * Headers for every request. Pass a function to read a value that
@@ -165,10 +166,10 @@ async function readBody(response: Response): Promise<unknown> {
  * Creates a typed client.
  *
  * ```ts
- * import { createClient } from 'burger-api/client';
+ * import { typeshake } from 'burger-api/client';
  * import type { Api } from '../../api/src/client.gen';
  *
- * const api = createClient<Api>('http://localhost:4000');
+ * const api = typeshake<Api>('http://localhost:4000');
  * const { data, error } = await api.get('/api/users/:id', {
  *     params: { id: '1' },
  * });
@@ -179,7 +180,7 @@ async function readBody(response: Response): Promise<unknown> {
  *
  * @param baseUrl - where the API runs. Use `''` for the same origin.
  */
-export function createClient<TApi>(
+export function typeshake<TApi>(
     baseUrl: string,
     client: ClientOptions = {}
 ): ApiClient<TApi> {

@@ -129,7 +129,7 @@ validation.
 event, id, retry })` for `text/event-stream` responses with heartbeats,
 backpressure and cleanup. `burger-api/testing` exports
 `createTestApp(burger)` for in-process tests through `fetchHandler()`.
-`burger-api/client` exports `createClient<Api>(baseUrl, options?)` for frontends:
+`burger-api/client` exports `typeshake<Api>(baseUrl, options?)` for frontends:
 it must stay free of server imports. `Api` comes from `src/client.gen.ts`, which
 `burger-api generate client` creates and `dev` updates; it lists routes and points
 at each `schema.*` with `typeof import(...)`.

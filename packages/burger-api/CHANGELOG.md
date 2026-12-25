@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Typed client.** `createClient()` from `burger-api/client` calls your API from a
+- **TypeShake, a typed client.** `typeshake()` from `burger-api/client` calls your API from a
   frontend. Paths, params, query, body and response are typed from your
   `schema.ts` files. Create the types with `burger-api generate client`.
 

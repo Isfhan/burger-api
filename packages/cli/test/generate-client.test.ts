@@ -127,9 +127,9 @@ describe('generate client', () => {
     it('gives a frontend type errors for wrong names only', async () => {
         const dir = makeProject({
             'web/main.ts': [
-                "import { createClient } from 'burger-api/client';",
+                "import { typeshake } from 'burger-api/client';",
                 "import type { Api } from '../src/client.gen';",
-                "const api = createClient<Api>('');",
+                "const api = typeshake<Api>('');",
                 "const { data } = await api.get('/api/users/:id', { params: { id: '1' } });",
                 'data?.name;',
                 'data?.nmae;',
@@ -191,9 +191,9 @@ describe('large APIs', () => {
         expect((await runCli(['generate', 'client'], { cwd: dir })).exitCode).toBe(0);
 
         const head =
-            "import { createClient } from 'burger-api/client';\n" +
+            "import { typeshake } from 'burger-api/client';\n" +
             "import type { Api } from '../../src/client.gen';\n" +
-            "const api = createClient<Api>('');\n";
+            "const api = typeshake<Api>('');\n";
         const calls = (count: number) =>
             Array.from(
                 { length: count },

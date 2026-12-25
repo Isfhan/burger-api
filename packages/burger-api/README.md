@@ -122,7 +122,7 @@ Every project is ready for coding agents from the first command:
 - **WebSockets:** file-based routes under `src/websocket/`.
 - **Server-Sent Events:** stream `text/event-stream` responses with `sse`
   from `burger-api/sse`.
-- **Typed client:** call your API from a frontend with `createClient` from
+- **TypeShake, the typed client:** call your API from a frontend with `typeshake` from
   `burger-api/client`, typed from your schemas.
 - **Testing:** send requests through `fetchHandler()` with `createTestApp` from
   `burger-api/testing`.
@@ -187,16 +187,16 @@ encoded, and multi-line data becomes several `data:` lines. Line breaks in
   streams. Timeout hooks measure until the response starts, so they do not cut
   off a running stream.
 
-## Typed client
+## TypeShake: the typed client
 
 `burger-api generate client` writes `src/client.gen.ts`, and `burger-api dev` keeps
 it up to date. The frontend then gets types from your `schema.ts` files:
 
 ```ts
-import { createClient } from 'burger-api/client';
+import { typeshake } from 'burger-api/client';
 import type { Api } from '../../api/src/client.gen';
 
-const api = createClient<Api>('http://localhost:4000');
+const api = typeshake<Api>('http://localhost:4000');
 
 const { data, error } = await api.get('/api/users/:id', {
     params: { id: '1' },
