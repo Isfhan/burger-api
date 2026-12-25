@@ -246,9 +246,9 @@ function dataChanged(a: unknown, b: unknown): boolean {
  * burger.usePlugin(session());
  *
  * // With Redis store
- * import { RedisStore } from "./stores/redis";
+ * import { redisStore } from "./ecosystem/plugins/session/redis-store";
  * burger.usePlugin(session({
- *   store: new RedisStore({ url: process.env.REDIS_URL }),
+ *   store: redisStore({ url: process.env.REDIS_URL }),
  * }));
  * ```
  */

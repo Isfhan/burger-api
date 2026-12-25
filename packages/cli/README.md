@@ -190,7 +190,10 @@ burger-api add jwt-auth session
 ```
 
 `add` copies the code into your project's `ecosystem/` folder, so you can read
-and change it, and prints the code to wire it in:
+and change it, and prints the code to wire it in. Every top-level file in the
+package folder is copied, including optional store files such as
+`rate-limiter/redis-store.ts` and `session/sqlite-store.ts`; import a store
+file only when you need it:
 
 ```ts
 // src/hooks.ts

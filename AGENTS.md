@@ -132,11 +132,19 @@ backpressure and cleanup. `burger-api/testing` exports
 
 ```
 ecosystem/hooks/   # body-size-limiter, cache, compression, cors, csrf,
-                   # ip-filter, logger, rate-limiter, security-headers,
-                   # server-timing, timeout
+                   # ip-filter, logger, rate-limiter (+ redis-store,
+                   # sqlite-store), security-headers, server-timing, timeout
 ecosystem/plugins/ # api-key, basic-auth, env, jwt-auth, oidc, session
+                   # (+ redis-store, sqlite-store)
 ecosystem/skills/  # AI skills (burger-api)
 ```
+
+`burger-api add` copies every top-level file of a package, so extra files such
+as `rate-limiter/redis-store.ts` and `session/sqlite-store.ts` are installed
+without adding dependencies. A main hook or plugin file must never import
+`bun`, `bun:sqlite` or these store files; users import a store file only when
+they choose it, so apps using the default memory store stay portable to Node
+and Cloudflare Workers.
 
 **Auth:** ecosystem plugins under `ecosystem/plugins/` **only**, reading route
 `config.ts` (`auth: false` opts a route out). Auth plugins type `ctx.user` by

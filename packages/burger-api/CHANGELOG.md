@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- `rate-limiter` 0.2.0 adds a shared store option (`store?: RateLimitStore`)
+  with one atomic `hit(key, windowMs)` operation, plus `onStoreError`
+  (`'allow'` default or `'deny'`, logged at most once a minute, never sent to
+  the client). The default memory store is unchanged and synchronous.
+- `rate-limiter` and `session` 0.3.0 now ship optional `redis-store.ts` and
+  `sqlite-store.ts` files (`redisStore()`, `sqliteStore()`). Redis uses Lua
+  `EVAL` for atomic rate limit hits with expiry; SQLite uses WAL, a busy
+  timeout, one atomic UPSERT with RETURNING, and bounded expired-row cleanup.
+  Session expiry is handled by the stores, and rotation/logout delete the old
+  entry. The main hook and plugin files never import the store files, so Node
+  and Cloudflare Workers stay unaffected unless a store is imported.
+- The ecosystem hooks and plugins READMEs, agent docs and ecosystem example
+  list the shared stores.
 - **Server-Sent Events:** new `burger-api/sse` subpath exports `sse(ctx,
   source, options?)` and `event({ data, event, id, retry })`. It streams
   `text/event-stream` responses from async iterables or writer functions with
