@@ -21,7 +21,7 @@ export interface SqliteStoreOptions {
 
 export interface SqliteRateLimitStore extends RateLimitStore {
     /** Undo one hit atomically. */
-    decrement(key: string): Promise<void>;
+    decrement(key: string, resetAt: number): Promise<void>;
 
     /** Close the database opened by this store. An existing one stays open. */
     close(): void;
@@ -95,8 +95,8 @@ export function sqliteStore(
              LIMIT ?2
          )`
     );
-    const decrementStmt = db.query<unknown, [string]>(
-        'UPDATE rate_limits SET count = MAX(count - 1, 0) WHERE key = ?1'
+    const decrementStmt = db.query<unknown, [string, number]>(
+        'UPDATE rate_limits SET count = MAX(count - 1, 0) WHERE key = ?1 AND reset_at = ?2'
     );
 
     let closed = false;
@@ -124,8 +124,8 @@ export function sqliteStore(
             return { count: row.count, resetAt: row.reset_at };
         },
 
-        async decrement(key: string): Promise<void> {
-            decrementStmt.run(`${prefix}${key}`);
+        async decrement(key: string, resetAt: number): Promise<void> {
+            decrementStmt.run(`${prefix}${key}`, resetAt);
         },
 
         close(): void {

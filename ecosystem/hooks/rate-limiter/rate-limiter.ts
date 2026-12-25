@@ -24,9 +24,10 @@ export interface RateLimitStore {
     /**
      * Optional. Undo one hit, used by `skipFailedRequests` and
      * `skipSuccessfulRequests`. The bundled Redis and SQLite stores implement
-     * it atomically.
+     * it atomically. `resetAt` is what `hit` returned: when that window is
+     * over, nothing may change, or the next window would allow extra requests.
      */
-    decrement?(key: string): Promise<void> | void;
+    decrement?(key: string, resetAt: number): Promise<void> | void;
 }
 
 /**
@@ -329,7 +330,7 @@ export function rateLimit(options: RateLimiterOptions = {}): (ctx: BurgerContext
                         currentCount = memoryRecord.count;
                     } else if (customStore?.decrement) {
                         try {
-                            await customStore.decrement(key);
+                            await customStore.decrement(key, resetTime);
                             currentCount = Math.max(0, count - 1);
                         } catch (err) {
                             reportStoreError(err);

@@ -41,7 +41,7 @@ export interface RedisStoreOptions {
 
 export interface RedisRateLimitStore extends RateLimitStore {
     /** Undo one hit atomically. */
-    decrement(key: string): Promise<void>;
+    decrement(key: string, resetAt: number): Promise<void>;
 
     /** Close the client created by this store. An existing client stays open. */
     close(): void;
@@ -60,9 +60,11 @@ return {count, ttl}
 `;
 
 // DECR keeps the existing TTL and never creates a key without an expiry.
+// ARGV[1] is the time left in the window that was counted. A key that lives
+// longer belongs to a newer window and is left alone.
 const DECREMENT_SCRIPT = `
 local current = tonumber(redis.call('GET', KEYS[1]) or '0')
-if current <= 0 then
+if current <= 0 or redis.call('PTTL', KEYS[1]) > tonumber(ARGV[1]) then
     return 0
 end
 return redis.call('DECR', KEYS[1])
@@ -171,9 +173,18 @@ export function redisStore(
             return { count, resetAt: Date.now() + Math.max(0, ttl) };
         },
 
-        async decrement(key: string): Promise<void> {
+        async decrement(key: string, resetAt: number): Promise<void> {
+            const left = resetAt - Date.now();
+            if (left <= 0) return;
             await run(() =>
-                client.eval(DECREMENT_SCRIPT, 1, `${prefix}${key}`)
+                client.eval(
+                    DECREMENT_SCRIPT,
+                    1,
+                    `${prefix}${key}`,
+                    // `resetAt` includes the time the answer took to arrive, so
+                    // it is never earlier than the real end. Allow for rounding.
+                    Math.ceil(left) + 1
+                )
             );
         },
 

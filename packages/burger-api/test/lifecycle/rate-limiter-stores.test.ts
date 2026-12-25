@@ -414,6 +414,7 @@ class FakeRateLimitRedis implements RedisRateLimitClient {
             if (!entry || entry.expiresAt <= Date.now() || entry.count <= 0) {
                 return 0;
             }
+            if (entry.expiresAt - Date.now() > Number(args[1])) return 0;
             entry.count--;
             return entry.count;
         }
@@ -441,7 +442,7 @@ describe('rate-limiter Redis store (fake client)', () => {
         expect(second.count).toBe(2);
         expect(Math.abs(second.resetAt - first.resetAt)).toBeLessThan(5);
 
-        await store.decrement('client');
+        await store.decrement('client', second.resetAt);
         expect(fake.calls[2]!.script).toContain('DECR');
         expect(fake.calls[2]!.args).toEqual(['app:client']);
         expect((await store.hit('client', 5000)).count).toBe(2);
@@ -563,6 +564,41 @@ describe('Redis going down', () => {
     });
 });
 
+describe('undoing a hit after its window ended', () => {
+    // A slow request can finish in the next window. Lowering that count would
+    // allow extra requests.
+    const check = async (
+        store: Required<RateLimitStore>,
+        windowMs: number
+    ): Promise<void> => {
+        const key = crypto.randomUUID();
+        const old = await store.hit(key, windowMs);
+        await Bun.sleep(windowMs + 20);
+        expect((await store.hit(key, 5000)).count).toBe(1);
+        await store.decrement(key, old.resetAt);
+        // Also with a clock that says the old window is just about to end.
+        await store.decrement(key, Date.now() + 5);
+        expect((await store.hit(key, 5000)).count).toBe(2);
+    };
+
+    it('changes nothing in SQLite', async () => {
+        const store = sqliteStore();
+        await check(store as Required<RateLimitStore>, 40);
+        store.close();
+    });
+
+    it('changes nothing in Redis (fake client)', async () => {
+        const store = redisStore({ client: new FakeRateLimitRedis() });
+        await check(store as Required<RateLimitStore>, 40);
+    });
+
+    it.skipIf(!process.env.REDIS_URL)('changes nothing in Redis', async () => {
+        const store = redisStore({ url: process.env.REDIS_URL });
+        await check(store as Required<RateLimitStore>, 40);
+        store.close();
+    });
+});
+
 describe('sqliteStore with an existing database', () => {
     it('leaves it open on close()', () => {
         const db = new Database(':memory:');
@@ -591,7 +627,7 @@ describe.skipIf(!REDIS_URL)('rate-limiter Redis store (REDIS_URL)', () => {
             expect(second.count).toBe(2);
             expect(await client.pttl(prefix + hashed)).toBeGreaterThan(0);
 
-            await store.decrement(hashed);
+            await store.decrement(hashed, second.resetAt);
             expect((await store.hit(hashed, 5000)).count).toBe(2);
             expect(await client.pttl(prefix + hashed)).toBeGreaterThan(0);
         } finally {

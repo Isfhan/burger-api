@@ -187,11 +187,12 @@ interface RateLimitStore {
         key: string,
         windowMs: number
     ): Promise<{ count: number; resetAt: number }>;
-    decrement?(key: string): Promise<void> | void;
+    decrement?(key: string, resetAt: number): Promise<void> | void;
 }
 ```
 
-`hit` must be atomic. `decrement` is optional and used by
+`hit` must be atomic. `decrement` must change nothing when the window that ends at
+`resetAt` is over. It is optional and used by
 `skipFailedRequests` / `skipSuccessfulRequests` to undo one hit; the bundled
 Redis and SQLite stores implement it. Keys passed to the store are already
 hashed with SHA-256 and include the store's `prefix`.
