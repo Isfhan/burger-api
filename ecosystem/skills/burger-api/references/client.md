@@ -101,4 +101,4 @@ const api = onetype<Api>('http://localhost', { fetch: app.request });
 ## JavaScript APIs
 
 It works with `schema.js` too. Set `allowJs: true` in the frontend's
-`tsconfig.json`, or the types are `any`.
+`tsconfig.json`, or TypeScript reports that it cannot find the types.
