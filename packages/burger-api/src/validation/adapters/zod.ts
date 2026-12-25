@@ -6,7 +6,7 @@
  * Delegates validation to `safeParse` and leaves coercion to the coercer.
  */
 
-import { z } from 'zod';
+import type { z } from 'zod';
 import type {
     SchemaInput,
     ValidationSlot,
@@ -75,7 +75,10 @@ export const ZodAdapter: ValidatorAdapter = {
         const zodSchema = schema as z.ZodTypeAny;
         let fingerprint: string;
         try {
-            fingerprint = JSON.stringify(z.toJSONSchema(zodSchema));
+            // The schema's own method: loading Zod here would slow the startup of
+            // apps without schemas. Schemas without it (zod/mini) throw and get
+            // an id below.
+            fingerprint = JSON.stringify(zodSchema.toJSONSchema());
         } catch {
             // No computable fingerprint (transforms, dates, custom, bigint):
             // key by object identity so distinct schemas can never share.

@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, beforeAll } from 'bun:test';
 import { Burger } from '../../src/index';
-import { executeHookPlan } from '../../src/lifecycle/executor';
+import { runPlan } from './run-plan';
 import type { HookPlan } from '../../src/lifecycle/types';
 import { BurgerContext } from '../../src/context/context';
 import type { EnvFetchHandler } from '../../src/types/index';
@@ -92,15 +92,14 @@ describe('error rendering', () => {
         const ctx = BurgerContext.create(new Request('http://h/test'), {
             route: { path: '/test', pattern: '/test' },
         });
-        await executeHookPlan(
+        await runPlan(
             ctx,
             plan,
             {
                 GET: () => {
                     throw { status: 418, message: 'teapot' };
                 },
-            },
-            new Request('http://h/test')
+            }
         );
         expect(captured).toEqual({ status: 418, message: 'teapot' });
         expect((captured as Record<string, unknown>).status).toBe(418);

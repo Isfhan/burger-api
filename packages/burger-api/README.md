@@ -119,12 +119,124 @@ Every project is ready for coding agents from the first command:
 - **Plugins and providers:** add hooks with `burger.usePlugin()`, share services
   with `burger.provide()`.
 - **WebSockets:** file-based routes under `src/websocket/`.
+- **Server-Sent Events:** stream `text/event-stream` responses with `sse`
+  from `burger-api/sse`.
+- **Testing:** send requests through `fetchHandler()` with `createTestApp` from
+  `burger-api/testing`.
 - **Pages:** HTML pages and static assets under `src/pages/`.
 - **Deploy anywhere:** `app.serve()` on Bun, `toFetchHandler(app)` for
   Cloudflare Workers, Deno and Vercel, and
   [`@burger-api/node-server`](https://www.npmjs.com/package/@burger-api/node-server)
   for Node.
 - **JavaScript is first-class:** the same conventions in `.js` and `.mjs`.
+
+## Server-Sent Events
+
+`burger-api/sse` streams Server-Sent Events from a route handler. `sse(ctx,
+source, options?)` returns a standard `Response` with `text/event-stream`.
+
+```ts
+// src/api/events/route.ts
+import type { BurgerContext } from 'burger-api';
+import { event, sse } from 'burger-api/sse';
+
+export async function GET(ctx: BurgerContext) {
+    return sse(ctx, async function* () {
+        yield 'hello';
+        yield event({ data: { count: 1 }, event: 'update', id: '1' });
+    });
+}
+```
+
+`source` can also be a writer function:
+
+```ts
+export async function POST(ctx: BurgerContext) {
+    return sse(ctx, async (stream) => {
+        await stream.send({ data: { ok: true } });
+        await stream.comment('working');
+        stream.close();
+    });
+}
+```
+
+A plain item in an iterable is one event's data. Use the `event({ data,
+event, id, retry })` helper to set other fields. Non-string data is JSON
+encoded, and multi-line data becomes several `data:` lines. Line breaks in
+`event` or `id`, and NUL in `id`, throw instead of injecting an event.
+
+### Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `heartbeat` | `false \| number` | `15` | Seconds between `: heartbeat` comments. Set `false` to disable. |
+| `debug` | `boolean` | app debug or `NODE_ENV === 'development'` | Include the real source error message in the `error` event. |
+
+### Notes
+
+- When the client leaves, `stream.signal` aborts, the iterator's `return()` is
+  called and the heartbeat timer is cleared.
+- The stream respects backpressure and does not pull items faster than the
+  client reads.
+- A source error is logged and sent as `event: error`. Production sends a
+  generic message; debug mode sends the real error message.
+- `ctx.set` headers and cookies apply to the response. Compression skips event
+  streams. Timeout hooks measure until the response starts, so they do not cut
+  off a running stream.
+
+## Testing
+
+`createTestApp` from `burger-api/testing` sends requests in process through
+`fetchHandler()`, with no port. It accepts a `Burger` or a promise of one.
+
+```ts
+// test/app.test.ts
+import { describe, it, expect } from 'bun:test';
+import { Burger } from 'burger-api';
+import { createTestApp } from 'burger-api/testing';
+
+// File-based routes from src/api (e.g. src/api/users/route.ts)
+const fileApp = createTestApp(new Burger({ apiDir: './src/api' }));
+
+// Inline apiRoutes
+const routesApp = createTestApp(
+    new Burger({
+        apiRoutes: [
+            {
+                path: '/api/health',
+                handlers: { GET: () => Response.json({ ok: true }) },
+            },
+        ],
+    })
+);
+
+describe('file routes', () => {
+    it('creates a user', async () => {
+        const res = await fileApp.post('/api/users', { name: 'Ada' });
+        expect(res.status).toBe(201);
+        expect(await fileApp.json<{ name: string }>(res)).toEqual({
+            name: 'Ada',
+        });
+    });
+});
+
+describe('apiRoutes', () => {
+    it('serves health', async () => {
+        const res = await routesApp.get('/api/health');
+        expect(res.status).toBe(200);
+        expect(await routesApp.json<{ ok: boolean }>(res)).toEqual({
+            ok: true,
+        });
+    });
+});
+```
+
+`app.get(path, init?)`, `app.post` / `app.put` / `app.patch` / `app.delete(path,
+body?, init?)` and `app.request(path, init?)` each return a real `Response`.
+Plain objects and arrays are sent as JSON with `content-type: application/json`
+(an explicit content type wins). `FormData`, strings, `Blob`, `URLSearchParams`
+and other bodies are sent as is. `app.json<T>(response)` and `app.json<T>(path,
+init?)` read JSON with a type.
 
 ## Ecosystem
 

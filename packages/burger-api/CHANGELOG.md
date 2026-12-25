@@ -15,6 +15,22 @@
   and Cloudflare Workers stay unaffected unless a store is imported.
 - The ecosystem hooks and plugins READMEs, agent docs and ecosystem example
   list the shared stores.
+- **Server-Sent Events:** new `burger-api/sse` subpath exports `sse(ctx,
+  source, options?)` and `event({ data, event, id, retry })`. It streams
+  `text/event-stream` responses from async iterables or writer functions with
+  heartbeats, backpressure, cleanup when the client leaves and safe error
+  events.
+- **Testing:** new `burger-api/testing` subpath exports `createTestApp(burger)`
+  for in-process requests through `fetchHandler()` with no port. It includes
+  `get`, `post`, `put`, `patch`, `delete`, `request` and `json<T>()` helpers.
+  Plain objects and arrays are sent as JSON; other body types are sent as is.
+- Package docs and the bundled agent references document both helpers.
+- **Faster routes with hooks**, in normal and compiled apps and on Cloudflare
+  Workers. Hooks now run the same way on every runtime. The internal `jit`
+  option has no effect any more.
+- **Faster startup.** The OpenAPI document is built on the first visit to
+  `/docs` or `/openapi.json` (in dev, still at startup), and Zod is only loaded
+  when your app uses it.
 - New ecosystem hooks: `csrf` for state-changing request protection,
   `ip-filter` for IPv4/IPv6 allow and deny lists, and `server-timing` for
   `Server-Timing` headers with named spans. Each has tests in `test/ecosystem`.
