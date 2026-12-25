@@ -1,0 +1,16 @@
+{
+  "name": "@burger-api/hook-ip-filter",
+  "version": "0.1.0",
+  "description": "IP allow and deny filter hook for BurgerAPI",
+  "main": "ip-filter.ts",
+  "type": "module",
+  "peerDependencies": {
+    "burger-api": ">=1.0.0-beta"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/burger-api/burger-api",
+    "directory": "ecosystem/hooks/ip-filter"
+  }
+}
