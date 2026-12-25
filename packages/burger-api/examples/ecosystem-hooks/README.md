@@ -1,6 +1,6 @@
 # Ecosystem Hooks Example
 
-All 8 official hooks from `ecosystem/hooks/`, wired as global hooks in
+All 9 official hooks from `ecosystem/hooks/`, wired as global hooks in
 `src/hooks.ts`.
 
 ## Hooks
@@ -15,6 +15,7 @@ All 8 official hooks from `ecosystem/hooks/`, wired as global hooks in
 | `timeout` | Request timeout | `beforeRoute` |
 | `body-size-limiter` | Request body size limit | `beforeRoute` |
 | `cache` | Cache-Control headers (`noCache()`) | `beforeRoute` |
+| `health-check` | Live and ready endpoints (`/livez`, `/readyz`) | `onRequest` |
 
 `cors` runs in `onRequest` (before routing) so it can answer `OPTIONS`
 preflight requests. Auth lives in `ecosystem/plugins/` (see

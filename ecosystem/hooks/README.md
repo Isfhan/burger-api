@@ -24,6 +24,7 @@ separate middleware layer: hooks are the lifecycle.
 | [**Timeout**](./timeout/) `requestTimeout(options)` | `beforeRoute` | Replace slow responses with `408` |
 | [**Cache Control**](./cache/) `cacheControl()` / `noCache()` / `publicCache()` / `privateCache()` / `immutableCache()` / `cdnCache()` | `beforeRoute` | HTTP caching headers |
 | [**Body Size Limiter**](./body-size-limiter/) `bodySizeLimiter(options)` | `onRequest` / `beforeRoute` | Request body size limits |
+| [**Health Check**](./health-check/) `healthCheck(options)` | `onRequest` | Live and ready endpoints |
 
 ## Quick Start
 
@@ -91,7 +92,7 @@ Every hook receives `(ctx: BurgerContext)` (`onError` receives
 - `rateLimit()` and `bodySizeLimiter()` belong in `onRequest` when you want
   them to cover unmatched paths and run before body validation. They also
   work in `beforeRoute`.
-- `logger()`, `compress()` and `securityHeaders()` belong in `onRequest`: it
+- `logger()`, `compress()`, `securityHeaders()` and `healthCheck()` belong in `onRequest`: it
   runs for every request, so their response mappers also cover 404, 405,
   validation errors and `onError` responses, and see the final status.
 - Cache presets and `requestTimeout()` return response transforms. Wire them

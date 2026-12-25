@@ -1,5 +1,10 @@
 # Changelog: @burger-api/cli
 
+## Unreleased
+
+- `burger-api add health-check` prints an `onRequest` `healthCheck()` hint,
+  and `doctor` knows the hook's `0.1.0` version.
+
 ## 1.0.0-beta.11 (December 24, 2026)
 
 - `build --compile` and `build:exec` have two new options. Both need Bun 1.5:

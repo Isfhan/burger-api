@@ -10,6 +10,7 @@ export async function GET() {
             'timeout',
             'body-size-limiter',
             'cache (no-cache)',
+            'health-check',
         ],
     });
 }

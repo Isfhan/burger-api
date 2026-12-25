@@ -8,6 +8,16 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import net from 'node:net';
+import { spawn } from 'node:child_process';
+import {
+    existsSync,
+    mkdtempSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Burger } from 'burger-api';
 import type { RouteDefinition } from 'burger-api';
 import { serve } from '../dist/src/index.js';
@@ -568,3 +578,320 @@ describe('serve() — form bodies', () => {
         }
     });
 });
+
+describe('serve() — shutdown options', () => {
+    test('shutdown: false installs no signal handlers', async () => {
+        const beforeTerm = process.listenerCount('SIGTERM');
+        const beforeInt = process.listenerCount('SIGINT');
+        const app = new Burger({ apiRoutes });
+        const server = serve(app, { port: 0, shutdown: false });
+        try {
+            await new Promise<void>((res) => server.once('listening', () => res()));
+            assert.equal(process.listenerCount('SIGTERM'), beforeTerm);
+            assert.equal(process.listenerCount('SIGINT'), beforeInt);
+        } finally {
+            await new Promise<void>((res) => server.close(() => res()));
+        }
+        assert.equal(process.listenerCount('SIGTERM'), beforeTerm);
+    });
+
+    test('installs signal handlers and removes them when the server closes', async () => {
+        const beforeTerm = process.listenerCount('SIGTERM');
+        const beforeInt = process.listenerCount('SIGINT');
+        const app = new Burger({ apiRoutes });
+        const server = serve(app, { port: 0 });
+        try {
+            await new Promise<void>((res) => server.once('listening', () => res()));
+            assert.equal(process.listenerCount('SIGTERM'), beforeTerm + 1);
+            assert.equal(process.listenerCount('SIGINT'), beforeInt + 1);
+        } finally {
+            await new Promise<void>((res) => server.close(() => res()));
+        }
+        assert.equal(process.listenerCount('SIGTERM'), beforeTerm);
+        assert.equal(process.listenerCount('SIGINT'), beforeInt);
+    });
+
+    test('rejects invalid shutdown timing at startup', () => {
+        const app = new Burger({ apiRoutes });
+        assert.throws(
+            () => serve(app, { port: 0, shutdown: { timeout: -1 } }),
+            /\[burger-api\] Invalid shutdown\.timeout/
+        );
+        assert.throws(
+            () => serve(app, { port: 0, shutdown: { delay: Number.NaN } }),
+            /\[burger-api\] Invalid shutdown\.delay/
+        );
+    });
+});
+
+const repoRoot = resolve(
+    dirname(fileURLToPath(import.meta.url)),
+    '..',
+    '..',
+    '..'
+);
+const coreEntry = pathToFileURL(
+    join(repoRoot, 'packages', 'burger-api', 'dist', 'src', 'index.js')
+).href;
+const nodeServerEntry = pathToFileURL(
+    join(repoRoot, 'packages', 'node-server', 'dist', 'src', 'index.js')
+).href;
+
+function makeChildScript(body: string): string {
+    return [
+        `import { Burger } from ${JSON.stringify(coreEntry)};`,
+        "import { serve } from " + JSON.stringify(nodeServerEntry) + ';',
+        "import { writeFileSync } from 'node:fs';",
+        'const port = Number(process.env.PORT);',
+        'const marker = process.env.MARKER;',
+        body,
+    ].join('\n');
+}
+
+async function startChild(script: string, env: Record<string, string>) {
+    const dir = mkdtempSync(join(tmpdir(), 'burger-node-shutdown-'));
+    const file = join(dir, 'app.mjs');
+    writeFileSync(file, script);
+    const child = spawn(process.execPath, [file], {
+        cwd: dir,
+        env: { ...process.env, ...env },
+        stdio: 'pipe',
+    });
+    let output = '';
+    child.stdout?.on('data', (chunk) => {
+        output += String(chunk);
+    });
+    child.stderr?.on('data', (chunk) => {
+        output += String(chunk);
+    });
+    const exited = new Promise<number | null>((resolveExit) => {
+        child.once('exit', (code) => resolveExit(code));
+    });
+    const cleanup = async () => {
+        try {
+            child.kill('SIGKILL');
+        } catch {
+            // Already exited.
+        }
+        await exited.catch(() => {});
+        rmSync(dir, { recursive: true, force: true });
+    };
+    return { child, dir, exited, cleanup, output: () => output };
+}
+
+async function waitForChildReady(
+    base: string,
+    exited: Promise<number | null>
+): Promise<void> {
+    let exitedEarly = false;
+    void exited.then(() => {
+        exitedEarly = true;
+    });
+    const deadline = Date.now() + 10_000;
+    while (Date.now() < deadline) {
+        if (exitedEarly) {
+            throw new Error('child exited early');
+        }
+        try {
+            const res = await fetch(`${base}/api/fast`);
+            if (res.ok) return;
+        } catch {
+            // Not listening yet.
+        }
+        await new Promise((r) => setTimeout(r, 50));
+    }
+    throw new Error('child did not become ready');
+}
+
+const describeSignals = process.platform === 'win32' ? describe.skip : describe;
+
+describeSignals(
+    'serve() — signal shutdown',
+    () => {
+        test('completes a running response, runs cleanup, and exits 0 on SIGTERM', async () => {
+            const port = await getFreePort();
+            const marker = join(tmpdir(), `burger-node-marker-${Date.now()}`);
+            const script = makeChildScript(
+                [
+                    'const app = new Burger({',
+                    '    apiRoutes: [',
+                    "        { path: '/api/fast', handlers: { GET: () => new Response('ready') } },",
+                    "        { path: '/api/slow', handlers: { GET: async () => {",
+                    '            await new Promise((r) => setTimeout(r, 500));',
+                    "            return new Response('complete');",
+                    '        } } },',
+                    '    ],',
+                    '});',
+                    "app.provide('svc', 'ok', { onStop: () => { if (marker) writeFileSync(marker, 'stopped'); } });",
+                    "serve(app, { port, shutdown: { timeout: 5 } });",
+                ].join('\n')
+            );
+            const child = await startChild(script, {
+                PORT: String(port),
+                MARKER: marker,
+            });
+            try {
+                const base = `http://127.0.0.1:${port}`;
+                await waitForChildReady(base, child.exited);
+                const slow = fetch(`${base}/api/slow`);
+                await new Promise((r) => setTimeout(r, 120));
+                child.child.kill('SIGTERM');
+                const res = await slow;
+                assert.equal(await res.text(), 'complete');
+                assert.equal(await child.exited, 0);
+                assert.equal(existsSync(marker), true);
+            } catch (err) {
+                throw new Error(
+                    `${err instanceof Error ? err.message : String(err)}\n${child.output()}`
+                );
+            } finally {
+                await child.cleanup();
+                rmSync(marker, { force: true });
+            }
+        });
+
+        test('closes open WebSockets with code 1001', async () => {
+            const port = await getFreePort();
+            const script = makeChildScript(
+                [
+                    'const app = new Burger({',
+                    '    apiRoutes: [',
+                    "        { path: '/api/fast', handlers: { GET: () => new Response('ready') } },",
+                    '    ],',
+                    '    wsRoutes: [',
+                    "        { path: '/ws', handlers: { message(ws, msg) { ws.sendText(String(msg)); } } },",
+                    '    ],',
+                    '});',
+                    'serve(app, { port, shutdown: { timeout: 5 } });',
+                ].join('\n')
+            );
+            const child = await startChild(script, { PORT: String(port) });
+            try {
+                const base = `http://127.0.0.1:${port}`;
+                await waitForChildReady(base, child.exited);
+                const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+                await new Promise<void>((res, rej) => {
+                    ws.onopen = () => res();
+                    ws.onerror = () => rej(new Error('ws open failed'));
+                });
+                const closed = new Promise<number>((res) => {
+                    ws.onclose = (event) => res(event.code);
+                });
+                child.child.kill('SIGTERM');
+                const code = await Promise.race([
+                    closed,
+                    new Promise<number>((res) =>
+                        setTimeout(() => res(-1), 3000)
+                    ),
+                ]);
+                assert.equal(code, 1001);
+                assert.equal(await child.exited, 0);
+            } catch (err) {
+                throw new Error(
+                    `${err instanceof Error ? err.message : String(err)}\n${child.output()}`
+                );
+            } finally {
+                await child.cleanup();
+            }
+        });
+
+        test('does not wait for an idle keep-alive connection', async () => {
+            const port = await getFreePort();
+            const script = makeChildScript(
+                [
+                    'const app = new Burger({',
+                    '    apiRoutes: [',
+                    "        { path: '/api/fast', handlers: { GET: () => new Response('ready') } },",
+                    '    ],',
+                    '});',
+                    'serve(app, { port, shutdown: { timeout: 5 } });',
+                ].join('\n')
+            );
+            const child = await startChild(script, { PORT: String(port) });
+            let socket: net.Socket | undefined;
+            try {
+                const base = `http://127.0.0.1:${port}`;
+                await waitForChildReady(base, child.exited);
+                socket = net.connect(port, '127.0.0.1');
+                await new Promise<void>((res, rej) => {
+                    socket!.once('connect', () => res());
+                    socket!.once('error', rej);
+                });
+                await new Promise<void>((res) => {
+                    let data = '';
+                    socket!.on('data', (chunk) => {
+                        data += chunk.toString();
+                        if (data.includes('ready')) res();
+                    });
+                    socket!.write(
+                        'GET /api/fast HTTP/1.1\r\nHost: localhost\r\nConnection: keep-alive\r\n\r\n'
+                    );
+                });
+                const started = Date.now();
+                child.child.kill('SIGTERM');
+                assert.equal(await child.exited, 0);
+                assert.ok(Date.now() - started < 1000);
+            } catch (err) {
+                throw new Error(
+                    `${err instanceof Error ? err.message : String(err)}\n${child.output()}`
+                );
+            } finally {
+                socket?.destroy();
+                await child.cleanup();
+            }
+        });
+
+        test('forces close and exits 1 after the timeout', async () => {
+            const port = await getFreePort();
+            const script = makeChildScript(
+                [
+                    'const app = new Burger({',
+                    '    apiRoutes: [',
+                    "        { path: '/api/fast', handlers: { GET: () => new Response('ready') } },",
+                    "        { path: '/api/slow', handlers: { GET: async () => {",
+                    '            await new Promise((r) => setTimeout(r, 2000));',
+                    "            return new Response('late');",
+                    '        } } },',
+                    '    ],',
+                    '});',
+                    'serve(app, { port, shutdown: { timeout: 0.2 } });',
+                ].join('\n')
+            );
+            const child = await startChild(script, { PORT: String(port) });
+            try {
+                const base = `http://127.0.0.1:${port}`;
+                await waitForChildReady(base, child.exited);
+                const slow = fetch(`${base}/api/slow`).catch(() => null);
+                await new Promise((r) => setTimeout(r, 120));
+                const started = Date.now();
+                child.child.kill('SIGTERM');
+                assert.equal(await child.exited, 1);
+                assert.ok(Date.now() - started < 1500);
+                await slow;
+            } catch (err) {
+                throw new Error(
+                    `${err instanceof Error ? err.message : String(err)}\n${child.output()}`
+                );
+            } finally {
+                await child.cleanup();
+            }
+        });
+    }
+);
+
+async function getFreePort(): Promise<number> {
+    return await new Promise((resolvePort, reject) => {
+        const server = net.createServer();
+        server.on('error', reject);
+        server.listen(0, '127.0.0.1', () => {
+            const address = server.address();
+            if (!address || typeof address === 'string') {
+                server.close();
+                reject(new Error('Failed to get port'));
+                return;
+            }
+            const { port } = address;
+            server.close((err) => (err ? reject(err) : resolvePort(port)));
+        });
+    });
+}

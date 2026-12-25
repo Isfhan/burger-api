@@ -107,6 +107,8 @@ export interface PublishSource {
  */
 export interface RequestIPHolder {
     server?: RequestIPSource & Partial<PublishSource>;
+    /** Per-app shutdown flag, read lazily by `ctx.isStopping`. */
+    stopState?: { stopping: boolean };
 }
 
 /**
@@ -444,6 +446,14 @@ export class BurgerContext<TRoute = unknown> {
             this._ipHolder = ipHolder;
         }
         return this;
+    }
+
+    /**
+     * True once the app is shutting down after `stop()` or a termination
+     * signal. Per app, not process-wide; reads the flag without allocating.
+     */
+    get isStopping(): boolean {
+        return this._ipHolder?.stopState?.stopping === true;
     }
 
     /** Lazily parsed query record. Parsed once on first access, then cached. */

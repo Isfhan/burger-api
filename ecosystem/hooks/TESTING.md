@@ -447,6 +447,40 @@ curl -i -X POST http://localhost:4000/api/test \
 
 ---
 
+### 9. Health Check Hook
+
+**Setup:**
+
+```typescript
+// src/hooks.ts
+import { healthCheck } from '../ecosystem/hooks/health-check/health-check';
+
+export const onRequest = [
+    healthCheck({
+        checks: {
+            db: () => true,
+        },
+    }),
+];
+```
+
+**Test Commands:**
+
+```bash
+curl -i http://localhost:4000/livez
+curl -i http://localhost:4000/readyz
+curl -i -X POST http://localhost:4000/readyz
+```
+
+**Expected Results:**
+
+- `/livez` returns `200` even while the app is stopping
+- `/readyz` returns `200` when every check passes and `503` when one fails or the app is stopping
+- Health responses include `Cache-Control: no-store`
+- `POST` returns `405` with `Allow: GET, HEAD`
+
+---
+
 ## Testing Multiple Hooks Together
 
 **Complete Setup:**

@@ -128,10 +128,11 @@ Available via `burger-api add <name>`: these are **hook factories** wired into `
 | timeout | Request timeout |
 | cache | HTTP caching headers |
 | body-size-limiter | Request body size limits |
+| health-check | Live and ready endpoints |
 
-Register `logger`, `security-headers` and `compression` in `onRequest`: it runs
-for every request, so their response mappers also cover 404, 405, validation
-errors and `onError` responses, and see the final status.
+Register `health-check`, `logger`, `security-headers` and `compression` in
+`onRequest`: it runs for every request, so their response mappers also cover
+404, 405, validation errors and `onError` responses, and see the final status.
 
 ## Ecosystem Plugins
 

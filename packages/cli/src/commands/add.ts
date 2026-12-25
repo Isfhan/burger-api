@@ -62,6 +62,7 @@ export const USAGE_HINTS: Record<
     compression: { stage: 'onRequest', call: 'compress()' },
     logger: { stage: 'onRequest', call: 'logger()' },
     'security-headers': { stage: 'onRequest', call: 'securityHeaders()' },
+    'health-check': { stage: 'onRequest', call: 'healthCheck()' },
     timeout: { stage: 'beforeRoute', call: 'requestTimeout()' },
     'api-key': {
         call: "apiKey({ keys: (process.env.API_KEYS ?? '').split(',') })",

@@ -76,11 +76,15 @@ OpenAPI spec, and your editor knows every type.
   (`onRequest`, `transform`, `beforeRoute`, `afterRoute`, `mapResponse`,
   `onError`), global or per route.
 - **[Plugins and providers](https://burger-api.com/docs/core-concepts/providers):**
-  add features in `src/plugins.ts`, share services in `src/providers.ts`.
+  add features in `src/plugins.ts`, share services in `src/providers.ts`, and
+  clean providers up on shutdown with `onStop`.
 - **[OpenAPI 3.1](https://burger-api.com/docs/api/openapi):** generated from
   your routes, with Swagger UI, Scalar or Redoc at `/docs`.
 - **[WebSockets](https://burger-api.com/docs/websocket/overview) and pages:**
   file-based, next to your API.
+- **Production safety:** graceful shutdown on SIGTERM/SIGINT drains running
+  requests, closes WebSockets, runs provider cleanup, and exits cleanly.
+  `burger.stop()` does the same without exiting the process.
 - **[Runs everywhere](https://burger-api.com/docs/compatibility):** Bun, Node,
   Cloudflare Workers, Deno and Vercel.
 - **Fast by design:** routes and hooks are prepared once at startup, so each

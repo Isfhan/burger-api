@@ -24,6 +24,7 @@ const RESERVED = new Set([
     'ip',
     'env',
     'executionCtx',
+    'isStopping',
     '_raw',
     '_ctxInit',
     '_query',

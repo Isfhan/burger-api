@@ -30,6 +30,7 @@ describe('resolveExportName', () => {
             ['hooks', 'cors', 'cors'],
             ['hooks', 'security-headers', 'securityHeaders'],
             ['hooks', 'body-size-limiter', 'bodySizeLimiter'],
+            ['hooks', 'health-check', 'healthCheck'],
             ['plugins', 'jwt-auth', 'jwtAuth'],
             ['plugins', 'api-key', 'apiKey'],
             ['plugins', 'basic-auth', 'basicAuth'],
@@ -71,6 +72,7 @@ describe('USAGE_HINTS', () => {
             'logger',
             'security-headers',
             'compression',
+            'health-check',
         ]) {
             expect(USAGE_HINTS[name]?.stage, name).toBe('onRequest');
         }

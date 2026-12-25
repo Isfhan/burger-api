@@ -25,7 +25,7 @@ hook-based request lifecycle, small core + rich ecosystem.
 ```
 src/index.ts          # new Burger({...}) + serve() ONLY
 src/plugins.ts        # export default function (burger) { burger.usePlugin(...) }
-src/providers.ts      # export default function (burger) { burger.provide(name, service) } → ctx.services
+src/providers.ts      # export default function (burger) { burger.provide(name, service, { onStop? }) } → ctx.services
 src/hooks.ts          # global hooks (6 HTTP points) + WebSocket onOpen/onMessage/onClose
 src/openapi.config.ts # OpenAPI metadata, docs UI, docs auth
 src/types.ts          # app types and `declare module 'burger-api'` augmentations (scaffolded)
@@ -102,6 +102,8 @@ Error hooks (`onError`) run nearest-first, Route → Global → Plugin → Frame
 
 - Bun: `burger.serve(port)`. Routes are served through Bun's native per-method
   routes, or the fetch path's `Map` lookup for static API routes (see Router).
+  `serve()` shuts down gracefully on SIGTERM/SIGINT by default (`shutdown`
+  option or `await burger.stop()`; service cleanup via `provide(..., { onStop })`).
 - WinterCG (Cloudflare Workers, Vercel, Deno, Node 24+):
   `burger.fetchHandler()` or `toFetchHandler(burger)` →
   `(request, env?, ctx?) => Promise<Response>`. HTTP-only, no filesystem
@@ -125,7 +127,7 @@ validation.
 **Ecosystem** (copied into projects by `burger-api add`):
 
 ```
-ecosystem/hooks/   # body-size-limiter, cache, compression, cors, logger,
+ecosystem/hooks/   # body-size-limiter, cache, compression, cors, health-check, logger,
                    # rate-limiter, security-headers, timeout
 ecosystem/plugins/ # api-key, basic-auth, env, jwt-auth, oidc, session
 ecosystem/skills/  # AI skills (burger-api)

@@ -181,6 +181,30 @@ export interface ServerOptions {
     tls?: TLSOptions;
 
     /**
+     * Graceful shutdown for `serve()` (and `@burger-api/node-server`).
+     * `false` disables it and installs no signal handlers. Seconds.
+     * Defaults: timeout 10, delay 0.
+     */
+    shutdown?: false | ShutdownOptions;
+
+    /**
+     * Idle connection timeout in seconds for `serve()` on Bun (0 to 255).
+     * `0` disables the timeout. Ignored by `fetchHandler()`.
+     */
+    idleTimeout?: number;
+
+    /**
+     * Allow several processes to bind the same port on Bun (`SO_REUSEPORT`,
+     * Linux). Ignored by `fetchHandler()`.
+     */
+    reusePort?: boolean;
+
+    /**
+     * Serve HTTP/2 on Bun. Ignored by `fetchHandler()`.
+     */
+    http2?: boolean;
+
+    /**
      * Optional runtime adapter override (test/embed seam). Defaults to the Bun
      * adapter, loaded lazily on first `serve()` so non-Bun bundles never
      * import it.
@@ -213,6 +237,20 @@ export interface TLSOptions {
     ca?: TLSValue | TLSValue[];
     /** Host name this certificate is for (SNI). */
     serverName?: string;
+}
+
+/** Graceful shutdown timing, in seconds. */
+export interface ShutdownOptions {
+    /** Seconds to wait for running requests before forcing close. Default 10. */
+    timeout?: number;
+    /** Seconds to wait after the signal before stopping the listener. Default 0. */
+    delay?: number;
+}
+
+/** Options for `burger.provide()`, including optional cleanup. */
+export interface ProvideOptions<T = unknown> {
+    /** Called once when the app stops, in reverse registration order. */
+    onStop?: (service: T) => void | Promise<void>;
 }
 
 /**

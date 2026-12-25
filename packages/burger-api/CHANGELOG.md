@@ -1,5 +1,29 @@
 # Changelog: burger-api
 
+## Unreleased
+
+- **Graceful shutdown on Bun.** `serve()` handles SIGTERM and SIGINT by default:
+  it marks the app as stopping, waits `delay` seconds (default 0), stops
+  accepting connections, lets running requests finish, closes open WebSockets
+  with code 1001, runs service cleanup, and exits 0. After `timeout` seconds
+  (default 10) it forces connections closed and exits 1. A second signal exits
+  at once. Set `shutdown: false` to install no signal handlers, or
+  `shutdown: { timeout, delay }` to tune it.
+- **`await burger.stop()`** runs the same shutdown without exiting the process.
+  It is idempotent, removes signal handlers, and works before `serve()` to run
+  service cleanup only.
+- **Provider cleanup.** `burger.provide(name, service, { onStop })` (also on the
+  `providers.ts` registrar) runs cleanup in reverse registration order. A
+  failing cleanup is logged and the rest still run.
+- **Bun server options.** `idleTimeout` (seconds, 0 to 255, validated at
+  startup), `reusePort` and `http2` are passed to `Bun.serve` only when set.
+  Like `tls`, they warn when used with `fetchHandler()`.
+- **Stopping state.** `burger.isStopping()`, `ctx.isStopping` and the exported
+  `isStopping(appOrContext)` report per-app shutdown state for hooks.
+- **New `health-check` ecosystem hook.** Serves `/livez` and `/readyz` with
+  parallel checks, per-check timeout, `no-store`, GET/HEAD only, and 503 while
+  stopping.
+
 ## 1.0.0-beta.9 (December 24, 2026)
 
 - **Faster compiled apps.** Executables built with `burger-api build --compile

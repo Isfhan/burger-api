@@ -161,6 +161,12 @@ export class WebSocketAdapter {
     /** One context per connection, so `ws.data` mutations persist. */
     private wsContexts = new WeakMap<object, BurgerWS>();
 
+    /**
+     * Open connections tracked for graceful shutdown (connection-level, not
+     * per request). `closeAll()` closes them with code 1001.
+     */
+    private openSockets = new Set<RawWebSocket>();
+
     /** Matched route per connection (see `getMatch`). */
     private wsMatches = new WeakMap<object, WsMatch>();
 
@@ -249,7 +255,27 @@ export class WebSocketAdapter {
         return next;
     }
 
+    /**
+     * Closes every open WebSocket with the given code (1001 by default).
+     * Used by graceful shutdown so server.stop() can finish without waiting
+     * for clients to disconnect.
+     */
+    closeAll(code = 1001, reason = 'Going Away'): void {
+        for (const ws of this.openSockets) {
+            const close = (
+                ws as { close?: (code?: number, reason?: string) => void }
+            ).close;
+            if (typeof close !== 'function') continue;
+            try {
+                close.call(ws, code, reason);
+            } catch {
+                // Socket already closed.
+            }
+        }
+    }
+
     private handleOpen(ws: RawWebSocket): Promise<void> {
+        this.openSockets.add(ws);
         return this.enqueue(ws, () => this.runOpen(ws));
     }
 
@@ -323,6 +349,7 @@ export class WebSocketAdapter {
         code: number,
         reason: string
     ): Promise<void> {
+        this.openSockets.delete(ws);
         return this.enqueue(ws, () => this.runClose(ws, code, reason));
     }
 
@@ -730,6 +757,9 @@ export class WebSocketAdapter {
                     });
                     void adapter.handleOpen(ws);
                 });
+            },
+            close(code = 1001, reason = 'Going Away'): void {
+                adapter.closeAll(code, reason);
             },
         };
     }

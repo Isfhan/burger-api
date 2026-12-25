@@ -2,7 +2,7 @@ import { Burger, setDir } from 'burger-api';
 
 const burger = new Burger({
     title: 'Ecosystem Hooks Example',
-    description: 'Catalog of the 8 official ecosystem hooks.',
+    description: 'Catalog of the 9 official ecosystem hooks.',
     apiDir: setDir(__dirname, 'api'),
     apiPrefix: 'api',
 });

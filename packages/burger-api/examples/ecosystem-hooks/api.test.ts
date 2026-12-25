@@ -26,6 +26,7 @@ describe('ecosystem-hooks example', () => {
         expect(data.hooks).toContain('cors');
         expect(data.hooks).toContain('logger');
         expect(data.hooks).toContain('compression');
+        expect(data.hooks).toContain('health-check');
     });
 
     it('sets security headers', async () => {
