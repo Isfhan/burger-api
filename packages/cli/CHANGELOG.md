@@ -4,6 +4,8 @@
 
 - `generate client` writes `src/client.gen.ts`, the API types for
   `burger-api/client`. After that, `dev` keeps the file up to date.
+- `create` and `generate route` add a `response` schema to the starter route, so its
+  reply is typed in the client and shown in the API docs.
 
 ## 1.0.0-beta.12 (December 26, 2026)
 
