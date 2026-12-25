@@ -51,9 +51,8 @@ export interface IdempotencyStore {
 /** Options for the in-memory idempotency store. */
 export interface MemoryIdempotencyStoreOptions {
     /**
-     * Maximum number of keys kept in memory. The oldest saved response is
-     * dropped when the store is full. Running requests are never dropped: when
-     * only those are left, new ones get `503`.
+     * Maximum number of saved responses. The oldest one is dropped when there
+     * are more. Running requests do not count and are never dropped.
      * @default 1000
      */
     maxEntries?: number;
@@ -69,12 +68,14 @@ interface MemoryEntry {
 
 /**
  * Bounded in-memory idempotency store. Entries expire after their TTL and the
- * oldest saved response is dropped when `maxEntries` is full. It is per server
+ * oldest saved response is dropped when there are more than `maxEntries`. It is per server
  * instance; use a shared store for multiple instances.
  */
 export class MemoryIdempotencyStore implements IdempotencyStore {
     private readonly entries = new Map<string, MemoryEntry>();
     private readonly maxEntries: number;
+    /** How many entries hold a saved response. */
+    private saved = 0;
 
     constructor(options: MemoryIdempotencyStoreOptions | number = {}) {
         const maxEntries =
@@ -87,11 +88,14 @@ export class MemoryIdempotencyStore implements IdempotencyStore {
         this.maxEntries = maxEntries;
     }
 
+    private remove(key: string): void {
+        if (this.entries.get(key)?.state === 'complete') this.saved--;
+        this.entries.delete(key);
+    }
+
     private prune(now: number): void {
         for (const [key, entry] of this.entries) {
-            if (entry.expiresAt <= now) {
-                this.entries.delete(key);
-            }
+            if (entry.expiresAt <= now) this.remove(key);
         }
     }
 
@@ -117,23 +121,6 @@ export class MemoryIdempotencyStore implements IdempotencyStore {
             };
         }
 
-        if (this.entries.size >= this.maxEntries) {
-            // Dropping a running request would let its repeat run again.
-            let oldest: string | undefined;
-            for (const [oldKey, entry] of this.entries) {
-                if (entry.state === 'complete') {
-                    oldest = oldKey;
-                    break;
-                }
-            }
-            if (oldest === undefined) {
-                throw new HTTPError(503, 'Too many requests are in progress', {
-                    headers: { 'Retry-After': '1' },
-                });
-            }
-            this.entries.delete(oldest);
-        }
-
         const claim = crypto.randomUUID();
         this.entries.set(key, {
             fingerprint,
@@ -151,14 +138,28 @@ export class MemoryIdempotencyStore implements IdempotencyStore {
         ttl: number
     ): Promise<void> {
         const entry = this.entries.get(key);
-        if (entry?.claim !== claim) return;
-        entry.state = 'complete';
-        entry.response = response;
-        entry.expiresAt = Date.now() + ttl * 1000;
+        if (entry?.claim !== claim || entry.state === 'complete') return;
+        if (this.saved >= this.maxEntries) {
+            for (const [oldKey, old] of this.entries) {
+                if (old.state === 'complete') {
+                    this.remove(oldKey);
+                    break;
+                }
+            }
+        }
+        // Insert it again, so saved responses stay in the order they were saved.
+        this.entries.delete(key);
+        this.entries.set(key, {
+            ...entry,
+            state: 'complete',
+            response,
+            expiresAt: Date.now() + ttl * 1000,
+        });
+        this.saved++;
     }
 
     async release(key: string, claim: string): Promise<void> {
-        if (this.entries.get(key)?.claim === claim) this.entries.delete(key);
+        if (this.entries.get(key)?.claim === claim) this.remove(key);
     }
 }
 
@@ -199,8 +200,8 @@ export interface IdempotencyOptions {
     /**
      * Returns the caller scope. The default uses `ctx.user` when an auth
      * plugin set it (its `id` or `sub` when present), otherwise a hash of the
-     * `Authorization`, `Cookie` and `X-API-Key` headers. Without any of these
-     * nothing is saved.
+     * `Authorization` and `X-API-Key` headers. Without any of these nothing is
+     * saved.
      */
     scope?: (ctx: BurgerContext) => string;
 
@@ -442,9 +443,11 @@ function resolveScope(
             : `user:${canonicalJson(ctx.user)}`;
     }
 
-    const credentials = ['Authorization', 'Cookie', 'X-API-Key'].map((name) =>
-        ctx.headers.get(name)
-    );
+    // Not cookies: visitors can share the same ones, such as `theme=dark`.
+    const credentials = [
+        ctx.headers.get('Authorization'),
+        ctx.headers.get('X-API-Key'),
+    ];
     return credentials.some(Boolean)
         ? `headers:${JSON.stringify(credentials)}`
         : undefined;

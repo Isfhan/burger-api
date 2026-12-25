@@ -11,7 +11,7 @@ and body with `Idempotency-Replayed: true`.
 - Same key while the first request still runs gets `409` with `Retry-After`
 - 5xx responses and thrown errors are not saved and release the key
 - `Set-Cookie` is never saved
-- Per-caller scoping using `ctx.user`, then `Authorization`, `Cookie` and `X-API-Key`
+- Per-caller scoping using `ctx.user`, then `Authorization` and `X-API-Key`
 - Key length and visible ASCII validation
 - Maximum saved body size with pass-through for larger or streaming responses
 - Async store interface with atomic `begin`; bounded expiring memory store
@@ -98,7 +98,9 @@ receive another user's saved response.
 
 - If an auth plugin set `ctx.user`, the scope is its `id` or `sub`, or the whole
   user object when it has neither.
-- Otherwise it is a hash of the `Authorization`, `Cookie` and `X-API-Key` headers.
+- Otherwise it is a hash of the `Authorization` and `X-API-Key` headers. Cookies do
+  not count, because different visitors can have the same ones. With cookie sessions,
+  set `ctx.user` or the `scope` option.
 - Without any of these, nothing is saved and the request just runs, with one
   warning in the log. If your app identifies callers another way, set the `scope`
   option. Never return the same scope for different callers: they would get each
@@ -129,9 +131,8 @@ one operation. Return:
 `complete` saves the response and `release` deletes the claim. Both must do nothing
 when `claim` no longer owns the key. `ttl` is in seconds.
 
-The memory store keeps `maxEntries` keys (default `1000`) and drops the oldest saved
-response when full. Running requests are never dropped: when only those are left, new
-ones get `503`. Raise `maxEntries` when one caller could fill it.
+The memory store keeps `maxEntries` saved responses (default `1000`) and drops the
+oldest when there are more. Running requests do not count and are never dropped.
 
 ## Order
 

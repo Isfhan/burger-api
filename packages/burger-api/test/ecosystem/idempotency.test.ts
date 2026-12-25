@@ -426,39 +426,23 @@ describe('idempotency', () => {
         expect(await aliceAgain.json()).toEqual({ calls: 1, user: 'alice' });
     });
 
-    it('falls back to Authorization and Cookie headers for the scope', async () => {
+    it('falls back to the Authorization header for the scope', async () => {
         let calls = 0;
         const run = await makeApp({}, [
             {
                 path: '/api/items',
-                handlers: {
-                    POST: () => Response.json({ calls: ++calls }),
-                },
+                handlers: { POST: () => Response.json({ calls: ++calls }) },
             },
         ]);
-
-        const first = await call(run, '/api/items', 'anon-key', {
-            headers: { Authorization: 'Bearer A', Cookie: 'session=1' },
-        });
-        expect(await first.json()).toEqual({ calls: 1 });
-
-        const otherAuth = await call(run, '/api/items', 'anon-key', {
-            headers: { Authorization: 'Bearer B', Cookie: 'session=1' },
-        });
-        expect(otherAuth.headers.get('Idempotency-Replayed')).toBeNull();
-        expect(await otherAuth.json()).toEqual({ calls: 2 });
-
-        const otherCookie = await call(run, '/api/items', 'anon-key', {
-            headers: { Authorization: 'Bearer A', Cookie: 'session=2' },
-        });
-        expect(otherCookie.headers.get('Idempotency-Replayed')).toBeNull();
-        expect(await otherCookie.json()).toEqual({ calls: 3 });
-
-        const same = await call(run, '/api/items', 'anon-key', {
-            headers: { Authorization: 'Bearer A', Cookie: 'session=1' },
-        });
-        expect(same.headers.get('Idempotency-Replayed')).toBe('true');
-        expect(await same.json()).toEqual({ calls: 1 });
+        const as = async (token: string) =>
+            (
+                await call(run, '/api/items', 'k', {
+                    headers: { Authorization: `Bearer ${token}` },
+                })
+            ).json();
+        expect(await as('A')).toEqual({ calls: 1 });
+        expect(await as('B')).toEqual({ calls: 2 });
+        expect(await as('A')).toEqual({ calls: 1 });
     });
 
     it('saves nothing when callers cannot be told apart', async () => {
@@ -471,7 +455,10 @@ describe('idempotency', () => {
             },
         ]);
         for (const expected of [1, 2, 3]) {
-            const res = await call(run, '/api/items', 'same', { headers: {} });
+            const res = await call(run, '/api/items', 'same', {
+                // Two visitors can have the same cookies.
+                headers: { Cookie: 'theme=dark' },
+            });
             expect(await res.json()).toEqual({ calls: expected });
         }
         expect(warn).toHaveBeenCalledTimes(1);
@@ -652,18 +639,15 @@ describe('MemoryIdempotencyStore', () => {
         };
         await store.complete('a', await start('a'), response, 60);
         await store.complete('b', await start('b'), response, 60);
-        // Full: `a`, the oldest saved response, makes room.
-        await start('c');
-        expect(await store.begin('b', 'fb', 60)).toEqual({
-            state: 'replay',
-            response,
-        });
+        // Any number of requests can run at the same time.
+        const running = await Promise.all(['c', 'd', 'e', 'f'].map(start));
+        expect((await store.begin('a', 'fa', 60)).state).toBe('replay');
+        // Saving one more drops the oldest saved response, never a running one.
+        await store.complete('c', running[0]!, response, 60);
+        expect((await store.begin('b', 'fb', 60)).state).toBe('replay');
+        expect((await store.begin('c', 'fc', 60)).state).toBe('replay');
+        expect((await store.begin('d', 'fd', 60)).state).toBe('pending');
         await start('a');
-        // Only running requests are left: none of them may be dropped.
-        await expect(store.begin('d', 'fd', 60)).rejects.toMatchObject({
-            status: 503,
-        });
-        expect((await store.begin('c', 'fc', 60)).state).toBe('pending');
     });
 
     it('expires entries, and an old claim cannot touch a new one', async () => {
