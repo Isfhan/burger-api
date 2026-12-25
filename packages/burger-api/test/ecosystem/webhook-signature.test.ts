@@ -163,7 +163,7 @@ describe('webhook-signature', () => {
         const wrong = await run(
             '/api/webhook',
             post(payload, {
-                'Stripe-Signature': `t=${timestamp},v1=${oldSig.replace(/.$/, '0')}`,
+                'Stripe-Signature': `t=${timestamp},v1=${oldSig.replace(/.$/, (last) => (last === '0' ? '1' : '0'))}`,
             })
         );
         expect(wrong.status).toBe(401);
