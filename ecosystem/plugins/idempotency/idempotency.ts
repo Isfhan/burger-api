@@ -582,11 +582,9 @@ function applyContextSet(
 
     const setHeaders = ctx.set.headers;
     if (setHeaders instanceof Headers) {
-        for (const [name, value] of setHeaders) {
-            if (name.toLowerCase() !== 'set-cookie') {
-                merged.set(name, value);
-            }
-        }
+        setHeaders.forEach((value, name) => {
+            if (name !== 'set-cookie') merged.set(name, value);
+        });
     } else if (setHeaders && typeof setHeaders === 'object') {
         for (const key of Object.keys(setHeaders)) {
             if (key.toLowerCase() === 'set-cookie') continue;
@@ -601,11 +599,9 @@ function applyContextSet(
     }
 
     const headers: [string, string][] = [];
-    for (const [name, value] of merged) {
-        if (name.toLowerCase() !== 'set-cookie') {
-            headers.push([name, value]);
-        }
-    }
+    merged.forEach((value, name) => {
+        if (name !== 'set-cookie') headers.push([name, value]);
+    });
 
     return {
         status,
@@ -621,10 +617,9 @@ async function captureResponse(
     maxBodySize: number
 ): Promise<IdempotencyStoredResponse | null> {
     const headers: [string, string][] = [];
-    for (const [name, value] of response.headers) {
-        if (name.toLowerCase() === 'set-cookie') continue;
-        headers.push([name, value]);
-    }
+    response.headers.forEach((value, name) => {
+        if (name !== 'set-cookie') headers.push([name, value]);
+    });
 
     const contentType = (response.headers.get('Content-Type') ?? '').toLowerCase();
     if (
