@@ -17,6 +17,12 @@ ecosystem/
 
 **Hooks** control request execution. **Plugins** extend the application. They are separate concepts.
 
+Some packages ship optional extra files next to the main file. For example
+`rate-limiter` and `session` include `redis-store.ts` and `sqlite-store.ts`.
+`burger-api add` copies every top-level file in the package folder; the main
+file never imports the stores, so import `redis-store` or `sqlite-store` only
+when you need that store.
+
 ---
 
 ## Recommended app structure

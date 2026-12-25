@@ -60,7 +60,10 @@ Download hooks and plugins from the ecosystem into the project:
 burger-api add cors logger rate-limiter
 ```
 
-Downloads to `ecosystem/hooks/<name>/` (or `ecosystem/plugins/<name>/`). Shows import
+Downloads to `ecosystem/hooks/<name>/` (or `ecosystem/plugins/<name>/`). Every
+top-level file in the package folder is copied, including optional store files
+such as `redis-store.ts` and `sqlite-store.ts` for `rate-limiter` and
+`session`; import those separately only when you need them. Shows import
 instructions after success: the printed snippet uses the package's real
 exported factory name (resolved from the downloaded file, e.g. `jwtAuth()`,
 `rateLimit()`), not a guess from the package name, so it's always

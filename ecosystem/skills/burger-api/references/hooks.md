@@ -122,7 +122,7 @@ Available via `burger-api add <name>`: these are **hook factories** wired into `
 |---|---|
 | cors | Cross-Origin Resource Sharing |
 | logger | Request/response logging |
-| rate-limiter | Request rate limiting |
+| rate-limiter | Request rate limiting (memory, Redis or SQLite store) |
 | compression | gzip/deflate response compression |
 | security-headers | Security HTTP headers |
 | timeout | Request timeout |
@@ -139,6 +139,11 @@ Register `logger`, `security-headers`, `compression` and `server-timing` in
 Register `csrf` and `ip-filter` in `onRequest` so rejected requests never reach
 a route, and `health-check` there too so probes skip routing.
 
+`rateLimit()` defaults to an in-memory store. For several servers or processes,
+pass a shared store from `../ecosystem/hooks/rate-limiter/redis-store`
+(`redisStore()`) or `../ecosystem/hooks/rate-limiter/sqlite-store`
+(`sqliteStore({ path })`). The main hook file never imports those files.
+
 ## Ecosystem Plugins
 
 Also available via `burger-api add <name>`, but these are **plugins** (`burger.usePlugin(...)` in `src/plugins.ts`), not hooks: they need app-level registration, not a `hooks.ts` export. Auth in particular is plugin-only in v1: there is no `hooks.ts`-based auth hook.
@@ -148,11 +153,14 @@ Also available via `burger-api add <name>`, but these are **plugins** (`burger.u
 | jwt-auth | JWT token authentication |
 | api-key | API key authentication |
 | basic-auth | HTTP Basic authentication |
-| session | Cookie-based sessions (`ctx.session`) |
+| session | Cookie-based sessions (`ctx.session`, memory, Redis or SQLite store) |
 | oidc | OpenID Connect authentication |
 | env | Validates required environment variables on startup |
 
 Auth plugins read `ctx.config.auth` and default-deny unless it is disabled.
+The session plugin also ships optional `redis-store.ts` and `sqlite-store.ts`
+files (`redisStore()`, `sqliteStore({ path })`) for shared session stores; the
+main session file never imports them.
 `config.ts` can scope that per method: the default applies route-wide and an
 uppercase method export overrides it (shallow merge, method wins):
 

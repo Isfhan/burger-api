@@ -247,10 +247,11 @@ Official hooks and plugins you can copy into your project with the CLI:
 burger-api add cors logger rate-limiter jwt-auth
 ```
 
-- **Hooks:** cors, logger, rate-limiter, cache, compression, security-headers,
-  timeout, body-size-limiter, csrf, ip-filter, server-timing,
-  health-check
-- **Plugins:** jwt-auth, api-key, basic-auth, session, oidc, env
+- **Hooks:** cors, logger, rate-limiter (memory, Redis or SQLite store), cache,
+  compression, security-headers, timeout, body-size-limiter, csrf, ip-filter,
+  server-timing, health-check
+- **Plugins:** jwt-auth, api-key, basic-auth, session (memory, Redis or SQLite
+  store), oidc, env
 
 ## Documentation
 

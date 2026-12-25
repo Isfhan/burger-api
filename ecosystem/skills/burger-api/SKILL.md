@@ -359,7 +359,7 @@ ecosystem/plugins/<name>/
 ### Available plugins
 
 - `jwt-auth`: JWT authentication (HS256/384/512, RS256/384/512, ES256/384/512)
-- `session`: Session management with configurable stores
+- `session`: Session management with memory, Redis or SQLite stores
 - `api-key`: API key authentication via headers
 - `basic-auth`: HTTP Basic authentication
 - `oidc`: OpenID Connect authentication
