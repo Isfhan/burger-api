@@ -1,6 +1,6 @@
 # Session Plugin
 
-Cookie sessions: loads and saves ctx.session for you.
+Cookie sessions: loads and saves `ctx.session` for you.
 It reads the session ID from a cookie and loads session data from a
 configurable store. Whatever your handler writes to `ctx.session` is persisted.
 
@@ -8,17 +8,24 @@ configurable store. Whatever your handler writes to `ctx.session` is persisted.
 
 - Cookie-based sessions, created lazily (no store entry or cookie until a
   handler writes data)
-- Configurable session store (in-memory, Redis, database, etc.)
+- Configurable session store (in-memory, Redis, SQLite, or your own)
+- Bundled Redis and SQLite stores for multiple servers or processes
 - HMAC-signed session IDs
 - Session ID rotation whenever session data changes (login/logout)
-- Configurable cookie options (Secure, HttpOnly, SameSite, …)
+- Configurable cookie options (Secure, HttpOnly, SameSite, ...)
 - Typed `ctx.session` (ships a `BurgerContext` augmentation)
+- Session IDs are never logged; regeneration and logout delete the old entry
 
 ## Installation
 
 ```bash
 burger-api add session
 ```
+
+This copies `session.ts`, the optional `redis-store.ts` and
+`sqlite-store.ts` files, and the README. The main plugin never imports the
+store files, so apps that use the default memory store run unchanged on Node
+and Cloudflare Workers; import a store file only when you use it.
 
 Or manually copy to `ecosystem/plugins/session/`.
 
@@ -84,7 +91,7 @@ export async function POST(ctx: BurgerContext) {
 }
 ```
 
-> ⚠️ **A session existing is not authentication.** The default check only
+> **A session existing is not authentication.** The default check only
 > proves the client holds a valid session cookie; a session can hold a cart
 > or preferences for an anonymous visitor. To require a **logged-in user**,
 > check the field your login handler sets:
@@ -125,6 +132,103 @@ body parsing**. An unauthenticated request therefore gets `401` instead of a
 `422` that lists the expected schema fields or a `400` from parsing its body.
 The request is rejected before it can reach either. `auth: false` routes skip
 the check but still get `ctx.session` when a valid session cookie is present.
+
+## Stores
+
+Use the in-memory store (the default) for development and single-process
+apps. Sessions stay in one process and are lost on restart.
+
+Use Redis when several servers or processes must share sessions, especially
+across machines. Redis expires entries with its own TTL.
+
+Use SQLite when several processes on one machine can share a database file
+(Bun only, since it uses `bun:sqlite`). The store uses WAL mode and a busy
+timeout, rejects and deletes expired rows on read, and removes expired rows
+in bounded batches.
+
+When several servers run behind a proxy, they must use the same shared store
+(same Redis URL and `prefix`, or the same SQLite `path` and `prefix`). They
+should also use the same `secret`, set `secure: true` on HTTPS, and run behind
+a proxy that overwrites forwarded headers; the session cookie is a host-only
+cookie by default.
+
+### Redis store
+
+Requires Bun's built-in Redis client (Redis 7.2+) or an existing client.
+Expiry is handled by Redis with `PX`; destroy deletes the key. Session IDs are
+never logged.
+
+```typescript
+// src/plugins.ts
+import type { PluginRegistrar } from "burger-api";
+import { session } from "../ecosystem/plugins/session/session";
+import { redisStore } from "../ecosystem/plugins/session/redis-store";
+
+export default function (burger: PluginRegistrar) {
+  burger.usePlugin(session({
+    secret: process.env.SESSION_SECRET,
+    store: redisStore({
+      url: process.env.REDIS_URL,
+      prefix: "myapp:session:",
+    }),
+  }));
+}
+```
+
+Pass an existing client with `client`. The store only needs a small
+interface:
+
+```typescript
+interface RedisSessionClient {
+    get(key: string): Promise<string | null>;
+    set(
+        key: string,
+        value: string,
+        px: "PX",
+        milliseconds: number
+    ): Promise<unknown>;
+    del(key: string): Promise<unknown>;
+}
+```
+
+Bun's `RedisClient` and `ioredis` match this interface. For `node-redis`,
+adapt the calls:
+
+```typescript
+const client = {
+    get: (key: string) => nodeRedis.get(key),
+    set: (key: string, value: string, _px: "PX", ms: number) =>
+        nodeRedis.set(key, value, { PX: ms }),
+    del: (key: string) => nodeRedis.del(key),
+};
+
+const store = redisStore({ client, prefix: "myapp:session:" });
+```
+
+### SQLite store
+
+```typescript
+// src/plugins.ts
+import type { PluginRegistrar } from "burger-api";
+import { session } from "../ecosystem/plugins/session/session";
+import { sqliteStore } from "../ecosystem/plugins/session/sqlite-store";
+
+const store = sqliteStore({
+  path: "./sessions.sqlite",
+  prefix: "myapp:",
+});
+
+export default function (burger: PluginRegistrar) {
+  burger.usePlugin(session({
+    secret: process.env.SESSION_SECRET,
+    store,
+  }));
+}
+```
+
+Call `store.close()` on shutdown. On Windows, close the store before deleting
+the database file. Pass an existing `bun:sqlite` `Database` with `client` to
+share a connection.
 
 ### With custom store
 
@@ -170,6 +274,14 @@ export default function (burger: PluginRegistrar) {
 | `secret` | `string` | - | Secret for signing session IDs (warns in production when missing) |
 | `regenerateOnAuth` | `boolean` | `true` | Rotate the session ID whenever session data changes |
 
+`sqliteStore(options)`: `path` (default `":memory:"`), `client` (existing
+`Database`), `prefix` (default `"session:"`). Returns the store plus `close()`.
+
+`redisStore(options)`: `url`, `client`, `prefix` (default `"session:"`).
+Returns the store plus `close()`, which closes only a client the store
+created. Both stores default `maxAge` to 86400 seconds when `store.set` is
+called without one.
+
 ## Session store interface
 
 ```typescript
@@ -179,6 +291,9 @@ interface SessionStore {
   destroy(id: string): Promise<void>;
 }
 ```
+
+The store owns expiry: `get` returns `null` for expired sessions. Rotation and
+logout call `destroy` for the old ID, so the old entry is removed.
 
 ## Route configuration
 
@@ -204,6 +319,8 @@ plugin's `declare module "burger-api"` augmentation, so no casts are needed.
 - Always use `secret` in production to sign session IDs
 - Use `secure: true` in production (HTTPS required)
 - Use `sameSite: "strict"` for sensitive operations
-- Consider using Redis or a database store for production (the in-memory
-  store is per-process and lost on restart)
-- Set an appropriate `maxAge` for your use case
+- Use Redis or SQLite for production when more than one process serves
+  traffic (the in-memory store is per-process and lost on restart)
+- Set an appropriate `maxAge` for your use case; the bundled stores expire
+  sessions and remove expired rows
+- Session IDs are random 256-bit values and are never logged

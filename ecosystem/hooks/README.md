@@ -17,7 +17,7 @@ separate middleware layer: hooks are the lifecycle.
 | Factory | Hook point | Description |
 |---------|------------|-------------|
 | [**CORS**](./cors/) `cors(options)` | `onRequest` | Cross-Origin Resource Sharing |
-| [**Rate Limiter**](./rate-limiter/) `rateLimit(options)` | `onRequest` / `beforeRoute` | Request rate limiting |
+| [**Rate Limiter**](./rate-limiter/) `rateLimit(options)` | `onRequest` / `beforeRoute` | Request rate limiting (memory, Redis or SQLite store) |
 | [**Logger**](./logger/) `logger()` / `createLogger(options)` | `onRequest` | Request/response logging |
 | [**Compression**](./compression/) `compress(options)` | `onRequest` | gzip/deflate response compression |
 | [**Security Headers**](./security-headers/) `securityHeaders()` / `strictSecurity()` / `relaxedSecurity()` | `onRequest` | Security HTTP headers |
@@ -27,6 +27,11 @@ separate middleware layer: hooks are the lifecycle.
 | [**CSRF**](./csrf/) `csrf(options)` | `onRequest` | CSRF protection for state-changing requests |
 | [**IP Filter**](./ip-filter/) `ipFilter(options)` | `onRequest` | IPv4/IPv6 allow and deny rules |
 | [**Server Timing**](./server-timing/) `serverTiming(options)` | `onRequest` | `Server-Timing` header with named spans |
+
+The rate limiter defaults to an in-memory store and ships optional
+`redis-store.ts` and `sqlite-store.ts` files for shared limits across
+processes or servers. Import a store file only when you use it; the main hook
+file never imports them.
 
 ## Quick Start
 

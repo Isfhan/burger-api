@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `add` copies the optional `redis-store.ts` and `sqlite-store.ts` files
+  alongside `rate-limiter` and `session`; tests cover multi-file copies.
+- `doctor` knows `rate-limiter` 0.2.0 and `session` 0.3.0.
 - `add` knows the new `csrf`, `ip-filter` and `server-timing` hooks and wires
   their `onRequest` hints.
 - `doctor` knows the versions of the three new official hooks.

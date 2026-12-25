@@ -1,6 +1,35 @@
 import type { BurgerContext, ForwardHookResult } from 'burger-api';
 
 /**
+ * Result of one atomic rate limit hit.
+ */
+export interface RateLimitHit {
+    /** Number of hits in the current window, including this one. */
+    count: number;
+
+    /** Unix timestamp in milliseconds when the current window ends. */
+    resetAt: number;
+}
+
+/**
+ * Shared rate limit store. `hit` must be atomic: concurrent requests for the
+ * same key must never read the same count.
+ */
+export interface RateLimitStore {
+    /**
+     * Count one hit for `key` in a fixed window of `windowMs` milliseconds.
+     */
+    hit(key: string, windowMs: number): Promise<RateLimitHit>;
+
+    /**
+     * Optional. Undo one hit, used by `skipFailedRequests` and
+     * `skipSuccessfulRequests`. The bundled Redis and SQLite stores implement
+     * it atomically.
+     */
+    decrement?(key: string): Promise<void> | void;
+}
+
+/**
  * Configuration options for the rate limiter hook.
  */
 export interface RateLimiterOptions {
@@ -32,7 +61,7 @@ export interface RateLimiterOptions {
      * when the app is served behind a proxy that overwrites these headers on
      * every request; otherwise a client can spoof them to bypass the limit.
      * Behind a proxy WITHOUT this option, every client has the proxy's
-     * socket IP — and therefore shares one bucket.
+     * socket IP and therefore shares one bucket.
      * @default false
      */
     trustProxy?: boolean;
@@ -59,6 +88,21 @@ export interface RateLimiterOptions {
      * @default false
      */
     skipSuccessfulRequests?: boolean;
+
+    /**
+     * Shared store for counters. Defaults to an in-memory map that is
+     * synchronous and per process.
+     */
+    store?: RateLimitStore;
+
+    /**
+     * What to do when a custom store fails. `'allow'` lets the request
+     * through; `'deny'` answers with the limit handler (default 429). The
+     * store error is never sent to the client and is logged at most once per
+     * minute.
+     * @default 'allow'
+     */
+    onStoreError?: 'allow' | 'deny';
 }
 
 interface RateLimitRecord {
@@ -100,38 +144,112 @@ export function rateLimit(options: RateLimiterOptions = {}): (ctx: BurgerContext
         skipFailedRequests = false,
         skipSuccessfulRequests = false,
         trustProxy = false,
+        store: customStore,
+        onStoreError = 'allow',
     } = options;
 
-    const store = new Map<string, RateLimitRecord>();
+    if (onStoreError !== 'allow' && onStoreError !== 'deny') {
+        throw new Error(
+            `[burger-api] rateLimit() invalid onStoreError ${JSON.stringify(onStoreError)}. Use "allow" or "deny".`
+        );
+    }
+    if (customStore && typeof customStore.hit !== 'function') {
+        throw new Error(
+            '[burger-api] rateLimit() store must provide hit(key, windowMs).'
+        );
+    }
+
+    // The default store is synchronous so it adds no promise to the hot path.
+    let memory: Map<string, RateLimitRecord> | undefined;
+    if (!customStore) {
+        memory = new Map<string, RateLimitRecord>();
+
+        // Drop expired records every minute.
+        const cleanupInterval = setInterval(() => {
+            const now = Date.now();
+            for (const [key, record] of memory!.entries()) {
+                if (now > record.resetTime) {
+                    memory!.delete(key);
+                }
+            }
+        }, 60000);
+
+        // Don't keep the process alive just for cleanup
+        try {
+            cleanupInterval.unref?.();
+        } catch {
+            // Not available in every runtime
+        }
+
+        // Clear the interval on exit so tests don't leak timers.
+        if (typeof process !== 'undefined' && process.on) {
+            try {
+                process.on('exit', () => clearInterval(cleanupInterval));
+            } catch {
+                // Ignore if process.on is not available
+            }
+        }
+    }
 
     // Warn once per limiter when a request carries no client identity.
     let warnedNoIdentity = false;
 
-    // Drop expired records every minute.
-    const cleanupInterval = setInterval(() => {
+    // Store errors are logged at most once per minute.
+    let lastStoreErrorLogAt: number | null = null;
+    const reportStoreError = (err: unknown): void => {
         const now = Date.now();
-        for (const [key, record] of store.entries()) {
-            if (now > record.resetTime) {
-                store.delete(key);
-            }
+        if (
+            lastStoreErrorLogAt !== null &&
+            now - lastStoreErrorLogAt < 60000
+        ) {
+            return;
         }
-    }, 60000);
+        lastStoreErrorLogAt = now;
+        const detail = err instanceof Error ? err.message : String(err);
+        console.error(
+            `[burger-api] rate-limiter: store failed (${detail}). ` +
+                (onStoreError === 'deny'
+                    ? 'Denying requests while the store fails (onStoreError: "deny").'
+                    : 'Allowing requests while the store fails (onStoreError: "allow").')
+        );
+    };
 
-    // Don't keep the process alive just for cleanup
-    try {
-        cleanupInterval.unref?.();
-    } catch {
-        // Not available in every runtime
-    }
+    const limitExceededResponse = (
+        ctx: BurgerContext,
+        resetTime: number,
+        now: number
+    ): Response => {
+        const response = handler(ctx);
+        const headers = new Headers(response.headers);
 
-    // Clear the interval on exit so tests don't leak timers.
-    if (typeof process !== 'undefined' && process.on) {
-        try {
-            process.on('exit', () => clearInterval(cleanupInterval));
-        } catch {
-            // Ignore if process.on is not available
-        }
-    }
+        headers.set('X-RateLimit-Limit', maxRequests.toString());
+        headers.set('X-RateLimit-Remaining', '0');
+        headers.set('X-RateLimit-Reset', Math.ceil(resetTime / 1000).toString());
+        headers.set('Retry-After', Math.ceil((resetTime - now) / 1000).toString());
+
+        return new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers,
+        });
+    };
+
+    const withLimitHeaders = (
+        response: Response,
+        remaining: number,
+        resetTime: number
+    ): Response => {
+        const headers = new Headers(response.headers);
+        headers.set('X-RateLimit-Limit', maxRequests.toString());
+        headers.set('X-RateLimit-Remaining', remaining.toString());
+        headers.set('X-RateLimit-Reset', Math.ceil(resetTime / 1000).toString());
+
+        return new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers,
+        });
+    };
 
     return async (ctx: BurgerContext): Promise<ForwardHookResult> => {
         let rawKey: string | null;
@@ -159,35 +277,42 @@ export function rateLimit(options: RateLimiterOptions = {}): (ctx: BurgerContext
         const key = await hashKey(rawKey);
         const now = Date.now();
 
-        let record = store.get(key);
+        let count: number;
+        let resetTime: number;
+        let memoryRecord: RateLimitRecord | undefined;
 
-        if (!record || now > record.resetTime) {
-            record = {
-                count: 0,
-                resetTime: now + windowMs,
-            };
-            store.set(key, record);
+        if (memory) {
+            memoryRecord = memory.get(key);
+
+            if (!memoryRecord || now > memoryRecord.resetTime) {
+                memoryRecord = {
+                    count: 0,
+                    resetTime: now + windowMs,
+                };
+                memory.set(key, memoryRecord);
+            }
+
+            memoryRecord.count++;
+            count = memoryRecord.count;
+            resetTime = memoryRecord.resetTime;
+        } else {
+            try {
+                const hit = await customStore!.hit(key, windowMs);
+                count = hit.count;
+                resetTime = hit.resetAt;
+            } catch (err) {
+                reportStoreError(err);
+                if (onStoreError === 'deny') {
+                    return limitExceededResponse(ctx, now + windowMs, now);
+                }
+                return undefined;
+            }
         }
 
-        record.count++;
+        const remaining = Math.max(0, maxRequests - count);
 
-        const remaining = Math.max(0, maxRequests - record.count);
-        const resetTime = record.resetTime;
-
-        if (record.count > maxRequests) {
-            const response = handler(ctx);
-            const headers = new Headers(response.headers);
-
-            headers.set('X-RateLimit-Limit', maxRequests.toString());
-            headers.set('X-RateLimit-Remaining', '0');
-            headers.set('X-RateLimit-Reset', Math.ceil(resetTime / 1000).toString());
-            headers.set('Retry-After', Math.ceil((resetTime - now) / 1000).toString());
-
-            return new Response(response.body, {
-                status: response.status,
-                statusText: response.statusText,
-                headers,
-            });
+        if (count > maxRequests) {
+            return limitExceededResponse(ctx, resetTime, now);
         }
 
         // Transform the response so skipped requests don't count.
@@ -197,35 +322,40 @@ export function rateLimit(options: RateLimiterOptions = {}): (ctx: BurgerContext
                     (skipFailedRequests && response.status >= 400) ||
                     (skipSuccessfulRequests && response.status >= 200 && response.status < 300);
 
+                let currentCount = count;
                 if (shouldSkip) {
-                    record!.count--;
+                    if (memoryRecord) {
+                        memoryRecord.count--;
+                        currentCount = memoryRecord.count;
+                    } else if (customStore?.decrement) {
+                        try {
+                            await customStore.decrement(key);
+                            currentCount = Math.max(0, count - 1);
+                        } catch (err) {
+                            reportStoreError(err);
+                            if (onStoreError === 'deny') {
+                                const failNow = Date.now();
+                                return limitExceededResponse(
+                                    ctx,
+                                    failNow + windowMs,
+                                    failNow
+                                );
+                            }
+                        }
+                    }
                 }
 
-                const headers = new Headers(response.headers);
-                headers.set('X-RateLimit-Limit', maxRequests.toString());
-                headers.set('X-RateLimit-Remaining', Math.max(0, maxRequests - record!.count).toString());
-                headers.set('X-RateLimit-Reset', Math.ceil(resetTime / 1000).toString());
-
-                return new Response(response.body, {
-                    status: response.status,
-                    statusText: response.statusText,
-                    headers,
-                });
+                return withLimitHeaders(
+                    response,
+                    Math.max(0, maxRequests - currentCount),
+                    resetTime
+                );
             };
         }
 
         return (response: Response): Promise<Response> => {
-            const headers = new Headers(response.headers);
-            headers.set('X-RateLimit-Limit', maxRequests.toString());
-            headers.set('X-RateLimit-Remaining', remaining.toString());
-            headers.set('X-RateLimit-Reset', Math.ceil(resetTime / 1000).toString());
-
             return Promise.resolve(
-                new Response(response.body, {
-                    status: response.status,
-                    statusText: response.statusText,
-                    headers,
-                })
+                withLimitHeaders(response, remaining, resetTime)
             );
         };
     };
@@ -261,7 +391,7 @@ const SHARED_BUCKET_KEY = '\0burger-api:no-client-identity';
 /**
  * Default key generator: the client's IP address.
  * With `trustProxy`, the first `X-Forwarded-For` entry (or `X-Real-IP`) is
- * used — those headers are client-controlled otherwise, so they are ignored
+ * used; those headers are client-controlled otherwise, so they are ignored
  * without it. Falls back to the socket peer address (`ctx.ip`). Returns
  * `null` when no identity is available.
  */
@@ -306,4 +436,3 @@ function defaultHandler(_ctx: BurgerContext): Response {
         }
     );
 }
-
