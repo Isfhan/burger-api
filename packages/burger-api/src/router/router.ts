@@ -716,7 +716,14 @@ export class Router {
         let match: RegexMatch | import('./trie.js').TrieMatch | null = null;
         if (this.regexMatcher) match = this.regexMatcher(path);
         if (!match) match = this.trie.match(path);
-        if (match && hasEmptyParam(match.params)) return null;
+        // Only a trailing slash can leave a param empty.
+        if (
+            match &&
+            path.charCodeAt(path.length - 1) === 47 /* '/' */ &&
+            hasEmptyParam(match.params)
+        ) {
+            return null;
+        }
         return match;
     }
 
@@ -761,14 +768,101 @@ export class Router {
     ): Response | Promise<Response> =>
         this.hasOnRequest
             ? this.dispatchWithOnRequest(request, env, executionCtx, undefined)
-            : this.dispatchMatched(
-                  request,
-                  extractPathnameFromUrl(request.url),
-                  undefined,
-                  undefined,
-                  env,
-                  executionCtx
-              );
+            : this.dispatchUrl(request, env, executionCtx);
+
+    private dispatchUrl(
+        request: Request,
+        env: BurgerEnv | undefined,
+        executionCtx: BurgerExecutionContext | undefined
+    ): Response | Promise<Response> {
+        const url = request.url;
+        let path: string | undefined;
+        let response: Response | Promise<Response> | null = null;
+        if (this.staticMap.size === 0) {
+            // The path starts after `http://` or `https://` and the host.
+            const start = url.indexOf('/', url.charCodeAt(4) === 58 ? 7 : 8);
+            response = this.dispatchPlain(request, url, start, env, executionCtx);
+        } else {
+            path = extractPathnameFromUrl(url);
+            if (!this.staticMap.has(path)) {
+                response = this.dispatchPlain(request, path, 0, env, executionCtx);
+            }
+        }
+        return (
+            response ??
+            this.dispatchMatched(
+                request,
+                path ?? extractPathnameFromUrl(url),
+                undefined,
+                undefined,
+                env,
+                executionCtx
+            )
+        );
+    }
+
+    /**
+     * `fetchWithPath` for a caller that already looked for an exact static
+     * route and found none.
+     */
+    fetchPattern(
+        request: Request,
+        pathname: string,
+        env?: BurgerEnv,
+        executionCtx?: BurgerExecutionContext
+    ): Response | Promise<Response> {
+        return (
+            (this.hasOnRequest
+                ? null
+                : this.dispatchPlain(request, pathname, 0, env, executionCtx)) ??
+            this.fetchWithPath(request, pathname, env, executionCtx)
+        );
+    }
+
+    /**
+     * The common case in one scan: a plain path, starting at `start` of `url`,
+     * that matches a pattern route. Returns null for everything else (escapes,
+     * `//`, trailing slashes, 404, 405), which `dispatchMatched` handles.
+     */
+    private dispatchPlain(
+        request: Request,
+        url: string,
+        start: number,
+        env: BurgerEnv | undefined,
+        executionCtx: BurgerExecutionContext | undefined
+    ): Response | Promise<Response> | null {
+        if (
+            start === -1 ||
+            this.nativeRoutesMap.size === 0 ||
+            this.regexMatcher !== null
+        ) {
+            return null;
+        }
+        let end = start;
+        let previous = 0;
+        for (; end < url.length; end++) {
+            const code = url.charCodeAt(end);
+            if (code === 63 /* ? */ || code === 35 /* # */) break;
+            if (code === 37 /* % */) return null;
+            if (code === 47 /* / */ && previous === 47) return null;
+            previous = code;
+        }
+        if (previous === 47) return null;
+        const match = this.trie.matchRange(url, start, end);
+        if (match === null || !match.methods.has(request.method)) return null;
+        return match.handler(
+            request,
+            // `ctx.route.path` is read from the URL when needed.
+            {
+                pattern: match.pattern,
+                params: match.params,
+                wildcardParams: match.wildcardParams,
+            },
+            undefined,
+            env,
+            executionCtx
+        );
+    }
 
     /**
      * `fetch` with a pathname the caller already extracted (e.g.
@@ -847,7 +941,10 @@ export class Router {
 
         // 1. Exact static route (slash-preserving — Bun already serves the exact
         // form natively; this catches the trailing-slash variants it missed).
-        const staticEntry = this.staticMap.getEntry(path);
+        const staticEntry =
+            this.staticMap.size === 0
+                ? undefined
+                : this.staticMap.getEntry(path);
         if (staticEntry) {
             // No ctxInit: the compiled executor seeds the route identity from
             // its own frozen static route meta (no per-request allocation).

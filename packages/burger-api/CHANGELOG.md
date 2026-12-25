@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Faster routing.** Simple routes, routes with parameters and apps with many
+  routes handle more requests per second, on every runtime.
 - **Server-Sent Events:** new `burger-api/sse` subpath exports `sse(ctx,
   source, options?)` and `event({ data, event, id, retry })`. It streams
   `text/event-stream` responses from async iterables or writer functions with
