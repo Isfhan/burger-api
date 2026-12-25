@@ -30,6 +30,7 @@ describe('ecosystem-hooks example', () => {
         expect(data.hooks).toContain('webhook-signature');
         expect(data.hooks).toContain('logger');
         expect(data.hooks).toContain('compression');
+        expect(data.hooks).toContain('health-check');
     });
 
     it('sets a Server-Timing header', async () => {

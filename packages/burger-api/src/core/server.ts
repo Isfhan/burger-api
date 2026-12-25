@@ -23,10 +23,16 @@ export class Server {
     private options: ServerOptions;
     private adapter?: RuntimeAdapter;
     private handle?: ServerHandle;
+    private onStop?: () => void;
 
-    constructor(options: ServerOptions, adapter?: RuntimeAdapter) {
+    constructor(
+        options: ServerOptions,
+        adapter?: RuntimeAdapter,
+        onStop?: () => void
+    ) {
         this.options = options;
         this.adapter = adapter;
+        this.onStop = onStop;
     }
 
     /**
@@ -49,8 +55,16 @@ export class Server {
             maxRequestBodySize:
                 opts.maxRequestBodySize ?? this.options.maxRequestBodySize,
             tls: opts.tls ?? this.options.tls,
+            idleTimeout: opts.idleTimeout ?? this.options.idleTimeout,
+            reusePort: opts.reusePort ?? this.options.reusePort,
+            http2: opts.http2 ?? this.options.http2,
         });
         return this.handle.port ?? opts.port;
+    }
+
+    /** Takes over a server started elsewhere (see `Burger.attachServer`). */
+    public attach(handle: ServerHandle): void {
+        this.handle = handle;
     }
 
     /**
@@ -58,9 +72,30 @@ export class Server {
      */
     public stop(): void {
         if (this.handle) {
-            this.handle.stop();
-            console.log('Server stopped.');
+            const handle = this.handle;
             this.handle = undefined;
+            void handle.stop();
+            console.log('Server stopped.');
+            this.onStop?.();
+        }
+    }
+
+    /**
+     * Stops the running server and waits until its connections close.
+     * `force` terminates active connections immediately. Keeps the handle
+     * until the stop settles so a later force stop can still reach the same
+     * runtime server.
+     */
+    public async stopAndWait(force = false): Promise<void> {
+        const handle = this.handle;
+        if (!handle) return;
+        try {
+            await handle.stop(force);
+        } finally {
+            if (this.handle === handle) {
+                this.handle = undefined;
+                this.onStop?.();
+            }
         }
     }
 

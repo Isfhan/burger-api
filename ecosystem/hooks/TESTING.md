@@ -249,7 +249,7 @@ import { compress } from '../ecosystem/hooks/compression/compression';
 export const onRequest = [
     compress({
         threshold: 100, // Low threshold for testing
-        encodings: ['zstd', 'br', 'gzip', 'deflate'],
+        encodings: ['gzip', 'deflate'],
     }),
 ];
 ```
@@ -285,10 +285,9 @@ curl -i --compressed http://localhost:4000/api/large \
 
 **Expected Results:**
 
-- Supported `Accept-Encoding` formats: `zstd`, `br`, `gzip` or `deflate` produce the matching `Content-Encoding`
+- With `Accept-Encoding`: Should see `Content-Encoding: gzip` header
 - Without: No `Content-Encoding` header
 - Response should be smaller when compressed
-- Formats the runtime does not support are skipped at startup
 
 ---
 
@@ -553,7 +552,41 @@ curl -i http://localhost:4000/missing | grep -i "server-timing"
 
 ---
 
-### 12. Webhook Signature Hook
+### 12. Health Check Hook
+
+**Setup:**
+
+```typescript
+// src/hooks.ts
+import { healthCheck } from '../ecosystem/hooks/health-check/health-check';
+
+export const onRequest = [
+    healthCheck({
+        checks: {
+            db: () => true,
+        },
+    }),
+];
+```
+
+**Test Commands:**
+
+```bash
+curl -i http://localhost:4000/livez
+curl -i http://localhost:4000/readyz
+curl -i -X POST http://localhost:4000/readyz
+```
+
+**Expected Results:**
+
+- `/livez` returns `200` even while the app is stopping
+- `/readyz` returns `200` when every check passes and `503` when one fails or the app is stopping
+- Health responses include `Cache-Control: no-store`
+- `POST` returns `405` with `Allow: GET, HEAD`
+
+---
+
+### 13. Webhook Signature Hook
 
 **Setup:**
 
@@ -687,8 +720,8 @@ export const beforeRoute = [rateLimit()];
 Watch the terminal for:
 
 - Log messages from the logger hook
+- Warning messages (e.g., brotli not supported)
 - Error messages
-- Compression or store warnings
 
 ### 4. Use Browser DevTools
 

@@ -1,0 +1,16 @@
+{
+  "name": "@burger-api/hook-health-check",
+  "version": "0.1.0",
+  "description": "Health check hook for BurgerAPI",
+  "main": "health-check.ts",
+  "type": "module",
+  "peerDependencies": {
+    "burger-api": ">=1.0.0-beta"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/burger-api/burger-api",
+    "directory": "ecosystem/hooks/health-check"
+  }
+}

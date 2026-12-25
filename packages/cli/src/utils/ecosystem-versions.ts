@@ -11,8 +11,9 @@ export const ECOSYSTEM_VERSIONS: Record<string, string> = {
     csrf: '0.1.0',
     'ip-filter': '0.1.0',
     logger: '0.1.0',
-    'rate-limiter': '0.1.0',
+    'rate-limiter': '0.2.0',
     'security-headers': '0.1.0',
+    'health-check': '0.1.0',
     'server-timing': '0.1.0',
     timeout: '0.1.0',
     'webhook-signature': '0.1.0',
@@ -22,7 +23,7 @@ export const ECOSYSTEM_VERSIONS: Record<string, string> = {
     env: '0.1.0',
     'jwt-auth': '0.2.0',
     oidc: '0.2.0',
-    session: '0.2.0',
+    session: '0.3.0',
 };
 
 /**

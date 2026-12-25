@@ -17,7 +17,7 @@ separate middleware layer: hooks are the lifecycle.
 | Factory | Hook point | Description |
 |---------|------------|-------------|
 | [**CORS**](./cors/) `cors(options)` | `onRequest` | Cross-Origin Resource Sharing |
-| [**Rate Limiter**](./rate-limiter/) `rateLimit(options)` | `onRequest` / `beforeRoute` | Request rate limiting |
+| [**Rate Limiter**](./rate-limiter/) `rateLimit(options)` | `onRequest` / `beforeRoute` | Request rate limiting (memory, Redis or SQLite store) |
 | [**Logger**](./logger/) `logger()` / `createLogger(options)` | `onRequest` | Request/response logging |
 | [**Compression**](./compression/) `compress(options)` | `onRequest` | zstd/Brotli/gzip/deflate response compression |
 | [**Security Headers**](./security-headers/) `securityHeaders()` / `strictSecurity()` / `relaxedSecurity()` | `onRequest` | Security HTTP headers |
@@ -28,6 +28,12 @@ separate middleware layer: hooks are the lifecycle.
 | [**IP Filter**](./ip-filter/) `ipFilter(options)` | `onRequest` | IPv4/IPv6 allow and deny rules |
 | [**Server Timing**](./server-timing/) `serverTiming(options)` | `onRequest` | `Server-Timing` header with named spans |
 | [**Webhook Signature**](./webhook-signature/) `webhookSignature(options)` | `beforeRoute` | Verify Stripe, GitHub, Slack, Standard Webhooks and custom signatures |
+| [**Health Check**](./health-check/) `healthCheck(options)` | `onRequest` | Live and ready endpoints |
+
+The rate limiter defaults to an in-memory store and ships optional
+`redis-store.ts` and `sqlite-store.ts` files for shared limits across
+processes or servers. Import a store file only when you use it; the main hook
+file never imports them.
 
 ## Quick Start
 
@@ -99,6 +105,8 @@ Every hook receives `(ctx: BurgerContext)` (`onError` receives
   `onRequest`: it runs for every request, so their response mappers also cover
   404, 405, validation errors and `onError` responses, and see the final
   status.
+- `healthCheck()` belongs in `onRequest`, before rate limits and auth, so probes
+  always get an answer.
 - `csrf()` and `ipFilter()` belong in `onRequest` so rejected requests never
   reach a route. `ipFilter()` also works in `beforeRoute`.
 - `webhookSignature()` belongs in `beforeRoute` of the webhook's own route. It checks
