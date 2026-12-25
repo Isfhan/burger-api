@@ -1,5 +1,18 @@
 # Changelog: burger-api
 
+## Unreleased
+
+- **Server-Sent Events:** new `burger-api/sse` subpath exports `sse(ctx,
+  source, options?)` and `event({ data, event, id, retry })`. It streams
+  `text/event-stream` responses from async iterables or writer functions with
+  heartbeats, backpressure, cleanup when the client leaves and safe error
+  events.
+- **Testing:** new `burger-api/testing` subpath exports `createTestApp(burger)`
+  for in-process requests through `fetchHandler()` with no port. It includes
+  `get`, `post`, `put`, `patch`, `delete`, `request` and `json<T>()` helpers.
+  Plain objects and arrays are sent as JSON; other body types are sent as is.
+- Package docs and the bundled agent references document both helpers.
+
 ## 1.0.0-beta.9 (December 24, 2026)
 
 - **Faster compiled apps.** Executables built with `burger-api build --compile

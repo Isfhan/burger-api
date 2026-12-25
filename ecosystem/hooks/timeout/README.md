@@ -87,3 +87,5 @@ export const GET = withTimeout(handler, {
   below theirs so clients see your response.
 - For work that legitimately takes minutes, return `202 Accepted` and run it
   as a background job.
+- Timeout hooks stop when the handler returns its `Response`. They do not cut
+  off a running stream such as Server-Sent Events after that response starts.

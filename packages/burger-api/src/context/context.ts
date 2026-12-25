@@ -107,6 +107,8 @@ export interface PublishSource {
  */
 export interface RequestIPHolder {
     server?: RequestIPSource & Partial<PublishSource>;
+    /** Resolved app debug flag, set once at startup for helpers like sse(). */
+    debug?: boolean;
 }
 
 /**
