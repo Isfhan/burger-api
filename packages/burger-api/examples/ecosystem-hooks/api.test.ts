@@ -27,6 +27,8 @@ describe('ecosystem-hooks example', () => {
         expect(data.hooks).toContain('csrf');
         expect(data.hooks).toContain('ip-filter');
         expect(data.hooks).toContain('server-timing');
+        expect(data.hooks).toContain('webhook-signature');
+        expect(data.hooks).toContain('idempotency');
         expect(data.hooks).toContain('logger');
         expect(data.hooks).toContain('compression');
     });

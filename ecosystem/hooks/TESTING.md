@@ -249,7 +249,7 @@ import { compress } from '../ecosystem/hooks/compression/compression';
 export const onRequest = [
     compress({
         threshold: 100, // Low threshold for testing
-        encodings: ['gzip', 'deflate'],
+        encodings: ['zstd', 'br', 'gzip', 'deflate'],
     }),
 ];
 ```
@@ -285,9 +285,10 @@ curl -i --compressed http://localhost:4000/api/large \
 
 **Expected Results:**
 
-- With `Accept-Encoding`: Should see `Content-Encoding: gzip` header
+- Supported `Accept-Encoding` formats: `zstd`, `br`, `gzip` or `deflate` produce the matching `Content-Encoding`
 - Without: No `Content-Encoding` header
 - Response should be smaller when compressed
+- Formats the runtime does not support are skipped at startup
 
 ---
 
@@ -552,6 +553,88 @@ curl -i http://localhost:4000/missing | grep -i "server-timing"
 
 ---
 
+### 12. Webhook Signature Hook
+
+**Setup:**
+
+```typescript
+// src/hooks.ts
+import { webhookSignature } from '../ecosystem/hooks/webhook-signature/webhook-signature';
+
+export const beforeRoute = [
+    webhookSignature({
+        provider: 'github',
+        secret: process.env.WEBHOOK_SECRET!,
+    }),
+];
+```
+
+**Test Commands:**
+
+```bash
+# Missing signature is rejected
+curl -i -X POST http://localhost:4000/api/test \
+  -H "Content-Type: application/json" \
+  -d '{"ok":true}'
+
+# Valid signature (sign the exact body bytes)
+SIG=$(printf '%s' 'Hello, World!' | openssl dgst -sha256 -hmac "It's a Secret to Everybody" | sed 's/^.* //')
+curl -i -X POST http://localhost:4000/api/test \
+  -H "Content-Type: application/json" \
+  -H "X-Hub-Signature-256: sha256=$SIG" \
+  --data-binary 'Hello, World!'
+```
+
+**Expected Results:**
+
+- Missing, wrong, expired or far-future signature: `401` with one generic message
+- Valid signature: handler runs and returns its response
+- Body schemas still allow reading the exact raw bytes in the handler
+
+---
+
+### 13. Idempotency Hook
+
+**Setup:**
+
+```typescript
+// src/hooks.ts
+import { idempotency } from '../ecosystem/hooks/idempotency/idempotency';
+
+export const beforeRoute = [idempotency()];
+```
+
+**Test Commands:**
+
+```bash
+# First request runs
+curl -i -X POST http://localhost:4000/api/test \
+  -H "Idempotency-Key: demo-key" \
+  -H "Content-Type: application/json" \
+  -d '{"hello":"world"}'
+
+# Repeat returns the saved response plus Idempotency-Replayed: true
+curl -i -X POST http://localhost:4000/api/test \
+  -H "Idempotency-Key: demo-key" \
+  -H "Content-Type: application/json" \
+  -d '{"hello":"world"}'
+
+# Same key with a different body is rejected
+curl -i -X POST http://localhost:4000/api/test \
+  -H "Idempotency-Key: demo-key" \
+  -H "Content-Type: application/json" \
+  -d '{"hello":"other"}'
+```
+
+**Expected Results:**
+
+- Repeat: same status, headers and body, `Idempotency-Replayed: true`, no `Set-Cookie`
+- Different body, method or path with the same key: `422`
+- Same key while the first request is still running: `409` with `Retry-After`
+- 5xx responses and thrown errors are not saved; the key is released
+
+---
+
 ## Testing Multiple Hooks Together
 
 **Complete Setup:**
@@ -646,8 +729,8 @@ export const beforeRoute = [rateLimit()];
 Watch the terminal for:
 
 - Log messages from the logger hook
-- Warning messages (e.g., brotli not supported)
 - Error messages
+- Compression or store warnings
 
 ### 4. Use Browser DevTools
 
@@ -711,8 +794,9 @@ chmod +x test-all.sh
 2. **Check hook points**: `cors()`, `csrf()` and `ipFilter()` belong in
    `onRequest` (pre-routing so rejected requests stop before routing).
    `logger()`, `compress()`, `securityHeaders()` and `serverTiming()` also
-   belong in `onRequest`, so they cover every response. Rate limiting, body
-   size, cache and timeout hooks work in `beforeRoute`.
+   belong in `onRequest`, so they cover every response. `webhookSignature()`
+   and `idempotency()` belong in `beforeRoute`, after auth and validation.
+   Rate limiting, body size, cache and timeout hooks work in `beforeRoute`.
 3. **Check Bun version**: Run `bun --version` (need v1.4.4+)
 4. **Check console errors**: Look for any error messages
 5. **Test hooks in isolation**: Remove other hooks temporarily

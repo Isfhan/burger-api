@@ -19,7 +19,7 @@ separate middleware layer: hooks are the lifecycle.
 | [**CORS**](./cors/) `cors(options)` | `onRequest` | Cross-Origin Resource Sharing |
 | [**Rate Limiter**](./rate-limiter/) `rateLimit(options)` | `onRequest` / `beforeRoute` | Request rate limiting |
 | [**Logger**](./logger/) `logger()` / `createLogger(options)` | `onRequest` | Request/response logging |
-| [**Compression**](./compression/) `compress(options)` | `onRequest` | gzip/deflate response compression |
+| [**Compression**](./compression/) `compress(options)` | `onRequest` | zstd/Brotli/gzip/deflate response compression |
 | [**Security Headers**](./security-headers/) `securityHeaders()` / `strictSecurity()` / `relaxedSecurity()` | `onRequest` | Security HTTP headers |
 | [**Timeout**](./timeout/) `requestTimeout(options)` | `beforeRoute` | Replace slow responses with `408` |
 | [**Cache Control**](./cache/) `cacheControl()` / `noCache()` / `publicCache()` / `privateCache()` / `immutableCache()` / `cdnCache()` | `beforeRoute` | HTTP caching headers |
@@ -27,6 +27,8 @@ separate middleware layer: hooks are the lifecycle.
 | [**CSRF**](./csrf/) `csrf(options)` | `onRequest` | CSRF protection for state-changing requests |
 | [**IP Filter**](./ip-filter/) `ipFilter(options)` | `onRequest` | IPv4/IPv6 allow and deny rules |
 | [**Server Timing**](./server-timing/) `serverTiming(options)` | `onRequest` | `Server-Timing` header with named spans |
+| [**Webhook Signature**](./webhook-signature/) `webhookSignature(options)` | `beforeRoute` | Verify Stripe, GitHub, Slack, Standard Webhooks and custom signatures |
+| [**Idempotency**](./idempotency/) `idempotency(options)` | `beforeRoute` | Replay saved responses and reject key conflicts |
 
 ## Quick Start
 
@@ -100,6 +102,11 @@ Every hook receives `(ctx: BurgerContext)` (`onError` receives
   status.
 - `csrf()` and `ipFilter()` belong in `onRequest` so rejected requests never
   reach a route. `ipFilter()` also works in `beforeRoute`.
+- `webhookSignature()` and `idempotency()` belong in `beforeRoute`: they run
+  after auth (`transform`) and validation, before the handler.
+  `webhookSignature()` checks the exact request bytes (readable after
+  validation through `ctx.arrayBuffer()`), and `idempotency()` needs
+  `ctx.user` from auth for its default caller scope.
 - Cache presets and `requestTimeout()` return response transforms. Wire them
   into `beforeRoute` so the response they receive is the handler's.
 

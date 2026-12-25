@@ -67,6 +67,11 @@ export const USAGE_HINTS: Record<
     'ip-filter': { stage: 'onRequest', call: 'ipFilter()' },
     'server-timing': { stage: 'onRequest', call: 'serverTiming()' },
     timeout: { stage: 'beforeRoute', call: 'requestTimeout()' },
+    'webhook-signature': {
+        stage: 'beforeRoute',
+        call: "webhookSignature({ provider: 'github', secret: process.env.WEBHOOK_SECRET })",
+    },
+    idempotency: { stage: 'beforeRoute', call: 'idempotency()' },
     'api-key': {
         call: "apiKey({ keys: (process.env.API_KEYS ?? '').split(',') })",
     },

@@ -5,6 +5,8 @@ export async function GET() {
             'cors',
             'csrf',
             'server-timing',
+            'webhook-signature',
+            'idempotency',
             'ip-filter',
             'logger',
             'rate-limiter',

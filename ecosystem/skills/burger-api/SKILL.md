@@ -187,7 +187,11 @@ Register `logger`, `security-headers`, `compression` and `server-timing` in
 `onRequest`: it runs for every request, so their response mappers also cover
 404, 405, validation errors and `onError` responses, and see the final status.
 Register `csrf` and `ip-filter` in `onRequest` so rejected requests never reach
-a route.
+a route. Register `webhook-signature` and `idempotency` in `beforeRoute`: they
+run after auth (`transform`) and validation, before the handler.
+`webhookSignature()` sees the exact bytes through `ctx.arrayBuffer()` after
+validation. `idempotency()` needs `ctx.user` from auth for its default caller
+scope; rate limiting in `onRequest` runs before it.
 
 ## Plugins vs hooks
 

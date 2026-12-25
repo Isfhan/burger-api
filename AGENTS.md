@@ -126,8 +126,9 @@ validation.
 
 ```
 ecosystem/hooks/   # body-size-limiter, cache, compression, cors, csrf,
-                   # ip-filter, logger, rate-limiter, security-headers,
-                   # server-timing, timeout
+                   # idempotency, ip-filter, logger, rate-limiter,
+                   # security-headers, server-timing, timeout,
+                   # webhook-signature
 ecosystem/plugins/ # api-key, basic-auth, env, jwt-auth, oidc, session
 ecosystem/skills/  # AI skills (burger-api)
 ```

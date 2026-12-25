@@ -29,6 +29,8 @@ describe('resolveExportName', () => {
             ['hooks', 'logger', 'createLogger'],
             ['hooks', 'cors', 'cors'],
             ['hooks', 'csrf', 'csrf'],
+            ['hooks', 'idempotency', 'idempotency'],
+            ['hooks', 'webhook-signature', 'webhookSignature'],
             ['hooks', 'security-headers', 'securityHeaders'],
             ['hooks', 'ip-filter', 'ipFilter'],
             ['hooks', 'server-timing', 'serverTiming'],
@@ -49,6 +51,8 @@ describe('resolveExportName', () => {
             'jwt-auth',
             'body-size-limiter',
             'csrf',
+            'idempotency',
+            'webhook-signature',
             'ip-filter',
             'server-timing',
         ]) {
@@ -90,7 +94,12 @@ describe('USAGE_HINTS', () => {
     });
 
     it('keeps route-scoped hooks in beforeRoute', () => {
-        for (const name of ['cache', 'timeout']) {
+        for (const name of [
+            'cache',
+            'timeout',
+            'webhook-signature',
+            'idempotency',
+        ]) {
             expect(USAGE_HINTS[name]?.stage, name).toBe('beforeRoute');
         }
     });
