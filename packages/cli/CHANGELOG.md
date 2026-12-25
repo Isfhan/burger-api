@@ -1,6 +1,6 @@
 # Changelog: @burger-api/cli
 
-## Unreleased
+## 1.0.0-beta.13 (December 26, 2026)
 
 - `generate client` writes `src/client.gen.ts`, the API types for
   `burger-api/client`. After that, `dev` keeps the file up to date.
