@@ -445,6 +445,25 @@ describe('idempotency', () => {
         expect(await as('A')).toEqual({ calls: 1 });
     });
 
+    it('separates users who share an API key by their cookies', async () => {
+        let calls = 0;
+        const run = await makeApp({}, [
+            {
+                path: '/api/items',
+                handlers: { POST: () => Response.json({ calls: ++calls }) },
+            },
+        ]);
+        const as = async (session: string) =>
+            (
+                await call(run, '/api/items', 'k', {
+                    headers: { 'X-API-Key': 'site', Cookie: `sid=${session}` },
+                })
+            ).json();
+        expect(await as('alice')).toEqual({ calls: 1 });
+        expect(await as('bob')).toEqual({ calls: 2 });
+        expect(await as('alice')).toEqual({ calls: 1 });
+    });
+
     it('saves nothing when callers cannot be told apart', async () => {
         const warn = spyOn(console, 'warn').mockImplementation(() => {});
         let calls = 0;

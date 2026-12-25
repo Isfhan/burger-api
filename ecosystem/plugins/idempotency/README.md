@@ -98,9 +98,9 @@ receive another user's saved response.
 
 - If an auth plugin set `ctx.user`, the scope is its `id` or `sub`, or the whole
   user object when it has neither.
-- Otherwise it is a hash of the `Authorization` and `X-API-Key` headers. Cookies do
-  not count, because different visitors can have the same ones. With cookie sessions,
-  set `ctx.user` or the `scope` option.
+- Otherwise it is a hash of the `Authorization` and `X-API-Key` headers, together with
+  the cookies. Cookies alone are not enough, because different visitors can have the
+  same ones. With cookie sessions, set `ctx.user` or the `scope` option.
 - Without any of these, nothing is saved and the request just runs, with one
   warning in the log. If your app identifies callers another way, set the `scope`
   option. Never return the same scope for different callers: they would get each

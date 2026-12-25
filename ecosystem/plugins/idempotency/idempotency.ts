@@ -200,8 +200,8 @@ export interface IdempotencyOptions {
     /**
      * Returns the caller scope. The default uses `ctx.user` when an auth
      * plugin set it (its `id` or `sub` when present), otherwise a hash of the
-     * `Authorization` and `X-API-Key` headers. Without any of these nothing is
-     * saved.
+     * `Authorization` and `X-API-Key` headers, together with the cookies.
+     * Without a user or one of these two headers nothing is saved.
      */
     scope?: (ctx: BurgerContext) => string;
 
@@ -443,13 +443,14 @@ function resolveScope(
             : `user:${canonicalJson(ctx.user)}`;
     }
 
-    // Not cookies: visitors can share the same ones, such as `theme=dark`.
     const credentials = [
         ctx.headers.get('Authorization'),
         ctx.headers.get('X-API-Key'),
     ];
+    // Cookies alone do not identify anyone: visitors can have the same ones, such
+    // as `theme=dark`. Next to a key that many users share, they tell users apart.
     return credentials.some(Boolean)
-        ? `headers:${JSON.stringify(credentials)}`
+        ? `headers:${JSON.stringify([...credentials, ctx.headers.get('Cookie')])}`
         : undefined;
 }
 
