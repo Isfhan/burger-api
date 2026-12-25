@@ -9,6 +9,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "bun run --filter burger-api typecheck",
+    "typecheck:ecosystem": "tsc -p tsconfig.ecosystem.json",
     "build": "bun run --filter burger-api build",
     "test:framework": "bun run --filter burger-api test",
     "test:cli": "bun run --filter @burger-api/cli test",
