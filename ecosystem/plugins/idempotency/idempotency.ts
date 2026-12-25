@@ -14,13 +14,14 @@ export interface IdempotencyStoredResponse {
 /**
  * Result of an atomic `begin` claim in a store.
  *
- * - `started`: this request owns the key and should run the handler.
+ * - `started`: this request owns the key and should run the handler. `claim` is
+ *   unique to it.
  * - `replay`: a completed response is stored for the same fingerprint.
  * - `pending`: the same request is still running.
  * - `conflict`: the key was used with a different method, path or body.
  */
 export type IdempotencyBeginResult =
-    | { state: 'started' }
+    | { state: 'started'; claim: string }
     | { state: 'replay'; response: IdempotencyStoredResponse }
     | { state: 'pending' }
     | { state: 'conflict' };
@@ -29,7 +30,8 @@ export type IdempotencyBeginResult =
  * Async store contract for the idempotency hook. `begin` must be atomic:
  * checking the key and claiming it for this request is one operation, so
  * concurrent requests with the same key cannot both start. `ttl` is in
- * seconds.
+ * seconds. `complete` and `release` must do nothing when `claim` no longer owns
+ * the key, because the entry expired and another request took it.
  */
 export interface IdempotencyStore {
     begin(
@@ -39,17 +41,19 @@ export interface IdempotencyStore {
     ): Promise<IdempotencyBeginResult>;
     complete(
         key: string,
+        claim: string,
         response: IdempotencyStoredResponse,
         ttl: number
     ): Promise<void>;
-    release(key: string): Promise<void>;
+    release(key: string, claim: string): Promise<void>;
 }
 
 /** Options for the in-memory idempotency store. */
 export interface MemoryIdempotencyStoreOptions {
     /**
-     * Maximum number of keys kept in memory. Oldest entries are evicted when
-     * the store is full.
+     * Maximum number of keys kept in memory. The oldest saved response is
+     * dropped when the store is full. Running requests are never dropped: when
+     * only those are left, new ones get `503`.
      * @default 1000
      */
     maxEntries?: number;
@@ -57,6 +61,7 @@ export interface MemoryIdempotencyStoreOptions {
 
 interface MemoryEntry {
     fingerprint: string;
+    claim: string;
     state: 'pending' | 'complete';
     response?: IdempotencyStoredResponse;
     expiresAt: number;
@@ -64,7 +69,7 @@ interface MemoryEntry {
 
 /**
  * Bounded in-memory idempotency store. Entries expire after their TTL and the
- * oldest entry is evicted when `maxEntries` is full. It is per server
+ * oldest saved response is dropped when `maxEntries` is full. It is per server
  * instance; use a shared store for multiple instances.
  */
 export class MemoryIdempotencyStore implements IdempotencyStore {
@@ -113,57 +118,52 @@ export class MemoryIdempotencyStore implements IdempotencyStore {
         }
 
         if (this.entries.size >= this.maxEntries) {
-            // Prefer evicting a completed entry over one still running.
-            let evicted = false;
+            // Dropping a running request would let its repeat run again.
+            let oldest: string | undefined;
             for (const [oldKey, entry] of this.entries) {
                 if (entry.state === 'complete') {
-                    this.entries.delete(oldKey);
-                    evicted = true;
+                    oldest = oldKey;
                     break;
                 }
             }
-            if (!evicted) {
-                const oldest = this.entries.keys().next().value;
-                if (oldest !== undefined) {
-                    this.entries.delete(oldest);
-                }
+            if (oldest === undefined) {
+                throw new HTTPError(503, 'Too many requests are in progress', {
+                    headers: { 'Retry-After': '1' },
+                });
             }
+            this.entries.delete(oldest);
         }
 
+        const claim = crypto.randomUUID();
         this.entries.set(key, {
             fingerprint,
+            claim,
             state: 'pending',
             expiresAt: now + ttl * 1000,
         });
-        return { state: 'started' };
+        return { state: 'started', claim };
     }
 
     async complete(
         key: string,
+        claim: string,
         response: IdempotencyStoredResponse,
         ttl: number
     ): Promise<void> {
-        const now = Date.now();
-        const existing = this.entries.get(key);
-        if (existing === undefined || existing.expiresAt <= now) {
-            this.entries.delete(key);
-            return;
-        }
-        this.entries.set(key, {
-            fingerprint: existing.fingerprint,
-            state: 'complete',
-            response,
-            expiresAt: now + ttl * 1000,
-        });
+        const entry = this.entries.get(key);
+        if (entry?.claim !== claim) return;
+        entry.state = 'complete';
+        entry.response = response;
+        entry.expiresAt = Date.now() + ttl * 1000;
     }
 
-    async release(key: string): Promise<void> {
-        this.entries.delete(key);
+    async release(key: string, claim: string): Promise<void> {
+        if (this.entries.get(key)?.claim === claim) this.entries.delete(key);
     }
 }
 
 /**
- * Configuration options for the idempotency hook.
+ * Configuration options for the idempotency plugin.
  */
 export interface IdempotencyOptions {
     /**
@@ -199,7 +199,8 @@ export interface IdempotencyOptions {
     /**
      * Returns the caller scope. The default uses `ctx.user` when an auth
      * plugin set it (its `id` or `sub` when present), otherwise a hash of the
-     * `Authorization`, `Cookie` and `X-API-Key` headers.
+     * `Authorization`, `Cookie` and `X-API-Key` headers. Without any of these
+     * nothing is saved.
      */
     scope?: (ctx: BurgerContext) => string;
 
@@ -212,7 +213,7 @@ export interface IdempotencyOptions {
 }
 
 /** A key this request claimed and has not saved or released yet. */
-const claimed = new WeakMap<BurgerContext, string>();
+const claimed = new WeakMap<BurgerContext, { key: string; claim: string }>();
 
 const encoder = new TextEncoder();
 
@@ -297,12 +298,14 @@ export function idempotency(options: IdempotencyOptions = {}): Plugin {
         methodSet.add(method.trim().toUpperCase());
     }
 
+    let warned = false;
+
     const release = async (ctx: BurgerContext): Promise<void> => {
-        const key = claimed.get(ctx);
-        if (key === undefined) return;
+        const owned = claimed.get(ctx);
+        if (owned === undefined) return;
         claimed.delete(ctx);
         try {
-            await store.release(key);
+            await store.release(owned.key, owned.claim);
         } catch (error) {
             console.error(
                 '[burger-api/idempotency] could not release key:',
@@ -337,7 +340,18 @@ export function idempotency(options: IdempotencyOptions = {}): Plugin {
             );
         }
 
-        const scopeValue = await resolveScope(ctx, scope);
+        const scopeValue = resolveScope(ctx, scope);
+        if (scopeValue === undefined) {
+            // Saving would hand this response to any other unknown caller.
+            if (!warned) {
+                warned = true;
+                console.warn(
+                    '[burger-api/idempotency] A request had an idempotency key, but nothing that tells callers apart, ' +
+                        'so its response was not saved. Use an auth plugin or set the scope option.'
+                );
+            }
+            return undefined;
+        }
         const scopeDigest = await sha256Hex(scopeValue);
         const storeKey = `${scopeDigest}:${rawKey}`;
 
@@ -360,14 +374,15 @@ export function idempotency(options: IdempotencyOptions = {}): Plugin {
         if (outcome.state === 'replay') {
             return replayResponse(outcome.response);
         }
-        claimed.set(ctx, storeKey);
+        const { claim } = outcome;
+        claimed.set(ctx, { key: storeKey, claim });
 
         return async (response: Response): Promise<Response> => {
             if (effectiveStatus(ctx, response) >= 500) return response;
             try {
                 const saved = await captureResponse(ctx, response, maxBodySize);
                 if (saved) {
-                    await store.complete(storeKey, saved, ttl);
+                    await store.complete(storeKey, claim, saved, ttl);
                     claimed.delete(ctx);
                 }
             } catch (error) {
@@ -403,10 +418,11 @@ function isValidKey(key: string): boolean {
     return true;
 }
 
-async function resolveScope(
+/** What identifies the caller, or undefined when nothing does. */
+function resolveScope(
     ctx: BurgerContext,
     custom: ((ctx: BurgerContext) => string) | undefined
-): Promise<string> {
+): string | undefined {
     if (custom) {
         const value = custom(ctx);
         if (typeof value !== 'string') {
@@ -426,11 +442,12 @@ async function resolveScope(
             : `user:${canonicalJson(ctx.user)}`;
     }
 
-    return `headers:${JSON.stringify([
-        ctx.headers.get('Authorization'),
-        ctx.headers.get('Cookie'),
-        ctx.headers.get('X-API-Key'),
-    ])}`;
+    const credentials = ['Authorization', 'Cookie', 'X-API-Key'].map((name) =>
+        ctx.headers.get(name)
+    );
+    return credentials.some(Boolean)
+        ? `headers:${JSON.stringify(credentials)}`
+        : undefined;
 }
 
 async function fingerprintRequest(ctx: BurgerContext): Promise<string> {

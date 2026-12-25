@@ -3,7 +3,7 @@
  * caller scoping, key and body limits, streaming pass-through, and bounded
  * expiring memory store.
  */
-import { describe, it, expect } from 'bun:test';
+import { describe, it, expect, spyOn } from 'bun:test';
 import { Burger } from '../../src/index';
 import type { ErrorHook } from '../../src/index';
 import {
@@ -59,7 +59,8 @@ async function call(
     const method = options.method ?? 'POST';
     const headers: Record<string, string> = {
         'Content-Type': 'application/json',
-        ...(options.headers ?? {}),
+        // Something that identifies the caller, unless the test brings its own.
+        ...(options.headers ?? { Authorization: 'Bearer test' }),
     };
     if (key !== null) headers['Idempotency-Key'] = key;
     return run(path, {
@@ -458,13 +459,23 @@ describe('idempotency', () => {
         });
         expect(same.headers.get('Idempotency-Replayed')).toBe('true');
         expect(await same.json()).toEqual({ calls: 1 });
+    });
 
-        // Both headers absent: anonymous callers share one scope.
-        const anon1 = await call(run, '/api/items', 'shared-anon');
-        expect(await anon1.json()).toEqual({ calls: 4 });
-        const anon2 = await call(run, '/api/items', 'shared-anon');
-        expect(anon2.headers.get('Idempotency-Replayed')).toBe('true');
-        expect(await anon2.json()).toEqual({ calls: 4 });
+    it('saves nothing when callers cannot be told apart', async () => {
+        const warn = spyOn(console, 'warn').mockImplementation(() => {});
+        let calls = 0;
+        const run = await makeApp({}, [
+            {
+                path: '/api/items',
+                handlers: { POST: () => Response.json({ calls: ++calls }) },
+            },
+        ]);
+        for (const expected of [1, 2, 3]) {
+            const res = await call(run, '/api/items', 'same', { headers: {} });
+            expect(await res.json()).toEqual({ calls: expected });
+        }
+        expect(warn).toHaveBeenCalledTimes(1);
+        warn.mockRestore();
     });
 
     it('supports a custom scope function', async () => {
@@ -573,10 +584,11 @@ describe('idempotency', () => {
                 begins.push({ key, fingerprint, ttl });
                 return inner.begin(key, fingerprint, ttl);
             },
-            complete: (key, response, ttl) => inner.complete(key, response, ttl),
-            release: async (key) => {
+            complete: (key, claim, response, ttl) =>
+                inner.complete(key, claim, response, ttl),
+            release: async (key, claim) => {
                 releases.push(key);
-                await inner.release(key);
+                await inner.release(key, claim);
             },
         };
         const run = await makeApp({ store: spy, ttl: 60 });
@@ -633,29 +645,41 @@ describe('MemoryIdempotencyStore', () => {
             body: new Uint8Array(0),
         };
 
-        expect(await store.begin('a', 'fa', 60)).toEqual({ state: 'started' });
-        await store.complete('a', response, 60);
-        expect(await store.begin('b', 'fb', 60)).toEqual({ state: 'started' });
-        await store.complete('b', response, 60);
-        expect(await store.begin('c', 'fc', 60)).toEqual({ state: 'started' });
-
+        const start = async (key: string): Promise<string> => {
+            const result = await store.begin(key, `f${key}`, 60);
+            if (result.state !== 'started') throw new Error(result.state);
+            return result.claim;
+        };
+        await store.complete('a', await start('a'), response, 60);
+        await store.complete('b', await start('b'), response, 60);
+        // Full: `a`, the oldest saved response, makes room.
+        await start('c');
         expect(await store.begin('b', 'fb', 60)).toEqual({
             state: 'replay',
             response,
         });
-        // a was the oldest completed entry and was evicted.
-        expect(await store.begin('a', 'fa', 60)).toEqual({ state: 'started' });
+        await start('a');
+        // Only running requests are left: none of them may be dropped.
+        await expect(store.begin('d', 'fd', 60)).rejects.toMatchObject({
+            status: 503,
+        });
+        expect((await store.begin('c', 'fc', 60)).state).toBe('pending');
     });
 
-    it('expires entries and reports a different fingerprint as conflict', async () => {
+    it('expires entries, and an old claim cannot touch a new one', async () => {
         const store = new MemoryIdempotencyStore();
-        expect(await store.begin('k', 'f1', 0.01)).toEqual({ state: 'started' });
+        const old = await store.begin('k', 'f1', 0.01);
         await new Promise((resolve) => setTimeout(resolve, 20));
-        expect(await store.begin('k', 'f2', 60)).toEqual({ state: 'started' });
-        expect(await store.begin('k', 'f3', 60)).toEqual({ state: 'conflict' });
-        expect(await store.begin('k', 'f2', 60)).toEqual({ state: 'pending' });
-        await store.release('k');
-        expect(await store.begin('k', 'f2', 60)).toEqual({ state: 'started' });
+        const current = await store.begin('k', 'f2', 60);
+        if (old.state !== 'started' || current.state !== 'started') {
+            throw new Error('expected both to start');
+        }
+        await store.release('k', old.claim);
+        await store.complete('k', old.claim, {} as IdempotencyStoredResponse, 60);
+        expect((await store.begin('k', 'f3', 60)).state).toBe('conflict');
+        expect((await store.begin('k', 'f2', 60)).state).toBe('pending');
+        await store.release('k', current.claim);
+        expect((await store.begin('k', 'f2', 60)).state).toBe('started');
     });
 
     it('rejects invalid bounds', () => {

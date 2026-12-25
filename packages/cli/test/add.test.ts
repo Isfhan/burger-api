@@ -98,7 +98,6 @@ describe('USAGE_HINTS', () => {
             'cache',
             'timeout',
             'webhook-signature',
-            'idempotency',
         ]) {
             expect(USAGE_HINTS[name]?.stage, name).toBe('beforeRoute');
         }

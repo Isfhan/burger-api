@@ -99,9 +99,10 @@ receive another user's saved response.
 - If an auth plugin set `ctx.user`, the scope is its `id` or `sub`, or the whole
   user object when it has neither.
 - Otherwise it is a hash of the `Authorization`, `Cookie` and `X-API-Key` headers.
-- **Without any of these, all callers share one scope**: anyone who sends the same
-  key gets the saved response. If your app identifies callers another way, set
-  the `scope` option.
+- Without any of these, nothing is saved and the request just runs, with one
+  warning in the log. If your app identifies callers another way, set the `scope`
+  option. Never return the same scope for different callers: they would get each
+  other's saved responses.
 
 ## Store interface
 
@@ -112,22 +113,25 @@ shared backend such as Redis or a database.
 ```typescript
 interface IdempotencyStore {
     begin(key: string, fingerprint: string, ttl: number): Promise<IdempotencyBeginResult>;
-    complete(key: string, response: IdempotencyStoredResponse, ttl: number): Promise<void>;
-    release(key: string): Promise<void>;
+    complete(key: string, claim: string, response: IdempotencyStoredResponse, ttl: number): Promise<void>;
+    release(key: string, claim: string): Promise<void>;
 }
 ```
 
 `begin` must be atomic: checking the key and claiming it for this request is
 one operation. Return:
 
-- `{ state: 'started' }` and reserve the key when it is new or expired.
+- `{ state: 'started', claim }`, with a unique `claim`, and reserve the key when it is new or expired.
 - `{ state: 'replay', response }` when a completed response exists for the same fingerprint.
 - `{ state: 'pending' }` when the same fingerprint is still running.
 - `{ state: 'conflict' }` when the key exists with a different fingerprint.
 
-`complete` saves the response and `release` deletes the pending claim. `ttl` is
-in seconds. The default `MemoryIdempotencyStore` has `maxEntries` (default
-`1000`), evicts the oldest completed entry when full, and drops expired keys.
+`complete` saves the response and `release` deletes the claim. Both must do nothing
+when `claim` no longer owns the key. `ttl` is in seconds.
+
+The memory store keeps `maxEntries` keys (default `1000`) and drops the oldest saved
+response when full. Running requests are never dropped: when only those are left, new
+ones get `503`. Raise `maxEntries` when one caller could fill it.
 
 ## Order
 
