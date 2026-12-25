@@ -81,6 +81,9 @@ OpenAPI spec, and your editor knows every type.
   your routes, with Swagger UI, Scalar or Redoc at `/docs`.
 - **[WebSockets](https://burger-api.com/docs/websocket/overview) and pages:**
   file-based, next to your API.
+- **Server-Sent Events and testing:** `burger-api/sse` streams SSE with
+  heartbeats and cleanup, and `burger-api/testing` sends in-process test
+  requests with no port.
 - **[Runs everywhere](https://burger-api.com/docs/compatibility):** Bun, Node,
   Cloudflare Workers, Deno and Vercel.
 - **Fast by design:** routes and hooks are prepared once at startup, so each

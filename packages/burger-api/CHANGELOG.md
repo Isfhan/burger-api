@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Server-Sent Events:** new `burger-api/sse` subpath exports `sse(ctx,
+  source, options?)` and `event({ data, event, id, retry })`. It streams
+  `text/event-stream` responses from async iterables or writer functions with
+  heartbeats, backpressure, cleanup when the client leaves and safe error
+  events.
+- **Testing:** new `burger-api/testing` subpath exports `createTestApp(burger)`
+  for in-process requests through `fetchHandler()` with no port. It includes
+  `get`, `post`, `put`, `patch`, `delete`, `request` and `json<T>()` helpers.
+  Plain objects and arrays are sent as JSON; other body types are sent as is.
+- Package docs and the bundled agent references document both helpers.
 - **Faster routes with hooks**, in normal and compiled apps and on Cloudflare
   Workers. Hooks now run the same way on every runtime. The internal `jit`
   option has no effect any more.
