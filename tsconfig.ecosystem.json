@@ -1,0 +1,25 @@
+{
+    // Checks the hooks and plugins the way a new project does (same options as
+    // the tsconfig.json that `burger-api create` writes). There is no "DOM" lib
+    // there, so names like `BodyInit` do not exist.
+    "compilerOptions": {
+        "lib": ["ESNext"],
+        "target": "ESNext",
+        "module": "ESNext",
+        "moduleDetection": "force",
+        "strict": true,
+        "noUncheckedIndexedAccess": true,
+        "noImplicitOverride": true,
+        "moduleResolution": "bundler",
+        "allowImportingTsExtensions": true,
+        "verbatimModuleSyntax": true,
+        "noEmit": true,
+        "skipLibCheck": true,
+        "types": ["bun"],
+        "typeRoots": ["./packages/burger-api/node_modules/@types", "./node_modules/@types"],
+        "paths": {
+            "burger-api": ["./packages/burger-api/dist/src/index.d.ts"]
+        }
+    },
+    "include": ["ecosystem/hooks/*/*.ts", "ecosystem/plugins/*/*.ts"]
+}

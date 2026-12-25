@@ -62,7 +62,7 @@ and updates when an event has an `id`.
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `heartbeat` | `false \| number` | `15` | Seconds between `: heartbeat` comments. Set `false` to disable. |
+| `heartbeat` | `false \| number` | `8` | Seconds between `: heartbeat` comments, which keep a quiet connection open. Keep it below the server's idle timeout (10 seconds on Bun). `false` turns it off. |
 | `debug` | `boolean` | app debug or `NODE_ENV === 'development'` | Include the real source error message in the `error` event. |
 
 ## Events and errors

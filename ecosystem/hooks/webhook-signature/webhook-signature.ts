@@ -145,7 +145,7 @@ export function webhookSignature(
             keyBytes.map((bytes) =>
                 crypto.subtle.importKey(
                     'raw',
-                    asBufferSource(bytes),
+                    bytes as Uint8Array<ArrayBuffer>,
                     { name: 'HMAC', hash: 'SHA-256' },
                     false,
                     ['verify']
@@ -165,8 +165,8 @@ export function webhookSignature(
                 const valid = await crypto.subtle.verify(
                     'HMAC',
                     key,
-                    asBufferSource(signature),
-                    asBufferSource(data)
+                    signature as Uint8Array<ArrayBuffer>,
+                    data as Uint8Array<ArrayBuffer>
                 );
                 if (valid) return true;
             }
@@ -218,11 +218,6 @@ type VerifySignatures = (
     data: Uint8Array,
     signatures: Uint8Array[]
 ) => Promise<boolean>;
-
-/** WebCrypto accepts these bytes; the cast only satisfies lib DOM generics. */
-function asBufferSource(bytes: Uint8Array): BufferSource {
-    return bytes as unknown as BufferSource;
-}
 
 function normalizeSecrets(secret: string | string[] | undefined): string[] {
     if (typeof secret === 'string') {

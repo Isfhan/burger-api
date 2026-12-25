@@ -532,7 +532,7 @@ function replayResponse(stored: IdempotencyStoredResponse): Response {
 
     const body = nullBodyStatus(stored.status) ? null : stored.body;
     try {
-        return new Response(body as BodyInit | null, {
+        return new Response(body as Uint8Array<ArrayBuffer> | null, {
             status: stored.status,
             statusText: stored.statusText,
             headers,
@@ -640,7 +640,7 @@ async function captureResponse(
     if (!nullBodyStatus(response.status) && response.body) {
         let clone: Response;
         try {
-            clone = response.clone();
+            clone = response.clone() as Response;
         } catch {
             return null;
         }

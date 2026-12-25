@@ -1,5 +1,12 @@
 # Changelog: burger-api
 
+## Unreleased
+
+- **Fix:** Bun closed `sse()` streams that sent nothing for about 12 seconds,
+  because the default heartbeat was too slow. It is now 8 seconds.
+- **Fix:** the `webhook-signature` hook and the `idempotency` plugin type check in
+  new projects. Run `burger-api add <name> --force` to get the fixed copy.
+
 ## 1.0.0-beta.10 (December 26, 2026)
 
 - **Faster.** Routing and routes with hooks do less work per request, on every
