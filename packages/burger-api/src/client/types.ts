@@ -240,7 +240,7 @@ type Send<TApi, TMethod extends ClientMethod> = <TPath extends string>(
     ...args: ArgsByPath<TApi, TMethod>[TPath]
 ) => Promise<ApiResult<RouteOf<TApi, TPath, TMethod>>>;
 
-/** The client returned by `typeshake`. */
+/** The client returned by `onetype`. */
 export interface ApiClient<TApi> {
     get: Send<TApi, 'GET'>;
     post: Send<TApi, 'POST'>;

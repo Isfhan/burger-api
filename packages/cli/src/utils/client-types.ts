@@ -1,6 +1,6 @@
 /**
  * Writes `client.gen.ts` next to the entry file: the `Api` type for
- * `typeshake` from `burger-api/client`. It only lists routes and methods and
+ * `onetype` from `burger-api/client`. It only lists routes and methods and
  * points at each `schema.*`, so editing a schema needs no new file.
  */
 
