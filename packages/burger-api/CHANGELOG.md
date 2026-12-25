@@ -1,5 +1,14 @@
 # Changelog: burger-api
 
+## Unreleased
+
+- **Faster routes with hooks**, in normal and compiled apps and on Cloudflare
+  Workers. Hooks now run the same way on every runtime. The internal `jit`
+  option has no effect any more.
+- **Faster startup.** The OpenAPI document is built on the first visit to
+  `/docs` or `/openapi.json` (in dev, still at startup), and Zod is only loaded
+  when your app uses it.
+
 ## 1.0.0-beta.9 (December 24, 2026)
 
 - **Faster compiled apps.** Executables built with `burger-api build --compile
