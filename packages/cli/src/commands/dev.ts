@@ -4,6 +4,7 @@ import { Command } from 'commander';
 import { existsSync, statSync, watch, type FSWatcher } from 'fs';
 import { dirname, join, relative, resolve } from 'path';
 import { resolveEntryFile, validatePort } from '../utils/build/project';
+import { CLIENT_TYPES_FILE, refreshClientTypes } from '../utils/client-types';
 import { installChildSignalHandlers } from '../utils/child-signals';
 import {
     DevLog,
@@ -160,6 +161,9 @@ export const devCommand = new Command('dev')
         let startedAt = 0;
         const spawnServer = () => {
             startedAt = Date.now();
+            // A route mistake is reported by the app itself, so errors here
+            // only leave the file as it was.
+            void refreshClientTypes(projectRoot, file).catch(() => {});
             const child = Bun.spawn(['bun', file], {
                 stdout: 'pipe',
                 stderr: 'pipe',
@@ -247,7 +251,9 @@ export const devCommand = new Command('dev')
                     target.path,
                     { recursive: target.recursive },
                     (event, name) => {
-                        if (isIgnoredPath(name)) return;
+                        // dev writes the client types itself; the app never
+                        // loads them.
+                        if (isIgnoredPath(name) || name === CLIENT_TYPES_FILE) return;
                         // A folder "change" only means it was read or
                         // touched (Windows reports one when the app scans
                         // its routes). Edits name the file itself, and new

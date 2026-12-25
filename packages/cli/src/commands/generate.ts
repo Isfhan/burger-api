@@ -1,10 +1,10 @@
 /**
  * Generate command (alias: `g`) — scaffolds routes, WebSocket handlers, and
- * local hooks/plugins with convention files.
+ * local hooks/plugins with convention files, and writes the client types.
  */
 
 import { Command } from 'commander';
-import { existsSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { mkdir, writeFile as fsWriteFile } from 'fs/promises';
 import { isAbsolute, join, relative, resolve as resolvePath } from 'path';
 import {
@@ -13,6 +13,7 @@ import {
     readEntryScanOptions,
     resolveBuildConfig,
 } from '../utils/config';
+import { CLIENT_TYPES_FILE, writeClientTypes } from '../utils/client-types';
 import { ensureAppDirEnv } from '../utils/scanner';
 import { getCachedComponentList } from '../utils/github';
 import { announceLocalMode, setLocalMode } from '../utils/local-mode';
@@ -428,13 +429,60 @@ const wsCommand = new Command('ws')
     });
 
 // ─────────────────────────────────────────────────────
+// `generate client`
+// ─────────────────────────────────────────────────────
+
+/** False when the project's burger-api is too old to have the client. */
+function hasClientExport(cwd: string): boolean {
+    const file = join(cwd, 'node_modules', 'burger-api', 'package.json');
+    if (!existsSync(file)) return true;
+    const pkg = JSON.parse(readFileSync(file, 'utf-8')) as {
+        exports?: Record<string, unknown>;
+    };
+    return pkg.exports?.['./client'] !== undefined;
+}
+
+const clientCommand = new Command('client')
+    .description(`Write the API types for burger-api/client (${CLIENT_TYPES_FILE})`)
+    .action(async () => {
+        ensureProject();
+        const cwd = process.cwd();
+        const entryFile = resolveEntryFile(undefined);
+        if (!existsSync(entryFile)) {
+            fail(`Entry file not found: ${entryFile}`);
+        }
+        const { file, routes } = await writeClientTypes(cwd, entryFile).catch(
+            (err: unknown) =>
+                fail(err instanceof Error ? err.message : String(err))
+        );
+
+        newline();
+        success(`${rel(file)} written (${routes} route${routes === 1 ? '' : 's'})`);
+        newline();
+        header('How to use');
+        code("import { typeshake } from 'burger-api/client';");
+        code(`import type { Api } from './${rel(file).replace(/\.ts$/, '')}';`);
+        code('');
+        code("const api = typeshake<Api>('http://localhost:4000');");
+        newline();
+        info('Commit this file. "burger-api dev" keeps it up to date.');
+        if (!hasClientExport(cwd)) {
+            warning('The installed burger-api has no "burger-api/client" yet.');
+            info('Update it with: bun add burger-api@latest');
+        }
+        warnConfigMismatch(await resolveBuildConfig(cwd));
+        newline();
+    });
+
+// ─────────────────────────────────────────────────────
 // `generate` (parent command)
 // ─────────────────────────────────────────────────────
 
 export const generateCommand = new Command('generate')
-    .description('Scaffold routes, WebSocket routes, and local hooks/plugins')
+    .description('Scaffold routes, WebSocket routes, local hooks/plugins, and client types')
     .alias('g')
     .addCommand(routeCommand)
     .addCommand(hookCommand)
     .addCommand(pluginCommand)
-    .addCommand(wsCommand);
+    .addCommand(wsCommand)
+    .addCommand(clientCommand);

@@ -1,5 +1,10 @@
 # Changelog: @burger-api/cli
 
+## Unreleased
+
+- `generate client` writes `src/client.gen.ts`, the API types for
+  `burger-api/client`. After that, `dev` keeps the file up to date.
+
 ## 1.0.0-beta.12 (December 26, 2026)
 
 - `burger-api start` gives your app up to 30 seconds to stop, so its graceful

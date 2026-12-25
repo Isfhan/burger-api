@@ -383,7 +383,7 @@ burger-api dev | start               # dev: hot reload; start: production
 burger-api build [file]              # --target bun|node|cloudflare|deno|vercel
 burger-api build:exec [file]         # standalone executable
 burger-api add <hook-or-plugin...>
-burger-api generate route users      # alias: g; also ws, hook, plugin
+burger-api generate route users      # alias: g; also ws, hook, plugin, client
 burger-api inspect | doctor          # both take --json
 burger-api skills install|list|available
 burger-api list                      # alias: ls
@@ -410,8 +410,12 @@ ecosystem/plugins/   # jwt, session, env, ...
 ecosystem/skills/
 ```
 
-## Streaming and testing helpers
+## Client, streaming and testing helpers
 
+- **TypeShake (typed client):** `burger-api generate client` writes `src/client.gen.ts`, then
+  `typeshake<Api>(url)` from `burger-api/client` calls the API with types
+  from `schema.ts`. Declare `response` schemas so `data` is typed. Never edit
+  `client.gen.ts`. See `references/client.md`.
 - **SSE:** `burger-api/sse` exports `sse(ctx, source, options?)` and
   `event({ data, event, id, retry })`. `source` is an async iterable or a
   writer function `(stream) => void | Promise<void>`. See
@@ -437,5 +441,6 @@ Prefer: `BurgerContext`, the six hook names, `burger.build.ts`, `config.ts`, upp
 - `references/hooks.md`: lifecycle hooks and plugins
 - `references/openapi.md`: OpenAPI and the docs UI
 - `references/streaming.md`: Server-Sent Events with `burger-api/sse`
+- `references/client.md`: TypeShake, the typed frontend client in `burger-api/client`
 - `references/testing.md`: in-process tests with `burger-api/testing`
 - `references/cli.md`: CLI commands

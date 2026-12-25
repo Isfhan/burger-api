@@ -129,6 +129,10 @@ validation.
 event, id, retry })` for `text/event-stream` responses with heartbeats,
 backpressure and cleanup. `burger-api/testing` exports
 `createTestApp(burger)` for in-process tests through `fetchHandler()`.
+`burger-api/client` exports `typeshake<Api>(baseUrl, options?)` for frontends:
+it must stay free of server imports. `Api` comes from `src/client.gen.ts`, which
+`burger-api generate client` creates and `dev` updates; it lists routes and points
+at each `schema.*` with `typeof import(...)`.
 
 **Ecosystem** (copied into projects by `burger-api add`):
 
@@ -201,7 +205,7 @@ built with Bun 1.5.0; the minimum for users stays 1.4.4.
 ## Architecture (code layout)
 
 - `packages/burger-api/`: core (`Burger`, compiler, router, lifecycle, OpenAPI,
-  validation, ws, sse, testing, adapters). Live discovery: `compiler/scanner.ts` +
+  validation, ws, sse, testing, client, adapters). Live discovery: `compiler/scanner.ts` +
   `compiler/module-loader.ts`. Adapters: `adapter/bun/` (Bun-only) and
   `adapter/web-standard/` (`toFetchHandler`, WinterCG).
 - `packages/cli/`: create, add, list, skills, generate, dev, start, build,
