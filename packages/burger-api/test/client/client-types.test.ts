@@ -6,7 +6,7 @@ import { expect, test } from 'bun:test';
 import { z } from 'zod';
 import * as v from 'valibot';
 import { type } from 'arktype';
-import { typeshake } from '../../src/client/index.js';
+import { onetype } from '../../src/client/index.js';
 import type {
     ApiBody,
     ApiData,
@@ -64,7 +64,7 @@ interface Api {
     '/api/plain/:a/x/:b': ApiRoute<'GET'>;
 }
 
-const api = typeshake<Api>('http://localhost');
+const api = onetype<Api>('http://localhost');
 
 // Never runs: only its types matter.
 async function _types() {

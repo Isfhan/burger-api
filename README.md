@@ -85,7 +85,7 @@ OpenAPI spec, and your editor knows every type.
 - **Production safety:** graceful shutdown on SIGTERM/SIGINT drains running
   requests, closes WebSockets, runs provider cleanup, and exits cleanly.
   `burger.stop()` does the same without exiting the process.
-- **TypeShake, the typed client:** call your API from the frontend with
+- **OneType, the typed client:** call your API from the frontend with
   `burger-api/client`. Paths, params, body and response are typed from your schemas.
 - **Server-Sent Events and testing:** `burger-api/sse` streams SSE with
   heartbeats and cleanup, and `burger-api/testing` sends in-process test

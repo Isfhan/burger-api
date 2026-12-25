@@ -1,8 +1,8 @@
 # Changelog: burger-api
 
-## Unreleased
+## 1.0.0-beta.12 (December 26, 2026)
 
-- **TypeShake, a typed client.** `typeshake()` from `burger-api/client` calls your API from a
+- **OneType, a typed client.** `onetype()` from `burger-api/client` calls your API from a
   frontend. Paths, params, query, body and response are typed from your
   `schema.ts` files. Create the types with `burger-api generate client`.
 

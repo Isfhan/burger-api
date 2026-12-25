@@ -412,8 +412,8 @@ ecosystem/skills/
 
 ## Client, streaming and testing helpers
 
-- **TypeShake (typed client):** `burger-api generate client` writes `src/client.gen.ts`, then
-  `typeshake<Api>(url)` from `burger-api/client` calls the API with types
+- **OneType (typed client):** `burger-api generate client` writes `src/client.gen.ts`, then
+  `onetype<Api>(url)` from `burger-api/client` calls the API with types
   from `schema.ts`. Declare `response` schemas so `data` is typed. Never edit
   `client.gen.ts`. See `references/client.md`.
 - **SSE:** `burger-api/sse` exports `sse(ctx, source, options?)` and
@@ -441,6 +441,6 @@ Prefer: `BurgerContext`, the six hook names, `burger.build.ts`, `config.ts`, upp
 - `references/hooks.md`: lifecycle hooks and plugins
 - `references/openapi.md`: OpenAPI and the docs UI
 - `references/streaming.md`: Server-Sent Events with `burger-api/sse`
-- `references/client.md`: TypeShake, the typed frontend client in `burger-api/client`
+- `references/client.md`: OneType, the typed frontend client in `burger-api/client`
 - `references/testing.md`: in-process tests with `burger-api/testing`
 - `references/cli.md`: CLI commands

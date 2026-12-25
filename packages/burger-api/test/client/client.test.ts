@@ -1,8 +1,8 @@
-/** `typeshake` against real apps: in process, and over HTTP on Bun. */
+/** `onetype` against real apps: in process, and over HTTP on Bun. */
 import { afterAll, beforeAll, describe, expect, it, spyOn } from 'bun:test';
 import { z } from 'zod';
 import { Burger } from '../../src/index';
-import { typeshake } from '../../src/client/index';
+import { onetype } from '../../src/client/index';
 import type { ApiRoute, ClientOptions } from '../../src/client/index';
 import { createTestApp } from '../../src/testing/index';
 import { sse } from '../../src/sse/index';
@@ -131,7 +131,7 @@ const createApp = () =>
 /** What the echo route answers. */
 type Echo = { method: string; headers: Record<string, string>; text: string };
 
-const run = (name: string, connect: (options?: ClientOptions) => ReturnType<typeof typeshake<Api>>) =>
+const run = (name: string, connect: (options?: ClientOptions) => ReturnType<typeof onetype<Api>>) =>
     describe(name, () => {
         it('sends params and query', async () => {
             const { data, status } = await connect().get('/api/items/:id', {
@@ -295,7 +295,7 @@ const run = (name: string, connect: (options?: ClientOptions) => ReturnType<type
     });
 
 run('in process, through createTestApp', (options) =>
-    typeshake<Api>('http://localhost', {
+    onetype<Api>('http://localhost', {
         ...options,
         fetch: createTestApp(createApp()).request,
     })
@@ -313,11 +313,11 @@ describe('over HTTP', () => {
     });
     afterAll(() => app.stop());
 
-    run('with the global fetch', (options) => typeshake<Api>(url, options));
+    run('with the global fetch', (options) => onetype<Api>(url, options));
 
     it('throws when aborted', async () => {
         expect(
-            typeshake<Api>(url).get('/api/echo', {
+            onetype<Api>(url).get('/api/echo', {
                 signal: AbortSignal.abort(),
             })
         ).rejects.toThrow();
@@ -326,7 +326,7 @@ describe('over HTTP', () => {
 
 describe('request building', () => {
     const calls: { url: string; init: RequestInit }[] = [];
-    const api = typeshake<Api>('', {
+    const api = onetype<Api>('', {
         init: { credentials: 'include', cache: 'no-store' },
         fetch: async (url, init) => {
             calls.push({ url, init });
