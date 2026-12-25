@@ -1,0 +1,16 @@
+{
+  "name": "@burger-api/hook-csrf",
+  "version": "0.1.0",
+  "description": "CSRF protection hook for BurgerAPI",
+  "main": "csrf.ts",
+  "type": "module",
+  "peerDependencies": {
+    "burger-api": ">=1.0.0-beta"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/burger-api/burger-api",
+    "directory": "ecosystem/hooks/csrf"
+  }
+}

@@ -1,0 +1,8 @@
+{
+    "compilerOptions": {
+        // Lets repo tests resolve `burger-api` from ecosystem files outside package folders.
+        "paths": {
+            "burger-api": ["./packages/burger-api/src/index.ts"]
+        }
+    }
+}

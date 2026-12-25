@@ -1,5 +1,12 @@
 # Changelog: burger-api
 
+## Unreleased
+
+- New ecosystem hooks: `csrf` for state-changing request protection,
+  `ip-filter` for IPv4/IPv6 allow and deny lists, and `server-timing` for
+  `Server-Timing` headers with named spans. Each has tests in `test/ecosystem`.
+- The hooks README, agent docs and ecosystem hooks example list the new hooks.
+
 ## 1.0.0-beta.9 (December 24, 2026)
 
 - **Faster compiled apps.** Executables built with `burger-api build --compile

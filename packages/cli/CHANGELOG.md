@@ -1,5 +1,11 @@
 # Changelog: @burger-api/cli
 
+## Unreleased
+
+- `add` knows the new `csrf`, `ip-filter` and `server-timing` hooks and wires
+  their `onRequest` hints.
+- `doctor` knows the versions of the three new official hooks.
+
 ## 1.0.0-beta.11 (December 24, 2026)
 
 - `build --compile` and `build:exec` have two new options. Both need Bun 1.5:
