@@ -53,6 +53,15 @@ describe('generateRouteFiles', () => {
         expect(files['schema.ts']).toContain('export const GET');
     });
 
+    it('schema.ts types the response, so the typed client knows it', () => {
+        expect(generateRouteFiles('users')['schema.ts']).toContain(
+            '200: z.object({ message: z.string() }),'
+        );
+        expect(generateRouteFiles('users/[id]')['schema.ts']).toContain(
+            '200: z.object({ id: z.string() }),'
+        );
+    });
+
     it('openapi.ts contains route name in summary and tags', () => {
         const files = generateRouteFiles('users');
         expect(files['openapi.ts']).toContain('summary: "users endpoint"');

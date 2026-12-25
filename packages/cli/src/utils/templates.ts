@@ -1944,6 +1944,7 @@ export function generateRouteFiles(
     }
 
     if (options.schema !== false) {
+        // `response` documents the reply and types it in the typed client.
         const schemaBody =
             params.length > 0
                 ? [
@@ -1951,12 +1952,18 @@ export function generateRouteFiles(
                       'params: z.object({',
                       ...params.map((p) => `${p}: z.string(),`),
                       '}),',
+                      'response: {',
+                      `200: z.object({ ${params.map((p) => `${p}: z.string()`).join(', ')} }),`,
+                      '},',
                   ]
                 : [
                       'export const GET = {',
                       'query: z.object({',
                       "name: z.string().default('world'),",
                       '}),',
+                      'response: {',
+                      '200: z.object({ message: z.string() }),',
+                      '},',
                   ];
         if (lang === 'js') {
             files['schema.js'] = [
