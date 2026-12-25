@@ -1,6 +1,6 @@
 # Changelog: @burger-api/node-server
 
-## Unreleased
+## 0.2.0 (December 26, 2026)
 
 - **Graceful shutdown.** On SIGTERM or SIGINT, `serve()` now lets running
   requests finish, closes WebSockets, cleans up services and then exits. Tune
