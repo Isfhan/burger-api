@@ -103,6 +103,9 @@ function validateIdleTimeout(value: number | undefined): void {
     }
 }
 
+/** With more pattern routes than this, our own router beats Bun's. */
+const MAX_BUN_PATTERN_ROUTES = 64;
+
 export class Burger {
     /**
      * The server instance
@@ -432,21 +435,35 @@ export class Burger {
     }
 
     /**
-     * The routes handed to Bun's native table. Static API paths are faster
-     * through `fetch` (one Map lookup), so they are left out, unless a
-     * pattern route is native: Bun would then match it first.
+     * The routes handed to Bun's router, which is the fastest way to serve them.
+     * API routes are left to `fetch` in two cases:
+     *
+     * - There are many pattern routes: Bun's router gets slower with each one.
+     * - A static API path is also a WebSocket path: `fetch` tries the upgrade
+     *   first.
+     *
+     * Neither is possible next to other pattern routes in Bun's router: it would
+     * match one of those instead.
      */
     private bunRoutes(): typeof this.routes {
-        const staticApi = this.dynamicRouter?.staticRoutes();
-        if (!staticApi) return this.routes;
-        for (const key in this.routes) {
-            if (key.includes(':') || key.includes('*')) return this.routes;
+        const isPattern = (path: string): boolean =>
+            path.includes(':') || path.includes('*');
+        const staticApi = this.dynamicRouter?.staticRoutes() ?? {};
+        const patternApi = this.dynamicRouter?.nativeRoutes() ?? {};
+        const without = (paths: string[]): typeof this.routes => {
+            const out = { ...this.routes };
+            for (const path of paths) delete out[path];
+            return Object.keys(out).some(isPattern) ? this.routes : out;
+        };
+
+        const patterns = Object.keys(patternApi);
+        if (patterns.length > MAX_BUN_PATTERN_ROUTES) {
+            return without([...patterns, ...Object.keys(staticApi)]);
         }
-        const out: typeof this.routes = {};
-        for (const key in this.routes) {
-            if (!(key in staticApi)) out[key] = this.routes[key]!;
-        }
-        return out;
+        const shared = (this.wsRouter?.getRoutes() ?? [])
+            .map((route) => route.path)
+            .filter((path) => path in staticApi);
+        return shared.length > 0 ? without(shared) : this.routes;
     }
 
     /** Registers page + asset routes once (shared by serve and fetchHandler). */
@@ -1247,7 +1264,7 @@ export class Burger {
                     )(request, undefined, undefined, env, executionCtx);
                 }
                 if (router) {
-                    return router.fetchWithPath(
+                    return router.fetchPattern(
                         request,
                         pathname,
                         env,

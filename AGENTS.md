@@ -101,9 +101,9 @@ Error hooks (`onError`) run nearest-first, Route → Global → Plugin → Frame
 **Deploy surface:**
 
 - Bun: `burger.serve(port)`. Routes are served through Bun's native per-method
-  routes, or the fetch path's `Map` lookup for static API routes (see Router).
-  `serve()` shuts down gracefully on SIGTERM/SIGINT by default (`shutdown`
-  option or `await burger.stop()`; service cleanup via `provide(..., { onStop })`).
+  routes (see Router for the exceptions). `serve()` shuts down gracefully on
+  SIGTERM/SIGINT by default (`shutdown` option or `await burger.stop()`; service
+  cleanup via `provide(..., { onStop })`).
 - WinterCG (Cloudflare Workers, Vercel, Deno, Node 24+):
   `burger.fetchHandler()` or `toFetchHandler(burger)` →
   `(request, env?, ctx?) => Promise<Response>`. HTTP-only, no filesystem
@@ -219,14 +219,14 @@ built with Bun 1.5.0; the minimum for users stays 1.4.4.
 - `ecosystem/skills/burger-api/` is also the docs shipped in the package:
   `packages/burger-api/scripts/copy-docs.ts` copies it to `dist/docs/` on
   build. Keep it current with every user-visible change.
-- Router: `serve()` registers per-method Bun native routes. Static API routes
-  stay out of Bun's table when no native route has a `:param` or `*`, because
-  the fetch path's `Map` lookup is faster than Bun's static table. The fetch
-  path does one `Map` lookup for every exact static path (pages, assets, docs,
-  static API routes), then a radix trie for dynamic routes (`engine: 'regex'`
-  opts into a regex matcher). `serve()` sets Bun's `websocket` option only when
-  WS routes exist, since it costs time on every request. Hook plans are compiled per route at startup (JIT unless
-  `jit: false`).
+- Router: `serve()` registers per-method Bun native routes. API routes stay out of
+  Bun's table and go through the fetch path when there are more than 64 pattern
+  routes (Bun's router gets slower with each one), or for a static path that is
+  also a WebSocket path. The fetch path does one `Map` lookup for exact static
+  paths, then a radix trie that matches inside the request URL in one scan
+  (`engine: 'regex'` opts into a regex matcher). `serve()` sets Bun's `websocket`
+  option only when WS routes exist, since it costs time on every request. Hook
+  plans are compiled per route at startup.
 - AOT route discovery in production builds (`burger-api build`).
 
 ## Related Repositories

@@ -49,6 +49,10 @@ export class StaticMap {
         return this.map.get(path);
     }
 
+    get size(): number {
+        return this.map.size;
+    }
+
     has(path: string): boolean {
         return this.map.has(path);
     }

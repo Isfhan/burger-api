@@ -104,6 +104,9 @@ function resetRadixNode(
 const captured: string[] = [];
 let capturedCount = 0;
 let wildcardCapture: string | null = null;
+/** The path's range inside the matched string (see `matchRange`). */
+let pathStart = 0;
+let pathEnd = 0;
 
 /** Literal runs shorter than this compare with a char-code loop, not a slice. */
 const CHAR_COMPARE_LIMIT = 15;
@@ -157,7 +160,7 @@ export class Trie {
             pathname.indexOf('%') === -1 &&
             pathname.indexOf('//') === -1
         ) {
-            return this.matchRadix(pathname);
+            return this.matchRange(pathname, 0, pathname.length);
         }
         return this.legacy.match(pathname);
     }
@@ -375,10 +378,17 @@ export class Trie {
 
     // --- match ---------------------------------------------------------
 
-    private matchRadix(pathname: string): TrieMatch | null {
+    /**
+     * Matches the path at `start` to `end` of `url`, so the caller does not
+     * have to cut it out first. It must start with `/` and contain neither `%`
+     * nor `//`.
+     */
+    matchRange(url: string, start: number, end: number): TrieMatch | null {
         capturedCount = 0;
         wildcardCapture = null;
-        const leaf = this.matchNode(this.root, pathname, 0);
+        pathStart = start;
+        pathEnd = end;
+        const leaf = this.matchNode(this.root, url, start);
         if (leaf === null) return null;
 
         const params: Record<string, string> = {};
@@ -409,7 +419,7 @@ export class Trie {
         const partLength = part.length;
         if (partLength > 0) {
             const end = start + partLength;
-            if (end > url.length) return null;
+            if (end > pathEnd) return null;
             if (partLength < CHAR_COMPARE_LIMIT) {
                 for (let i = 0, j = start; i < partLength; i++, j++) {
                     if (part.charCodeAt(i) !== url.charCodeAt(j)) return null;
@@ -421,13 +431,13 @@ export class Trie {
         const pos = start + partLength;
 
         const param = node.param;
-        if (pos === url.length) {
+        if (pos === pathEnd) {
             if (node.store !== null) return node.store;
             if (node.wildcard !== null) {
                 wildcardCapture = '';
                 return node.wildcard;
             }
-            if (param !== null && pos > 1) {
+            if (param !== null && pos - pathStart > 1) {
                 // Trailing-slash form: the empty final segment is the value.
                 // (`/` alone has no trailing empty segment — the segment
                 // matcher's zero-segment path.) No continuation can match at
@@ -458,9 +468,10 @@ export class Trie {
         if (param !== null) {
             const saved = capturedCount;
             let slash = url.indexOf('/', pos);
-            if (slash === -1) slash = url.length;
+            // The query may have a slash too.
+            if (slash === -1 || slash > pathEnd) slash = pathEnd;
             captured[capturedCount++] = url.slice(pos, slash);
-            if (slash === url.length) {
+            if (slash === pathEnd) {
                 // Segment ends at end-of-path: only the param's own terminal.
                 if (param.store !== null) return param.store;
             } else if (param.child !== null) {
@@ -468,7 +479,7 @@ export class Trie {
                 if (leaf !== null) return leaf;
             }
             if (param.wildcard !== null) {
-                wildcardCapture = url.slice(slash);
+                wildcardCapture = url.slice(slash, pathEnd);
                 return param.wildcard;
             }
             capturedCount = saved;
@@ -482,7 +493,7 @@ export class Trie {
                 part.charCodeAt(partLength - 1) === 47 /* '/' */ ||
                 url.charCodeAt(pos) === 47 /* '/' */
             ) {
-                wildcardCapture = url.slice(pos);
+                wildcardCapture = url.slice(pos, pathEnd);
                 return node.wildcard;
             }
         }

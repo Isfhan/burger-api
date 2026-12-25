@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Faster routing.** Simple routes, routes with parameters and apps with many
+  routes handle more requests per second, on every runtime.
 - **Graceful shutdown.** On SIGTERM or SIGINT, `serve()` now lets running
   requests finish, closes WebSockets and then exits. Tune it with
   `shutdown: { timeout, delay }` in seconds, or turn it off with
