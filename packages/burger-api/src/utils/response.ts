@@ -32,17 +32,6 @@ export const notFound = (): Response =>
         NOT_FOUND_INIT
     );
 
-/**
- * The OpenAPI error response. A factory — see {@link notFound}: never share a
- * `Response` instance with a body across requests.
- */
-export const openApiError = (): Response =>
-    Response.json({
-        error: 'API Router not configured',
-        message:
-            'Please provide an apiDir option when initializing the Burger instance to enable OpenAPI documentation.',
-    });
-
 interface MethodNotAllowedTemplate {
     body: string;
     headers: Headers;

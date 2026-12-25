@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Faster routes with hooks**, in normal and compiled apps and on Cloudflare
+  Workers. Hooks now run the same way on every runtime. The internal `jit`
+  option has no effect any more.
+- **Faster startup.** The OpenAPI document is built on the first visit to
+  `/docs` or `/openapi.json` (in dev, still at startup), and Zod is only loaded
+  when your app uses it.
 - New ecosystem hooks: `csrf` for state-changing request protection,
   `ip-filter` for IPv4/IPv6 allow and deny lists, and `server-timing` for
   `Server-Timing` headers with named spans. Each has tests in `test/ecosystem`.

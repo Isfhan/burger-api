@@ -1,19 +1,14 @@
 import type { BurgerContext } from '../context/context.js';
-import type { RequestHandler } from '../types/index.js';
 import type {
     HookPlan,
     ResponseHook,
     ErrorHook,
 } from './types.js';
-import { runHooks } from './hook-runner.js';
-import { methodNotAllowed } from '../utils/response.js';
-import { applyTransform } from './transform.js';
 import { renderHTTPError, logUnhandledError } from '../errors/http-error.js';
 import { ValidationError } from '../validation/error.js';
 import { validateResponse } from '../validation/response.js';
 import { isJsonContentType } from '../validation/validator.js';
 import { resolveDebug } from '../utils/env.js';
-import { isThenable } from '../utils/thenable.js';
 
 /**
  * The global/plugin response hooks that run for every response the app
@@ -76,113 +71,34 @@ export function globalErrorFinisher(
 }
 
 /**
- * Runs the frozen {@link HookPlan} inside the single request pipeline.
- *
- * Forward order: transform → validation → beforeRoute → handler → afterRoute
- * → mapResponse. On throw the {@link HookPlan#onError} chain is dispatched
- * nearest-first (route → global). `applySet` is applied by the caller (the
- * compiled route+method executor in `router/compiler.ts`).
+ * Validates a handler's response against the declared response schemas (JSON
+ * only). A failure replaces the response; later response hooks still run on it.
  */
-export async function executeHookPlan(
-    ctx: BurgerContext,
+export async function checkPlanResponse(
     plan: HookPlan,
-    handlers: { [method: string]: RequestHandler },
-    request: Request
+    method: string,
+    response: Response,
+    debug: boolean
 ): Promise<Response> {
-    const method = request.method;
-
-    let handler = handlers[method];
-    const headFallback = !handler && method === 'HEAD' && !!handlers.GET;
-    if (headFallback) handler = handlers.GET;
-    if (!handler) {
-        return methodNotAllowed('');
-    }
-
-    return executeHookPlanForHandler(ctx, plan, handler, request);
-}
-
-/**
- * Runs the frozen {@link HookPlan} for an already-resolved handler. The
- * compiled route+method path resolves the handler at compile time, so the
- * interpreter must not repeat the method lookup.
- */
-export async function executeHookPlanForHandler(
-    ctx: BurgerContext,
-    plan: HookPlan,
-    handler: RequestHandler,
-    request: Request
-): Promise<Response> {
-    const method = request.method;
-
-    // Empty plan: the handler runs directly.
-    if (
-        plan.transform === undefined &&
-        plan.validation === undefined &&
-        plan.validators?.response === undefined &&
-        plan.beforeRoute.length === 0 &&
-        plan.afterRoute.length === 0 &&
-        plan.mapResponse.length === 0
-    ) {
-        try {
-            return await handler(ctx);
-        } catch (error) {
-            return renderPlanError(plan, ctx, error);
-        }
-    }
-
     try {
-        // 1. Transform — inject derived values onto the context. Sync
-        // factories resolve without yielding.
-        if (plan.transform) {
-            const transformed = applyTransform(ctx, plan.transform);
-            if (isThenable(transformed)) await transformed;
+        if (!isJsonContentType(response.headers.get('content-type') ?? '')) {
+            return response;
         }
-
-        // 2. Validation — framework-owned; throws ValidationError on failure.
-        if (plan.validation) {
-            const validated = plan.validation(ctx);
-            if (isThenable(validated)) await validated;
-        }
-
-        // 3. beforeRoute → handler.
-        let response = await runHooks(ctx, plan.beforeRoute, handler);
-
-        // 4. Response validation — post-handler, pre-afterRoute; validates the
-        // handler's return against declared response schemas (JSON only).
-        if (plan.validators?.response) {
-            try {
-                const ct = response.headers.get('content-type') ?? '';
-                if (isJsonContentType(ct)) {
-                    // Clone to avoid consuming the body stream.
-                    const clone = response.clone();
-                    const body = await clone.json();
-                    const outcome = validateResponse(
-                        plan.validators,
-                        method.toLowerCase(),
-                        response.status,
-                        body,
-                        plan.validatorConfig ?? {},
-                        resolveDebug(plan.debug)
-                    );
-                    // A failure replaces the response; afterRoute /
-                    // mapResponse still run on it (e.g. CORS headers).
-                    if (!outcome.ok && outcome.errorResponse) {
-                        response = outcome.errorResponse;
-                    }
-                }
-            } catch {
-                // Response body not JSON or unparseable — skip validation.
-            }
-        }
-
-        response = await runResponseHookList(plan.afterRoute, ctx, response);
-        response = await runResponseHookList(plan.mapResponse, ctx, response);
-
+        // Clone to avoid consuming the body stream.
+        const outcome = validateResponse(
+            plan.validators!,
+            method.toLowerCase(),
+            response.status,
+            await response.clone().json(),
+            plan.validatorConfig ?? {},
+            debug
+        );
+        return !outcome.ok && outcome.errorResponse
+            ? outcome.errorResponse
+            : response;
+    } catch {
+        // The body is not valid JSON: nothing to check.
         return response;
-    } catch (error) {
-        // The error render also gets the global/plugin response hooks
-        // (route-level response hooks stay off the error path).
-        return renderPlanError(plan, ctx, error);
     }
 }
 
@@ -268,22 +184,4 @@ export async function runResponseHookList(
         // undefined / void → continue
     }
     return res;
-}
-
-/** Renders a plan error through onError, then the global response hooks. */
-function renderPlanError(
-    plan: HookPlan,
-    ctx: BurgerContext,
-    error: unknown
-): Promise<Response> {
-    return globalErrorFinisher(plan.globalResponse)(
-        dispatchOnError(
-            error,
-            plan.onError,
-            ctx,
-            plan.debug,
-            plan.validatorConfig
-        ),
-        ctx
-    );
 }

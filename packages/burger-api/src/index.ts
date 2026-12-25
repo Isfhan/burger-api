@@ -17,9 +17,9 @@ import {
     applySet,
     methodNotAllowed,
     notFound,
-    openApiError,
 } from './utils/response.js';
 import { extractPathnameFromUrl } from './utils/wildcard.js';
+import { resolveDebug } from './utils/env.js';
 import { lowercaseMethodKeys } from './utils/routing.js';
 import {
     requireDefaultFunctionExport,
@@ -134,7 +134,7 @@ export class Burger {
     /**
      * The OpenAPI document
      */
-    private openApiDoc: any = null;
+    private openApiDoc: Promise<any> | null = null;
 
     /**
      * The loaded OpenAPI configuration from openapi.config.ts.
@@ -187,11 +187,6 @@ export class Burger {
      * The not found response
      */
     private readonly notFound = notFound;
-
-    /**
-     * The OpenAPI error response
-     */
-    private readonly openApiError = openApiError;
 
     /**
      * Set once API routes have been compiled. Guards `processApiRoutes()` from
@@ -768,21 +763,26 @@ export class Burger {
         const config = this.openAPIConfig;
         const openapiEnabled = config?.enabled !== false;
 
-        // Generate the OpenAPI document lazily and only when docs are enabled.
-        if (hasApiRoutes && openapiEnabled) {
-            const { generateOpenAPIDocument } = await import('./core/openapi.js');
-            this.openApiDoc = generateOpenAPIDocument(
-                apiRoutes,
-                this.options,
-                this.openAPIConfig
-            );
+        // Built on the first request for the spec or the docs, so startup does
+        // not pay for it.
+        const getOpenApiDoc = (): Promise<any> =>
+            (this.openApiDoc ??= import('./core/openapi.js').then(
+                ({ generateOpenAPIDocument }) =>
+                    generateOpenAPIDocument(
+                        apiRoutes,
+                        this.options,
+                        this.openAPIConfig
+                    )
+            ));
+        // In dev, build it now so schema problems show up at startup.
+        if (hasApiRoutes && openapiEnabled && resolveDebug(this.options.debug)) {
+            await getOpenApiDoc();
         }
 
         // Compile routes into the Hybrid Router.
         const router = new Router({
             debug: this.options.debug,
             validation: this.options.validation ?? {},
-            jit: this.options.jit !== false,
             engine: this.options.engine,
         });
         // Resolve plugins into a single list for the compiler.
@@ -865,11 +865,10 @@ export class Burger {
                 specPath,
                 this.withOnRequest(
                     this.restrictToGetHead(
-                        (request: Request) =>
-                            unauthorized(request) ??
-                            (this.openApiDoc
-                                ? Response.json(this.openApiDoc)
-                                : this.openApiError())
+                        async (request: Request) => {
+                            const denied = unauthorized(request);
+                            return denied ?? Response.json(await getOpenApiDoc());
+                        }
                     )
                 ),
                 'openapi.json route'
@@ -882,11 +881,11 @@ export class Burger {
             this.registerRoute(
                 docsPath,
                 this.withOnRequest(
-                    this.restrictToGetHead((request: Request) => {
+                    this.restrictToGetHead(async (request: Request) => {
                         const denied = unauthorized(request);
                         if (denied) return denied;
 
-                        const result = provider(this.openApiDoc!, {
+                        const result = provider(await getOpenApiDoc(), {
                             specUrl: specPath,
                         });
                         if (result instanceof Response) return result;
