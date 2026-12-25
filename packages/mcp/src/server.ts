@@ -22,6 +22,7 @@ const NOT_RUNNING =
 const INSTRUCTIONS = `Tools for the BurgerAPI project in this folder.
 Start with project_info. Use list_routes to see the routes, and call_route to try one on the running dev server (\`burger-api dev\`).
 After a change, check get_dev_logs for errors and run_doctor for project problems.
+To call the API from a frontend, run \`burger-api generate client\` and use onetype from burger-api/client: paths, body and reply are typed.
 The docs for the installed version are in node_modules/burger-api/dist/docs/README.md.`;
 
 type ToolResult = { content: { type: 'text'; text: string }[]; isError?: boolean };

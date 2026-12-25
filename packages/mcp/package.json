@@ -1,6 +1,6 @@
 {
   "name": "@burger-api/mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server for BurgerAPI projects: lets your coding agent see your routes, OpenAPI spec, doctor checks and dev server logs, and call your local routes.",
   "type": "module",
   "bin": {

@@ -1,13 +1,13 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "organization": "BurgerAPI",
-  "date": "28 June 2026",
-  "abstract": "Build APIs with BurgerAPI, a Bun-native framework with file-based routing, Zod v4 validation, and automatic OpenAPI generation.",
+  "date": "26 December 2026",
+  "abstract": "Build APIs with BurgerAPI, the Bun-first framework where each route is a folder. Validation, API docs, a typed client, streaming and test helpers are built in.",
   "references": ["https://burger-api.com/llms.txt"],
   "skills": [
     {
       "name": "burger-api",
-      "description": "Build APIs with BurgerAPI, a Bun-native framework with file-based routing, Zod v4 validation, and automatic OpenAPI generation.",
+      "description": "Build APIs with BurgerAPI, the Bun-first framework where each route is a folder. Validation, API docs, a typed client, streaming and test helpers are built in.",
       "cli": "burger-api skills install"
     }
   ]
