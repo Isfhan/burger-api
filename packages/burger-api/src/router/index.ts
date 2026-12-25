@@ -5,7 +5,6 @@ export { StaticMap } from './static-map.js';
 export { AllowCache } from './allow-cache.js';
 export type {
     CompiledHandler,
-    CompiledRoute,
     CompiledRouter,
     RouterConfig,
 } from './types.js';

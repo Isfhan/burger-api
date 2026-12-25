@@ -5,7 +5,6 @@ import { HTTP_METHODS } from '../utils/routing.js';
 import type { RouteModule } from '../compiler/route-module.js';
 import type {
     ContextInit,
-    RouteAccessInfo,
     RouteMeta,
 } from '../context/types.js';
 import { compileRouteSchema } from '../validation/compiler.js';
@@ -42,7 +41,6 @@ import type {
     BurgerServices,
     RequestIPHolder,
 } from '../context/context.js';
-import { analyzeRouteAccess } from '../analysis/route-access-analyzer.js';
 import { assertTransformKeys } from '../lifecycle/transform.js';
 import { isThenable } from '../utils/thenable.js';
 import { AllowCache } from './allow-cache.js';
@@ -56,7 +54,6 @@ import {
 import type {
     CompiledHandler,
     CompiledRouter,
-    CompiledRoute,
     NativeMethodCores,
     RouteCore,
 } from './types.js';
@@ -113,9 +110,7 @@ export function buildGlobalResponsePlan(
  * Compiles a `RouteDefinition[]` into the dispatch structures used by `Router`:
  * builds one `CompiledHandler` per route (method dispatch + 405/Allow +
  * auto-HEAD + hook pipeline), classifies routes as static (`StaticMap`) or
- * dynamic/wildcard (`Trie`), populates the `AllowCache`, optionally runs the
- * `RouteAccessAnalyzer` (compile-time only; its output is never read at
- * runtime), and fails fast on duplicate or ambiguous routes.
+ * dynamic/wildcard (`Trie`), populates the `AllowCache`, and fails fast on duplicate or ambiguous routes.
  */
 export class RouterCompiler {
     private debug?: boolean;
@@ -147,20 +142,8 @@ export class RouterCompiler {
         // objects by the Router).
         const methodCores = new Map<string, NativeMethodCores>();
         const registeredPaths = new Set<string>();
-        // Retained metadata per route (RouteAccessInfo + RouteMeta). Build-time
-        // only; never read on the request hot path.
-        const compiledRoutes = new Map<string, CompiledRoute>();
         // App services resolved ONCE — shared (frozen) by every request.
         const services = createServices(providers);
-        // Plugin / app-level hook functions every route runs; the route-access
-        // analyzer scans them alongside the route's own source (once per
-        // compile pass).
-        const accessSources = collectAccessSources(
-            plugins,
-            globalHooks,
-            onRequestHooks
-        );
-
         // Reserved transform keys fail startup, even for apps without routes.
         assertTransformKeys(globalHooks?.transform, 'global hooks');
         if (plugins) {
@@ -306,24 +289,12 @@ export class RouterCompiler {
                 baseConfig
             );
 
-            // Compile-time-only field analysis. A `known` result (every reader
-            // provably accesses fields only through direct member reads) lets
-            // the executor skip work for fields nothing reads; any doubt keeps
-            // the conservative "all fields used" fallback, and `debug: true`
-            // disables analysis entirely.
-            const meta: RouteAccessInfo = analyzeRouteAccess(
-                def,
-                this.debug,
-                accessSources
-            );
-
             const isWildcard = def.isWildcard === true;
             const isStatic = isStaticPath(path);
             const cores = buildRouteCores(
                 rawHandlers,
                 handlers,
                 plan,
-                meta,
                 path,
                 isWildcard,
                 isStatic,
@@ -338,19 +309,6 @@ export class RouterCompiler {
             // The `fetch` fallback (trie / loose-slash / undefined method)
             // dispatches through the same specialized per-method functions.
             const compiled = buildFallbackHandler(cores, allow);
-
-            // Retain compiled-route metadata (RouteAccessInfo + RouteMeta).
-            // When a schema exists, also retain the precompiled validators so
-            // the validation orchestrator runs them at request time.
-            compiledRoutes.set(path, {
-                def: { ...def, handlers },
-                handler: compiled,
-                methods: allowMethods,
-                allow,
-                route: { path, pattern: path },
-                meta,
-                validators: routeValidators,
-            });
 
             if (isStatic) {
                 if (registeredPaths.has(path)) {
@@ -396,7 +354,6 @@ export class RouterCompiler {
             allowCache,
             nativeRoutes,
             methodCores,
-            routes: compiledRoutes,
         };
     }
 
@@ -506,7 +463,6 @@ function buildRouteCores(
     rawHandlers: Partial<Record<HTTPMethod, RequestHandler>>,
     planHandlers: Partial<Record<HTTPMethod, RequestHandler>>,
     plan: HookPlan,
-    meta: RouteAccessInfo,
     pattern: string,
     isWildcard: boolean,
     isStatic: boolean,
@@ -524,10 +480,6 @@ function buildRouteCores(
         ? Object.freeze({ path: pattern, pattern })
         : undefined;
 
-    // When the analyzer proved nothing reads `ctx.validated` and a method
-    // declares no validators, the empty `{}` bag is not allocated.
-    const skipValidatedBag = meta.unknown === false && !meta.has('validated');
-
     for (const m of Object.keys(planHandlers) as HTTPMethod[]) {
         const methodConfig = mergeMethodConfig(
             config,
@@ -541,10 +493,8 @@ function buildRouteCores(
             specializePlan(
                 plan,
                 m,
-                skipValidatedBag,
                 methodValidatorConfig(plan, validatorBase, methodConfig)
             ),
-            meta,
             pattern,
             isWildcard,
             staticRouteMeta,
@@ -572,10 +522,8 @@ function buildRouteCores(
             specializePlan(
                 plan,
                 'HEAD',
-                skipValidatedBag,
                 methodValidatorConfig(plan, validatorBase, headConfig)
             ),
-            meta,
             pattern,
             isWildcard,
             staticRouteMeta,
@@ -715,7 +663,6 @@ function isMethodKey(key: string): boolean {
 function specializePlan(
     plan: HookPlan,
     method: HTTPMethod,
-    skipValidatedBag: boolean,
     validatorConfig: ValidatorConfig
 ): HookPlan {
     const validators = plan.validators;
@@ -742,8 +689,7 @@ function specializePlan(
             validators,
             plan.validatorConfig ?? {},
             plan.debug === true,
-            method.toLowerCase() as import('../utils/routing.js').LowercaseHTTPMethod,
-            skipValidatedBag
+            method.toLowerCase() as import('../utils/routing.js').LowercaseHTTPMethod
         ),
         validators: planValidators,
         validatorConfig,
@@ -759,51 +705,6 @@ function omitResponseValidators(
 }
 
 /**
- * Per-function access readers that are not part of the route definition but
- * still run for it: plugin hooks and app-level (`src/hooks.ts`) hooks plus
- * their transform factories. Used by the route-access analyzer so a "known"
- * result accounts for every framework-known reader.
- */
-function collectAccessSources(
-    plugins?: ResolvedPlugin[],
-    globalHooks?: RouteHooks,
-    onRequestHooks?: Hook[]
-): unknown[] {
-    const out: unknown[] = [];
-    const pushStage = (value: unknown): void => {
-        if (value === undefined) return;
-        if (Array.isArray(value)) {
-            for (let i = 0; i < value.length; i++) out.push(value[i]);
-        } else {
-            out.push(value);
-        }
-    };
-    const pushHooks = (hooks: {
-        onRequest?: unknown;
-        beforeRoute?: unknown;
-        afterRoute?: unknown;
-        mapResponse?: unknown;
-        onError?: unknown;
-        transform?: unknown;
-    }): void => {
-        pushStage(hooks.onRequest);
-        pushStage(hooks.beforeRoute);
-        pushStage(hooks.afterRoute);
-        pushStage(hooks.mapResponse);
-        pushStage(hooks.onError);
-        if (hooks.transform !== undefined) out.push(hooks.transform);
-    };
-    if (globalHooks) pushHooks(globalHooks);
-    if (plugins) {
-        for (let i = 0; i < plugins.length; i++) pushHooks(plugins[i]!.hooks);
-    }
-    // `onRequest` runs before routing, so its mappers read params outside the
-    // route handler and must be part of the analysis.
-    if (onRequestHooks) pushStage(onRequestHooks);
-    return out;
-}
-
-/**
  * Builds one method's executor. The empty-plan path calls the handler
  * directly with a synchronous try/catch; the Response check and `ctx.set`
  * merge happen in `settle`, and failures render through the same
@@ -815,7 +716,6 @@ function buildMethodCore(
     rawHandler: RequestHandler,
     planHandler: RequestHandler,
     plan: HookPlan,
-    meta: RouteAccessInfo,
     pattern: string,
     isWildcard: boolean,
     staticRouteMeta: RouteMeta | undefined,
@@ -838,7 +738,6 @@ function buildMethodCore(
                 BurgerContext.create(
                     request,
                     undefined,
-                    undefined,
                     services,
                     undefined,
                     env,
@@ -856,23 +755,11 @@ function buildMethodCore(
     // authoritative (extractCtxInit always keyed off it too).
     const hasWildcard = isWildcard || pattern.includes('*');
 
-    // When the analyzer proved (`unknown === false`) that neither the handler
-    // nor any framework-known hook reads params/wildcardParams, and the method
-    // declares no params validator, per-request extraction (Bun record copy /
-    // URL split + decode) is skipped. `ctx.params` still materializes lazily
-    // as `{}` if unforeseen code reads it, matching the documented
-    // empty-record default.
-    const needsParams =
-        meta.unknown !== false ||
-        meta.has('params') ||
-        meta.has('wildcardParams') ||
-        methodHasSlot(plan.validators, method, 'params');
     // The pattern's segment layout is compiled ONCE here; request handling
     // does a single URL scan and decodes only `%`-bearing segments.
-    const compiledPattern =
-        needsParams && !staticRouteMeta
-            ? compilePatternSegments(pattern)
-            : undefined;
+    const compiledPattern = staticRouteMeta
+        ? undefined
+        : compilePatternSegments(pattern);
 
     // Static routes share one read-only init; the context never writes to it.
     const staticCtxInit: ContextInit | undefined = staticRouteMeta
@@ -881,11 +768,6 @@ function buildMethodCore(
 
     const resolveCtxInit = (request: Request): ContextInit => {
         if (staticCtxInit) return staticCtxInit;
-        if (!needsParams) {
-            // Only the pattern is carried so `ctx.route` can still derive its
-            // concrete path lazily.
-            return { pattern };
-        }
         // Wildcards are not exposed by Bun's `request.params`; the URL is
         // needed to split the captured segments.
         if (hasWildcard) {
@@ -927,13 +809,11 @@ function buildMethodCore(
     ): BurgerContext => {
         const init = ctxInit ?? resolveCtxInit(request);
         // One context per request: bind the pre-routing instance (onRequest)
-        // when present, otherwise allocate it here. `meta` is accepted but
-        // ignored at runtime.
+        // when present, otherwise allocate it here.
         return prebuilt
             ? prebuilt.bind(
                   request,
                   init,
-                  meta,
                   undefined,
                   config,
                   env,
@@ -943,7 +823,6 @@ function buildMethodCore(
             : BurgerContext.create(
                   request,
                   init,
-                  meta,
                   services,
                   config,
                   env,

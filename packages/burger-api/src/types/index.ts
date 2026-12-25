@@ -118,19 +118,6 @@ export interface ServerOptions {
     validation?: ValidatorConfig;
 
     /**
-     * @deprecated Has no effect. Hooks no longer run through generated code,
-     * so every runtime uses the same pipeline.
-     */
-    jit?: boolean;
-
-    /**
-     * Dynamic-route dispatch engine for the fetch-fallback path.
-     * `'auto'` (default) and `'trie'` use the radix trie; `'regex'` opts into
-     * a compiled regex alternation matcher. Static dispatch is unaffected.
-     */
-    engine?: 'auto' | 'regex' | 'trie';
-
-    /**
      * OpenAPI configuration for production builds. When using pre-built
      * `apiRoutes`, the convention file cannot be discovered from the filesystem,
      * so the config must be passed here. In dev mode, `openapi.config.ts` is
@@ -507,10 +494,8 @@ export interface TrieNode {
 // Re-export the public-facing context types so consumers can reference
 // them from the package root (e.g. `RouteMeta`, `ContextSet`).
 export type {
-    ContextField,
     ContextInit,
     ContextSet,
-    RouteAccessInfo,
     RouteMeta,
 } from '../context/types.js';
 

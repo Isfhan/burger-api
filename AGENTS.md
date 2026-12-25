@@ -227,8 +227,7 @@ built with Bun 1.5.0; the minimum for users stays 1.4.4.
   Bun's table and go through the fetch path when there are more than 64 pattern
   routes (Bun's router gets slower with each one), or for a static path that is
   also a WebSocket path. The fetch path does one `Map` lookup for exact static
-  paths, then a radix trie that matches inside the request URL in one scan
-  (`engine: 'regex'` opts into a regex matcher). `serve()` sets Bun's `websocket`
+  paths, then a radix trie that matches inside the request URL in one scan. `serve()` sets Bun's `websocket`
   option only when WS routes exist, since it costs time on every request. Hook
   plans are compiled per route at startup.
 - AOT route discovery in production builds (`burger-api build`).
@@ -248,6 +247,14 @@ confused.
 ## Rule 2 — Simplicity First
 
 Minimum code. No speculative features. No single-use abstractions.
+
+Before you add a public function, option or package, say which problem it solves
+and why what we have is not enough. If you cannot, do not add it. Never guess
+what user code does by reading its source text.
+
+Use easy words in docs, errors and CLI text. When a feature ships, update the
+skill (`ecosystem/skills`), the `AGENTS.md` template in the CLI and the MCP server
+too, so coding agents know about it.
 
 ## Rule 3 — Surgical Changes
 

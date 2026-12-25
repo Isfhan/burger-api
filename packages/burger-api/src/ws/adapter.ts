@@ -832,7 +832,6 @@ export class WebSocketAdapter {
         const ctx = BurgerContext.create(
             request,
             {},
-            undefined,
             this.providers,
             routeConfig as Record<string, unknown> | undefined,
             env,

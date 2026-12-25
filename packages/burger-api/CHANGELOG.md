@@ -1,5 +1,16 @@
 # Changelog: burger-api
 
+## 1.0.0-beta.13 (December 26, 2026)
+
+- Fixed: a dynamic route could get no `ctx.params` when its handler was on one
+  line with a URL in it, for example in a minified build. BurgerAPI guessed from
+  the code which values a handler uses, and guessed wrong. The guessing is gone.
+- Removed the `jit` option, which did nothing, and the `engine` option. Every app
+  already used the default router. Delete them from `new Burger({ ... })` if you
+  set them.
+- Removed two internal types that no code should need: `RouteAccessInfo` and
+  `ContextField`. `BurgerContext.create()` also lost its unused third argument.
+
 ## 1.0.0-beta.12 (December 26, 2026)
 
 - **OneType, a typed client.** `onetype()` from `burger-api/client` calls your API from a

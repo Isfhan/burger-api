@@ -92,33 +92,4 @@ describe('Router integration: BurgerContext threading', () => {
             params: {},
         });
     });
-
-    it('retains compiled-route metadata (RouteAccessInfo + RouteMeta)', () => {
-        const defs: RouteDefinition[] = [
-            {
-                path: '/meta/:id',
-                isWildcard: false,
-                handlers: {
-                    GET: (req: any) => {
-                        void req.query;
-                        return Response.json({ ok: true });
-                    },
-                },
-            } as any,
-        ];
-        const r = makeRouter(defs);
-        const routes = r.getCompiledRoutes();
-        expect(routes).toBeDefined();
-        const entry = routes!.get('/meta/:id');
-        expect(entry).toBeDefined();
-        // RouteMeta retained.
-        expect(entry!.route).toEqual({
-            path: '/meta/:id',
-            pattern: '/meta/:id',
-        });
-        // RouteAccessInfo (frozen hint) retained; runtime never depends on it.
-        expect(entry!.meta).toBeDefined();
-        expect(entry!.meta!.has('query')).toBe(true);
-        expect(Object.isFrozen(entry!.meta!)).toBe(true);
-    });
 });

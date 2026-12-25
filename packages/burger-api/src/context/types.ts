@@ -4,23 +4,6 @@
  */
 
 /**
- * The request fields `RouteAccessAnalyzer` can reason about — the lazy
- * surface `BurgerContext` exposes.
- */
-export type ContextField =
-    | 'params'
-    | 'query'
-    | 'cookies'
-    | 'headers'
-    | 'json'
-    | 'validated'
-    | 'set'
-    | 'route'
-    | 'services'
-    | 'request'
-    | 'wildcardParams';
-
-/**
  * Route-specific data passed from `Router.fetch` when seeding
  * `BurgerContext`. Only fields relevant to the matched route are populated.
  */
@@ -46,25 +29,6 @@ export interface ContextSet {
      * `Set-Cookie` values) are appended, so multiple cookies survive.
      */
     headers?: Record<string, string | string[]> | Headers;
-}
-
-/**
- * What `RouteAccessAnalyzer` found a route to use (request fields and hook
- * stages). Frozen; an optimization hint only — never read at runtime.
- */
-export interface RouteAccessInfo {
-    /** The set of fields the analyzer determined the route reads. */
-    access: ReadonlySet<ContextField>;
-    /**
-     * When `true`, the analyzer could not prove what the route reads (ambiguous
-     * source or `debug` mode), so every field must be treated as used — the safe
-     * default.
-     */
-    unknown: boolean;
-    /** The set of lifecycle hook stages the route uses. */
-    hooks: ReadonlySet<string>;
-    /** Reports whether `field` is considered accessed by this route. */
-    has(field: ContextField): boolean;
 }
 
 /**

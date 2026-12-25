@@ -558,22 +558,18 @@ function jsonBodyOnlyHook(
  * @param isDev - reserved for future use (dev diagnostics).
  * @param method - when given, the hook is specialized for that lowercase
  *   method at compile time (no per-request method lookup).
- * @param skipValidatedBag - when true, a method without validators does not
- *   allocate the empty `{}` bag (only legal with `method` given).
  */
 export function createValidationHook(
     validators: CompiledRouteValidators,
     config: ValidatorConfig = {},
     isDev = false,
-    method?: LowercaseHTTPMethod,
-    skipValidatedBag = false
+    method?: LowercaseHTTPMethod
 ): ForwardHook {
     void isDev;
     if (method !== undefined) {
         const methodValidators = resolveMethodValidators(validators, method);
         const isHead = method === 'head';
         if (!methodValidators) {
-            if (skipValidatedBag) return () => undefined;
             // Methods without a schema still get an (empty) validated bag, so
             // route hooks typed via `defineHooks` can read slots safely.
             return (ctx: BurgerContext) => {

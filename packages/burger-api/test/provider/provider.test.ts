@@ -34,7 +34,6 @@ describe('Provider system (burger.provide)', () => {
         const ctx = BurgerContext.create(
             new Request('http://localhost/'),
             undefined,
-            undefined,
             providers
         );
         expect(ctx.services.db).toBeDefined();
@@ -47,12 +46,10 @@ describe('Provider system (burger.provide)', () => {
         const ctx1 = BurgerContext.create(
             new Request('http://localhost/'),
             undefined,
-            undefined,
             providers
         );
         const ctx2 = BurgerContext.create(
             new Request('http://localhost/'),
-            undefined,
             undefined,
             providers
         );
@@ -67,7 +64,6 @@ describe('Provider system (burger.provide)', () => {
         const ctx = BurgerContext.create(
             new Request('http://localhost/'),
             undefined,
-            undefined,
             providers
         );
         providers.set('mailer', { send: () => {} });
@@ -78,7 +74,6 @@ describe('Provider system (burger.provide)', () => {
         const providers = new Map<string, unknown>();
         const ctx = BurgerContext.create(
             new Request('http://localhost/'),
-            undefined,
             undefined,
             providers
         );
@@ -96,7 +91,6 @@ describe('Route config (config.ts)', () => {
         const config = { auth: false, cache: true, timeout: 5000 };
         const ctx = BurgerContext.create(
             new Request('http://localhost/'),
-            undefined,
             undefined,
             undefined,
             config

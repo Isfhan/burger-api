@@ -1,7 +1,6 @@
 import type {
     ContextInit,
     ContextSet,
-    RouteAccessInfo,
     RouteMeta,
 } from './types.js';
 import { parseQuery } from './query-parser.js';
@@ -387,16 +386,10 @@ export class BurgerContext<TRoute = unknown> {
         this._ip = undefined;
     }
 
-    /**
-     * The single context creation entry point.
-     *
-     * `meta` (a `RouteAccessInfo` hint) is accepted but ignored at runtime:
-     * every field is already available lazily on the stable prototype.
-     */
+    /** The single context creation entry point. */
     static create(
         raw: Request,
         ctxInit?: ContextInit,
-        _meta?: RouteAccessInfo,
         services?: Map<string, unknown> | BurgerServices,
         config?: RouteConfig | Record<string, unknown>,
         env?: BurgerEnv,
@@ -417,7 +410,6 @@ export class BurgerContext<TRoute = unknown> {
     bind(
         raw: Request,
         ctxInit?: ContextInit,
-        _meta?: RouteAccessInfo,
         _services?: Map<string, unknown> | BurgerServices,
         config?: RouteConfig | Record<string, unknown>,
         env?: BurgerEnv,
