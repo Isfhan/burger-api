@@ -223,7 +223,10 @@ The error is logged at most once per minute and is never sent to the client.
 `Database`), `prefix` (default `"rate-limit:"`). Returns the store plus
 `close()`.
 
-`redisStore(options)`: `url`, `client`, `prefix` (default `"rate-limit:"`).
+`redisStore(options)`: `url`, `client`, `prefix` (default `"rate-limit:"`),
+`timeout` (milliseconds to wait for an answer, default `1000`). When Redis does not
+answer, commands fail at once for 5 seconds instead of holding up every request,
+and the store reconnects by itself.
 Returns the store plus `close()`, which closes only a client the store
 created.
 

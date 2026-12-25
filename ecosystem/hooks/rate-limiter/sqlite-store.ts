@@ -23,7 +23,7 @@ export interface SqliteRateLimitStore extends RateLimitStore {
     /** Undo one hit atomically. */
     decrement(key: string): Promise<void>;
 
-    /** Close the SQLite connection. */
+    /** Close the database opened by this store. An existing one stays open. */
     close(): void;
 }
 
@@ -56,8 +56,11 @@ export function sqliteStore(
     }
 
     const db = client ?? new Database(path);
-    db.run('PRAGMA journal_mode = WAL');
+    // First, so that several processes can start at the same time.
     db.run('PRAGMA busy_timeout = 5000');
+    db.run('PRAGMA journal_mode = WAL');
+    // Safe with WAL, and does not wait for the disk on every write.
+    if (!client) db.run('PRAGMA synchronous = NORMAL');
     db.run(
         `CREATE TABLE IF NOT EXISTS rate_limits (
             key TEXT PRIMARY KEY,
@@ -128,7 +131,7 @@ export function sqliteStore(
         close(): void {
             if (closed) return;
             closed = true;
-            db.close();
+            if (!client) db.close();
         },
     };
 }

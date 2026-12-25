@@ -31,6 +31,12 @@ export interface RedisStoreOptions {
      * @default "rate-limit:"
      */
     prefix?: string;
+
+    /**
+     * Milliseconds to wait for an answer before the command fails.
+     * @default 1000
+     */
+    timeout?: number;
 }
 
 export interface RedisRateLimitStore extends RateLimitStore {
@@ -62,6 +68,36 @@ end
 return redis.call('DECR', KEYS[1])
 `;
 
+/** How long to skip Redis after it did not answer in time. */
+const PAUSE_MS = 5000;
+
+/**
+ * Makes commands fail instead of letting every request wait for a Redis that
+ * is down: after one timeout, commands fail at once for a few seconds.
+ */
+function failFast(
+    timeoutMs: number
+): <T>(command: () => Promise<T>) => Promise<T> {
+    let pausedUntil = 0;
+    return async (command) => {
+        if (Date.now() < pausedUntil) {
+            throw new Error('Redis is not answering');
+        }
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const late = new Promise<never>((_, reject) => {
+            timer = setTimeout(() => {
+                pausedUntil = Date.now() + PAUSE_MS;
+                reject(new Error(`Redis did not answer within ${timeoutMs} ms`));
+            }, timeoutMs);
+        });
+        try {
+            return await Promise.race([command(), late]);
+        } finally {
+            clearTimeout(timer);
+        }
+    };
+}
+
 /**
  * Shared rate limit store backed by Redis.
  *
@@ -71,10 +107,15 @@ return redis.call('DECR', KEYS[1])
 export function redisStore(
     options: RedisStoreOptions = {}
 ): RedisRateLimitStore {
-    const { client: provided, url, prefix = 'rate-limit:' } = options;
+    const { client: provided, url, prefix = 'rate-limit:', timeout = 1000 } = options;
 
     if (typeof prefix !== 'string') {
         throw new Error('[burger-api] redisStore() prefix must be a string.');
+    }
+    if (!Number.isFinite(timeout) || timeout <= 0) {
+        throw new Error(
+            '[burger-api] redisStore() timeout must be a number of milliseconds above 0.'
+        );
     }
     if (provided && typeof provided.eval !== 'function') {
         throw new Error(
@@ -94,11 +135,14 @@ export function redisStore(
                 "[burger-api] redisStore() needs Bun's RedisClient. Run on Bun or pass an existing client in `client`."
             );
         }
-        const instance = new BunRedis(url);
+        // By default the client gives up after a while and stays disconnected,
+        // even when Redis is back. Keep trying instead.
+        const instance = new BunRedis(url, { maxRetries: 1_000_000_000 });
         created = instance as unknown as { close?: () => void };
         client = instance as unknown as RedisRateLimitClient;
     }
 
+    const run = failFast(timeout);
     let closed = false;
 
     return {
@@ -109,11 +153,8 @@ export function redisStore(
                 );
             }
             const ttlMs = Math.max(1, Math.ceil(windowMs));
-            const reply = await client.eval(
-                HIT_SCRIPT,
-                1,
-                `${prefix}${key}`,
-                ttlMs
+            const reply = await run(() =>
+                client.eval(HIT_SCRIPT, 1, `${prefix}${key}`, ttlMs)
             );
             if (!Array.isArray(reply) || reply.length < 2) {
                 throw new Error(
@@ -131,7 +172,9 @@ export function redisStore(
         },
 
         async decrement(key: string): Promise<void> {
-            await client.eval(DECREMENT_SCRIPT, 1, `${prefix}${key}`);
+            await run(() =>
+                client.eval(DECREMENT_SCRIPT, 1, `${prefix}${key}`)
+            );
         },
 
         close(): void {

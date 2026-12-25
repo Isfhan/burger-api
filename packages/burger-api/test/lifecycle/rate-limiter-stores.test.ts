@@ -3,7 +3,8 @@
  * file (shared instances, bursts, bounded cleanup), Redis fakes and optional
  * real Redis tests through REDIS_URL.
  */
-import { afterEach, describe, it, expect } from 'bun:test';
+import { afterEach, describe, it, expect, setSystemTime } from 'bun:test';
+import { createServer, type Server, type Socket } from 'node:net';
 import { mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
@@ -477,6 +478,97 @@ describe('rate-limiter Redis store (fake client)', () => {
         await expect(bad.hit('client', 1000)).rejects.toThrow(
             /\[burger-api\]/
         );
+    });
+});
+
+/** Answers just enough of the Redis protocol for `hit()`, and can go away. */
+class StandInRedis {
+    private server: Server | undefined;
+    private sockets = new Set<Socket>();
+    private hits = 0;
+    port = 0;
+
+    async start(): Promise<void> {
+        this.server = createServer((socket) => {
+            this.sockets.add(socket);
+            socket.on('error', () => {});
+            socket.on('close', () => this.sockets.delete(socket));
+            socket.on('data', (data) => {
+                const text = data.toString();
+                if (text.includes('HELLO')) {
+                    socket.write('%1\r\n+server\r\n+redis\r\n');
+                }
+                for (const _ of text.matchAll(/EVAL/g)) {
+                    socket.write(`*2\r\n:${++this.hits}\r\n:1000\r\n`);
+                }
+            });
+        });
+        await new Promise<void>((resolve) =>
+            this.server!.listen(this.port, '127.0.0.1', resolve)
+        );
+        this.port = (this.server!.address() as { port: number }).port;
+    }
+
+    async stop(): Promise<void> {
+        for (const socket of this.sockets) socket.destroy();
+        await new Promise((resolve) => this.server!.close(resolve));
+    }
+}
+
+describe('Redis going down', () => {
+    afterEach(() => {
+        setSystemTime();
+    });
+
+    it('fails after the timeout, then at once, and recovers by itself', async () => {
+        const redis = new StandInRedis();
+        await redis.start();
+        const store = redisStore({
+            url: `redis://127.0.0.1:${redis.port}`,
+            timeout: 200,
+        });
+        try {
+            expect((await store.hit('k', 1000)).count).toBe(1);
+
+            await redis.stop();
+            await Bun.sleep(20);
+            await expect(store.hit('k', 1000)).rejects.toThrow('within 200 ms');
+            const start = performance.now();
+            await expect(store.hit('k', 1000)).rejects.toThrow('not answering');
+            expect(performance.now() - start).toBeLessThan(50);
+
+            await redis.start();
+            // Skip the pause, and give the client time to reconnect.
+            setSystemTime(new Date(Date.now() + 6000));
+            let count = 0;
+            for (let i = 0; i < 50 && count === 0; i++) {
+                await Bun.sleep(100);
+                count = await store.hit('k', 1000).then(
+                    (hit) => hit.count,
+                    () => {
+                        setSystemTime(new Date(Date.now() + 6000));
+                        return 0;
+                    }
+                );
+            }
+            expect(count).toBeGreaterThan(1);
+        } finally {
+            store.close();
+            await redis.stop();
+        }
+    });
+
+    it('rejects an invalid timeout', () => {
+        expect(() => redisStore({ timeout: 0 })).toThrow('timeout');
+    });
+});
+
+describe('sqliteStore with an existing database', () => {
+    it('leaves it open on close()', () => {
+        const db = new Database(':memory:');
+        sqliteStore({ client: db }).close();
+        expect(db.query('SELECT 1 AS one').get()).toEqual({ one: 1 });
+        db.close();
     });
 });
 

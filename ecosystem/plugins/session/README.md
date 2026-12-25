@@ -277,7 +277,10 @@ export default function (burger: PluginRegistrar) {
 `sqliteStore(options)`: `path` (default `":memory:"`), `client` (existing
 `Database`), `prefix` (default `"session:"`). Returns the store plus `close()`.
 
-`redisStore(options)`: `url`, `client`, `prefix` (default `"session:"`).
+`redisStore(options)`: `url`, `client`, `prefix` (default `"session:"`),
+`timeout` (milliseconds to wait for an answer, default `1000`). When Redis does not
+answer, commands fail at once for 5 seconds instead of holding up every request,
+and the store reconnects by itself.
 Returns the store plus `close()`, which closes only a client the store
 created. Both stores default `maxAge` to 86400 seconds when `store.set` is
 called without one.

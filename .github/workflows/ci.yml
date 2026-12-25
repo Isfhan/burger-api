@@ -15,6 +15,14 @@ jobs:
         bun: [1.4.4, 1.5.0]
         node: [24, 26]
     name: test (Bun ${{ matrix.bun }}, Node ${{ matrix.node }})
+    # The Redis stores are tested against a real server.
+    services:
+      redis:
+        image: redis:8-alpine
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 2s --health-retries 15
+    env:
+      REDIS_URL: redis://127.0.0.1:6379
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
