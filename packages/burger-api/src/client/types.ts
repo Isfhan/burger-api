@@ -224,13 +224,20 @@ type RouteOf<TApi, TPath, TMethod> = TPath extends keyof TApi
 /** Options are required only when the route needs something. */
 type OptionsArgs<T> = {} extends T ? [options?: T] : [options: T];
 
-type Send<TApi, TMethod extends ClientMethod> = <
-    TPath extends PathsOf<TApi, TMethod>,
->(
-    path: TPath,
-    ...args: OptionsArgs<
-        RequestOptions<TMethod, TPath, RouteOf<TApi, TPath, TMethod>>
-    >
+/**
+ * The arguments of each path. The `string` entry is what TypeScript sees while
+ * it still works out the path of a call: without it, it would go through the
+ * options of every route for each call, which takes seconds in a large API.
+ */
+type ArgsByPath<TApi, TMethod extends ClientMethod> = {
+    [P in PathsOf<TApi, TMethod>]: OptionsArgs<
+        RequestOptions<TMethod, P, RouteOf<TApi, P, TMethod>>
+    >;
+} & { [path: string]: [options?: {}] };
+
+type Send<TApi, TMethod extends ClientMethod> = <TPath extends string>(
+    path: TPath extends PathsOf<TApi, TMethod> ? TPath : PathsOf<TApi, TMethod>,
+    ...args: ArgsByPath<TApi, TMethod>[TPath]
 ) => Promise<ApiResult<RouteOf<TApi, TPath, TMethod>>>;
 
 /** The client returned by `createClient`. */

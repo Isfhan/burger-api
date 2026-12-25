@@ -172,6 +172,76 @@ describe('generate client', () => {
     }, 60_000);
 });
 
+describe('large APIs', () => {
+    it('a call does not make tsc work through every route', async () => {
+        const files: Record<string, string> = {};
+        for (let i = 0; i < 150; i++) {
+            files[`src/api/r${i}/[id]/route.ts`] =
+                'export const GET = () => new Response();\n' +
+                'export const POST = () => new Response();\n';
+            files[`src/api/r${i}/[id]/schema.ts`] =
+                "import { z } from 'zod';\n" +
+                `const Item = z.object({ id: z.string(), f${i}: z.number() });\n` +
+                'const params = z.object({ id: z.string() });\n' +
+                'const query = z.object({ page: z.coerce.number().optional() });\n' +
+                'export const GET = { params, query, response: { 200: Item } };\n' +
+                'export const POST = { params, body: Item, response: { 201: Item } };\n';
+        }
+        const dir = makeProject(files);
+        expect((await runCli(['generate', 'client'], { cwd: dir })).exitCode).toBe(0);
+
+        const head =
+            "import { createClient } from 'burger-api/client';\n" +
+            "import type { Api } from '../../src/client.gen';\n" +
+            "const api = createClient<Api>('');\n";
+        const calls = (count: number) =>
+            Array.from(
+                { length: count },
+                (_, i) =>
+                    `{ const r = await api.get('/api/r${i}/:id', { params: { id: '1' } }); if (r.ok) r.data.f${i}.toFixed(); }\n`
+            ).join('');
+        const checkSeconds = async (name: string, code: string) => {
+            write(dir, {
+                [`web/${name}/main.ts`]: code + 'export {};\n',
+                [`web/${name}/tsconfig.json`]: JSON.stringify({
+                    compilerOptions: {
+                        lib: ['ESNext', 'DOM'],
+                        target: 'ESNext',
+                        module: 'ESNext',
+                        moduleResolution: 'bundler',
+                        strict: true,
+                        skipLibCheck: true,
+                        noEmit: true,
+                        types: [],
+                    },
+                }),
+            });
+            const tsc = Bun.spawn(
+                [
+                    process.execPath,
+                    'x',
+                    'tsc',
+                    '-p',
+                    join(dir, 'web', name, 'tsconfig.json'),
+                    '--extendedDiagnostics',
+                    '--pretty',
+                    'false',
+                ],
+                { cwd: join(REPO, 'packages', 'burger-api'), stdout: 'pipe' }
+            );
+            const output = await new Response(tsc.stdout).text();
+            expect(output).not.toContain('error TS');
+            return Number(/^Check time:\s+([\d.]+)s/m.exec(output)?.[1]);
+        };
+        // One after the other, so they do not slow each other down.
+        const one = await checkSeconds('one', head + calls(1));
+        const many = await checkSeconds('many', head + calls(100));
+        expect(one).toBeGreaterThan(0);
+        // Compared with one call, so a slow machine does not matter.
+        expect(many / one).toBeLessThan(5);
+    }, 60_000);
+});
+
 describe('dev and client.gen.ts', () => {
     const until = async (check: () => boolean): Promise<boolean> => {
         const deadline = Date.now() + 20_000;
