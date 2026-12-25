@@ -3,7 +3,7 @@ import type {
     CompiledRouteValidators,
     ValidatorConfig,
 } from '../validation/types.js';
-import type { ContextInit, RouteAccessInfo, RouteMeta } from '../context/types.js';
+import type { ContextInit } from '../context/types.js';
 import type { HTTPMethod } from '../utils/routing.js';
 
 /**
@@ -60,23 +60,6 @@ export type NativeMethodHandler = (
 export type NativeMethodHandlers = Partial<Record<HTTPMethod, NativeMethodHandler>>;
 
 /**
- * A route compiled into its dispatch structures.
- */
-export interface CompiledRoute {
-    def: RouteDefinition;
-    handler: CompiledHandler;
-    methods: string[];
-    allow: string;
-    /** The matched-route identity (`path` + `pattern`), retained for introspection. */
-    route?: RouteMeta;
-    /** The optional RouteAccessAnalyzer hint (unused at runtime). */
-    meta?: RouteAccessInfo;
-    /** The precompiled validators for this route. Undefined when the
-     * route has no `schema`. Consumed by the validation orchestrator. */
-    validators?: CompiledRouteValidators;
-}
-
-/**
  * The output of a single RouterCompiler.compile pass.
  */
 export interface CompiledRouter {
@@ -96,30 +79,16 @@ export interface CompiledRouter {
      * objects; the `fetch` fallback reuses them through `CompiledHandler`s.
      */
     methodCores: Map<string, NativeMethodCores>;
-    /**
-     * Retained compiled-route metadata (RouteAccessInfo + RouteMeta) keyed by
-     * path. Build-time only; never read on the request hot path.
-     */
-    routes?: Map<string, CompiledRoute>;
 }
 
 /**
  * Configuration for the Router / RouterCompiler.
  */
 export interface RouterConfig {
-    /** When true, the optional RouteAccessAnalyzer is skipped at compile time. */
+    /** When true, errors show their details. */
     debug?: boolean;
     /** validation configuration (coercion / response / errors). */
     validation?: ValidatorConfig;
     /** Per-app shutdown flag, shared with `BurgerContext.isStopping`. */
     stopState?: { stopping: boolean };
-    /**
-     * Dynamic-route dispatch engine for the `fetch` fallback path.
-     * - `'auto'` (default) and `'trie'`: the radix trie.
-     * - `'regex'`: opt-in RegExp matcher (trie-ordered); falls back to the
-     *   trie if its build bails out.
-     *
-     * Static routes are unaffected — they never reach this dispatch.
-     */
-    engine?: 'auto' | 'regex' | 'trie';
 }

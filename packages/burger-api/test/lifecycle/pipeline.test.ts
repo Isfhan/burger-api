@@ -32,7 +32,7 @@ const append = (tag: string) => async (res: Response) =>
     new Response(`${await res.text()}+${tag}`, { status: res.status });
 
 const routed = (def: Partial<RouteDefinition>, config = {}) => {
-    const router = new Router({ engine: 'trie', debug: false, ...config });
+    const router = new Router({ debug: false, ...config });
     router.compile([{ path: '/x', ...def } as RouteDefinition]);
     return (init?: RequestInit) => router.fetch(new Request('http://t/x', init));
 };

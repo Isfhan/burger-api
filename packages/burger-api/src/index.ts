@@ -589,7 +589,6 @@ export class Burger {
                 : BurgerContext.create(
                       request,
                       ctxInit,
-                      undefined,
                       this.dynamicRouter?.getAppServices(),
                       undefined,
                       env,
@@ -878,7 +877,6 @@ export class Burger {
         const router = new Router({
             debug: this.options.debug,
             validation: this.options.validation ?? {},
-            engine: this.options.engine,
             stopState: this.stopState,
         });
         // Resolve plugins into a single list for the compiler.

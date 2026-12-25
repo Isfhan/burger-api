@@ -1,7 +1,7 @@
 /**
  * Loose trailing-slash matching removes the slash BEFORE route matching, so a
  * sibling wildcard cannot steal a `:param` match and wildcard captures never
- * end in the synthetic empty segment. Covers the fetch paths (trie + regex)
+ * end in the synthetic empty segment. Covers the fetch path
  * and Bun's native `serve()` routes, where Bun matches a wildcard before the
  * fetch fallback runs.
  */
@@ -10,11 +10,8 @@ import { Burger, toFetchHandler } from '../../src/index';
 import type { BurgerContext } from '../../src/context/context';
 import { freePort } from '../free-port';
 
-type Engine = 'trie' | 'regex';
-
-function makeApp(engine: Engine, withHooks = false): Burger {
+function makeApp(withHooks = false): Burger {
     return new Burger({
-        engine,
         apiRoutes: [
             {
                 path: '/api/products/:id',
@@ -82,66 +79,58 @@ afterEach(() => {
 });
 
 describe('fetchHandler — trailing slash is removed before matching', () => {
-    for (const engine of ['trie', 'regex'] as const) {
-        for (const withHooks of [false, true]) {
-            it(`engine=${engine} hooks=${withHooks}`, async () => {
-                const app = makeApp(engine, withHooks);
-                const handler = await app.fetchHandler();
+    for (const withHooks of [false, true]) {
+        it(`hooks=${withHooks}`, async () => {
+            const app = makeApp(withHooks);
+            const handler = await app.fetchHandler();
 
-                for (const [path, expected] of cases) {
-                    const res = await handler(
-                        new Request(`http://localhost${path}`)
-                    );
-                    expect(res.status).toBe(200);
-                    expect(await res.json()).toEqual(expected);
-                    if (withHooks) {
-                        expect(res.headers.get('x-on')).toBe('1');
-                    }
-                }
-
-                // The root path is never stripped.
-                const root = await handler(new Request('http://localhost/'));
-                expect(root.status).toBe(404);
-            });
-        }
-    }
-
-    it('toFetchHandler applies the same normalization', async () => {
-        for (const engine of ['trie', 'regex'] as const) {
-            const handler = toFetchHandler(makeApp(engine));
             for (const [path, expected] of cases) {
                 const res = await handler(
                     new Request(`http://localhost${path}`)
                 );
                 expect(res.status).toBe(200);
                 expect(await res.json()).toEqual(expected);
+                if (withHooks) {
+                    expect(res.headers.get('x-on')).toBe('1');
+                }
             }
+
+            // The root path is never stripped.
+            const root = await handler(new Request('http://localhost/'));
+            expect(root.status).toBe(404);
+        });
+    }
+
+    it('toFetchHandler applies the same normalization', async () => {
+        const handler = toFetchHandler(makeApp());
+        for (const [path, expected] of cases) {
+            const res = await handler(new Request(`http://localhost${path}`));
+            expect(res.status).toBe(200);
+            expect(await res.json()).toEqual(expected);
         }
     });
 });
 
 describe('Bun serve() — native wildcard trailing slash uses the fetch dispatch', () => {
-    for (const engine of ['trie', 'regex'] as const) {
-        for (const withHooks of [false, true]) {
-            it(`engine=${engine} hooks=${withHooks}`, async () => {
-                const app = makeApp(engine, withHooks);
-                apps.push(app);
-                const port = freePort();
-                await app.serve(port, () => {});
-                const base = `http://127.0.0.1:${port}`;
+    for (const withHooks of [false, true]) {
+        it(`hooks=${withHooks}`, async () => {
+            const app = makeApp(withHooks);
+            apps.push(app);
+            const port = freePort();
+            await app.serve(port, () => {});
+            const base = `http://127.0.0.1:${port}`;
 
-                for (const [path, expected] of cases) {
-                    const res = await fetch(`${base}${path}`);
-                    expect(res.status).toBe(200);
-                    expect(await res.json()).toEqual(expected);
-                    if (withHooks) {
-                        expect(res.headers.get('x-on')).toBe('1');
-                    }
+            for (const [path, expected] of cases) {
+                const res = await fetch(`${base}${path}`);
+                expect(res.status).toBe(200);
+                expect(await res.json()).toEqual(expected);
+                if (withHooks) {
+                    expect(res.headers.get('x-on')).toBe('1');
                 }
+            }
 
-                const root = await fetch(`${base}/`);
-                expect(root.status).toBe(404);
-            });
-        }
+            const root = await fetch(`${base}/`);
+            expect(root.status).toBe(404);
+        });
     }
 });

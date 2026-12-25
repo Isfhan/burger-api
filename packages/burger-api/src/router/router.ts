@@ -20,15 +20,9 @@ import type { GlobalResponsePlan } from '../lifecycle/executor.js';
 import { resolveDebug } from '../utils/env.js';
 import { AllowCache } from './allow-cache.js';
 import { StaticMap } from './static-map.js';
-import { Trie } from './trie.js';
-import {
-    buildRegexMatcher,
-    type RegexMatch,
-    type RegexRouteEntry,
-} from './regex-matcher.js';
+import { Trie, type TrieMatch } from './trie.js';
 import type {
     CompiledHandler,
-    CompiledRoute,
     NativeMethodCores,
     NativeMethodHandler,
     NativeMethodHandlers,
@@ -84,14 +78,10 @@ export class Router {
     private compiler: RouterCompiler;
     /** Dev mode: controls error-rendering detail (stack/cause in problem bodies). */
     private debug: boolean;
-    /** Dynamic-dispatch engine preference ('auto' default). */
-    private engine?: RouterConfig['engine'];
     /** Native dispatch table for `:param` / `*` routes (Bun `routes` map keys). */
     private nativeRoutesMap = new Map<string, CompiledHandler>();
     /** Per-path per-method specialized executors (fed to Bun method objects). */
     private methodCores = new Map<string, NativeMethodCores>();
-    /** Retained compiled-route metadata (RouteAccessInfo + RouteMeta). */
-    private compiledRoutes?: Map<string, CompiledRoute>;
     /** Memoized `staticRoutes()` result; rebuilt on `compile()`. */
     private cachedStaticRoutes?: Record<string, NativeMethodHandlers>;
     /** Memoized `nativeRoutes()` result; rebuilt on `compile()`. */
@@ -121,20 +111,12 @@ export class Router {
     private appServices: BurgerServices = EMPTY_SERVICES;
     /** Per-app server reference for lazy `ctx.ip` (written once at startup). */
     private ipHolder: RequestIPHolder = {};
-    /**
-     * RegExp matcher for dynamic/wildcard routes (WinterCG fast path).
-     * Built when the engine setting allows and compilation succeeds;
-     * `null` means dispatch stays on the trie.
-     */
-    private regexMatcher: ((path: string) => RegexMatch | null) | null = null;
-
     constructor(config: RouterConfig = {}) {
         // Resolve once: `debug: true` or NODE_ENV=development. The compiler
         // (hook plans) and renderUnhandled share this exact value, so
         // onRequest errors and handler errors render the same.
         this.debug = resolveDebug(config.debug);
         this.ipHolder.debug = this.debug;
-        this.engine = config.engine;
         if (config.stopState) this.ipHolder.stopState = config.stopState;
         this.compiler = new RouterCompiler(
             this.debug,
@@ -170,7 +152,6 @@ export class Router {
         this.allowCache = result.allowCache;
         this.nativeRoutesMap = result.nativeRoutes;
         this.methodCores = result.methodCores;
-        this.compiledRoutes = result.routes;
         this.cachedStaticRoutes = undefined;
         this.cachedNativeRoutes = undefined;
         this.onRequestHooks = onRequestHooks ?? [];
@@ -180,7 +161,6 @@ export class Router {
         this.globalResponseActive = hasGlobalResponseHooks(
             this.globalResponsePlan
         );
-        this.regexMatcher = this.buildMatcher(result);
     }
 
     /**
@@ -209,50 +189,6 @@ export class Router {
      */
     getAppServices(): BurgerServices {
         return this.appServices;
-    }
-
-    /**
-     * Builds the RegExp dispatch matcher for dynamic/wildcard routes when
-     * the configured engine asks for it ('regex'). 'auto' stays on the trie,
-     * so the matcher is an explicit opt-in.
-     */
-    private buildMatcher(result: {
-        trie: Trie;
-        routes?: Map<string, CompiledRoute>;
-        nativeRoutes: Map<string, CompiledHandler>;
-    }): ((path: string) => RegexMatch | null) | null {
-        if (this.engine !== 'regex') return null;
-        if (!result.routes || result.routes.size === 0) return null;
-
-        const entries: RegexRouteEntry[] = [];
-        for (const [path, compiled] of result.routes) {
-            if (!isDynamicPath(path)) continue;
-            entries.push({
-                path,
-                handler: compiled.handler,
-                methods: new Set(
-                    Object.keys(compiled.def.handlers).map((m) =>
-                        m.toUpperCase()
-                    )
-                ),
-                isWildcard:
-                    compiled.def.isWildcard === true || path.includes('*'),
-            });
-        }
-        // The trie is compiled in the same pass — its DFS order is the
-        // authoritative alternative order.
-        const built = buildRegexMatcher(entries, result.trie.orderedPatterns());
-        if (!built) return null; // trie fallback applies
-        return built;
-    }
-
-    /**
-     * Read-only access to the retained compiled-route metadata
-     * (`RouteAccessInfo` + `RouteMeta`). Populated by `compile()`; not used on
-     * the request hot path, so it has no runtime performance impact.
-     */
-    getCompiledRoutes(): Map<string, CompiledRoute> | undefined {
-        return this.compiledRoutes;
     }
 
     /**
@@ -705,18 +641,13 @@ export class Router {
     }
 
     /**
-     * Dynamic / wildcard lookup: the RegExp matcher first (when compiled),
-     * then the radix trie. Both produce identical match shapes. A match that
-     * binds a `:param` to an empty segment is rejected. Apps with no dynamic
-     * routes skip both matchers.
+     * Dynamic / wildcard lookup in the radix trie. A match that binds a
+     * `:param` to an empty segment is rejected. Apps with no dynamic routes
+     * skip it.
      */
-    private matchDynamic(
-        path: string
-    ): RegexMatch | import('./trie.js').TrieMatch | null {
-        if (!this.regexMatcher && this.nativeRoutesMap.size === 0) return null;
-        let match: RegexMatch | import('./trie.js').TrieMatch | null = null;
-        if (this.regexMatcher) match = this.regexMatcher(path);
-        if (!match) match = this.trie.match(path);
+    private matchDynamic(path: string): TrieMatch | null {
+        if (this.nativeRoutesMap.size === 0) return null;
+        const match = this.trie.match(path);
         // Only a trailing slash can leave a param empty.
         if (
             match &&
@@ -736,7 +667,6 @@ export class Router {
     ): BurgerContext {
         return BurgerContext.create(
             request,
-            undefined,
             undefined,
             this.appServices,
             undefined,
@@ -832,13 +762,7 @@ export class Router {
         env: BurgerEnv | undefined,
         executionCtx: BurgerExecutionContext | undefined
     ): Response | Promise<Response> | null {
-        if (
-            start === -1 ||
-            this.nativeRoutesMap.size === 0 ||
-            this.regexMatcher !== null
-        ) {
-            return null;
-        }
+        if (start === -1 || this.nativeRoutesMap.size === 0) return null;
         let end = start;
         let previous = 0;
         for (; end < url.length; end++) {
@@ -978,7 +902,7 @@ export class Router {
         // not the wildcard with `['1', '']`). The exact slash form of a
         // static route was already tried above; `/` is never stripped.
         let routePath = path;
-        let match: RegexMatch | import('./trie.js').TrieMatch | null = null;
+        let match: TrieMatch | null = null;
         if (path.length > 1 && path.endsWith('/')) {
             const normalized = path.slice(0, -1);
             const loose = this.staticMap.getEntry(normalized);
@@ -1110,12 +1034,4 @@ function hasEmptyParam(params: Record<string, string> | undefined): boolean {
     if (!params) return false;
     for (const k in params) if (params[k] === '') return true;
     return false;
-}
-
-/**
- * A route path is dynamic when it carries a `:param` or `*` segment —
- * the set dispatched through the trie / RegExp matcher.
- */
-function isDynamicPath(path: string): boolean {
-    return path.includes(':') || path.includes('*');
 }

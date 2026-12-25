@@ -99,18 +99,6 @@ export class LegacyTrie {
         return m ? m.methods : null;
     }
 
-    orderedPatterns(): string[] {
-        const out: string[] = [];
-        const visit = (node: DynTrieNode): void => {
-            if (node.handler && node.pattern) out.push(node.pattern);
-            for (const child of node.children.values()) visit(child);
-            if (node.paramChild) visit(node.paramChild);
-            if (node.wildcardChild) visit(node.wildcardChild);
-        };
-        visit(this.root);
-        return out;
-    }
-
     private descend(
         node: DynTrieNode,
         segments: string[],

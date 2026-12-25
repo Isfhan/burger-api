@@ -173,34 +173,6 @@ export class Trie {
         return m ? m.methods : null;
     }
 
-    /**
-     * Emits every registered pattern in strict match-priority order: a
-     * pre-order DFS following the matcher's per-node priority (static
-     * continuations, then `:param`, then `*`). The first emitted pattern that
-     * can match a path is exactly the one the trie would select — the
-     * authoritative ordering source for the RegExp matcher.
-     */
-    orderedPatterns(): string[] {
-        const out: string[] = [];
-        this.visitRadix(this.root, out);
-        return out;
-    }
-
-    private visitRadix(node: RadixNode, out: string[]): void {
-        if (node.store) out.push(node.store.pattern);
-        if (node.inert) {
-            for (const child of node.inert.values()) {
-                this.visitRadix(child, out);
-            }
-        }
-        if (node.param) {
-            if (node.param.store) out.push(node.param.store.pattern);
-            if (node.param.child) this.visitRadix(node.param.child, out);
-            if (node.param.wildcard) out.push(node.param.wildcard.pattern);
-        }
-        if (node.wildcard) out.push(node.wildcard.pattern);
-    }
-
     // --- build ---------------------------------------------------------
 
     private insertRadix(

@@ -3,17 +3,13 @@
  * identical match results to the legacy segment trie in
  * `trie-legacy.fixture.ts` across randomized route sets and 10k random
  * pathnames (encoded, unicode, empty segments, trailing slashes). Compared:
- * pattern, isWildcard, params, wildcardParams, methods, handler identity,
- * `allowedMethods`, and `orderedPatterns`.
+ * pattern, isWildcard, params, wildcardParams, methods, handler identity and
+ * `allowedMethods`.
  */
 import { describe, it, expect } from 'bun:test';
 import { Trie } from '../../src/router/trie';
 import { LegacyTrie, type LegacyTrieMatch } from './trie-legacy.fixture';
 import type { TrieMatch } from '../../src/router/trie';
-import {
-    buildRegexMatcher,
-    type RegexRouteEntry,
-} from '../../src/router/regex-matcher';
 import type { CompiledHandler } from '../../src/router/types';
 
 /** Deterministic PRNG (mulberry32) so failures reproduce exactly. */
@@ -152,61 +148,6 @@ function assertSameMatch(pair: Pair, pathname: string): void {
                 `  legacy: ${eAllow}\n` +
                 `  routes: ${routePaths(pair)}`
         );
-    }
-}
-
-/**
- * The radix tree groups static siblings by first character (compressed-radix
- * property), so `orderedPatterns()` may interleave *pairwise disjoint*
- * branches differently than the segment trie. The membership must be
- * identical; the order's behavioral effect is checked by
- * `assertSameRegexDecisions` (the regex matcher consumes this order).
- */
-function assertSamePatternSet(pair: Pair): void {
-    const actual = pair.current.orderedPatterns().slice().sort();
-    const expected = pair.legacy.orderedPatterns().slice().sort();
-    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-        throw new Error(
-            `orderedPatterns membership divergence\n` +
-                `  radix : ${actual.join(', ')}\n` +
-                `  legacy: ${expected.join(', ')}\n` +
-                `  routes: ${routePaths(pair)}`
-        );
-    }
-}
-
-/**
- * `orderedPatterns()` is the authoritative ordering for the regex matcher
- * (`buildRegexMatcher(entries, order)`). Whatever order each trie emits, the
- * resulting matchers must make identical routing decisions on every path.
- */
-function assertSameRegexDecisions(pair: Pair, paths: string[]): void {
-    const entries: RegexRouteEntry[] = pair.routes.map((route) => ({
-        path: route.path,
-        handler: route.handler,
-        methods: route.methods,
-        isWildcard: route.isWildcard,
-    }));
-    const fromRadix = buildRegexMatcher(
-        entries,
-        pair.current.orderedPatterns()
-    );
-    const fromLegacy = buildRegexMatcher(
-        entries,
-        pair.legacy.orderedPatterns()
-    );
-    if (fromRadix === null || fromLegacy === null) return;
-    for (const pathname of paths) {
-        const actual = JSON.stringify(normalize(fromRadix(pathname)));
-        const expected = JSON.stringify(normalize(fromLegacy(pathname)));
-        if (actual !== expected) {
-            throw new Error(
-                `regex decision divergence for ${JSON.stringify(pathname)}\n` +
-                    `  radix order : ${actual}\n` +
-                    `  legacy order: ${expected}\n` +
-                    `  routes: ${routePaths(pair)}`
-            );
-        }
     }
 }
 
@@ -422,13 +363,9 @@ const EDGE_PATHS = [
 describe('trie fuzz — radix vs legacy segment matcher', () => {
     it('kitchen-sink route set agrees on every targeted edge path', () => {
         const pair = buildPair(KITCHEN_SINK);
-        const paths: string[] = [];
         for (const pathname of EDGE_PATHS) {
-            paths.push(pathname);
             assertSameMatch(pair, pathname);
         }
-        assertSamePatternSet(pair);
-        assertSameRegexDecisions(pair, paths);
     });
 
     it('randomized route sets agree (seeded, 10k random paths)', () => {
@@ -439,30 +376,24 @@ describe('trie fuzz — radix vs legacy segment matcher', () => {
         for (let set = 0; set < ROUTE_SETS; set++) {
             const routes = generateRouteSet(rand);
             const pair = buildPair(routes);
-            const paths: string[] = [];
 
             // Targeted, route-derived paths.
             for (const route of routes) {
                 for (let attempt = 0; attempt < 3; attempt++) {
                     const pathname = derivedPath(route, rand);
-                    paths.push(pathname);
                     assertSameMatch(pair, pathname);
                 }
             }
             // A slice of the shared edge list keeps the run bounded.
             for (let i = set % 5; i < EDGE_PATHS.length; i += 5) {
                 const pathname = EDGE_PATHS[i]!;
-                paths.push(pathname);
                 assertSameMatch(pair, pathname);
             }
             // Random paths.
             for (let i = 0; i < RANDOM_PATHS_PER_SET; i++) {
                 const pathname = randomPath(rand);
-                paths.push(pathname);
                 assertSameMatch(pair, pathname);
             }
-            assertSamePatternSet(pair);
-            assertSameRegexDecisions(pair, paths);
         }
     });
 
