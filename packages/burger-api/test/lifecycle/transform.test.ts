@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { executeHookPlan } from '../../src/lifecycle/executor';
+import { runPlan } from './run-plan';
 import type { HookPlan } from '../../src/lifecycle/types';
 import { BurgerContext } from '../../src/context/context';
 
@@ -20,7 +20,7 @@ describe('transform', () => {
             { route: { path: '/test', pattern: '/test' } }
         );
         let captured: Record<string, unknown> = {};
-        await executeHookPlan(
+        await runPlan(
             ctx,
             plan,
             {
@@ -29,8 +29,7 @@ describe('transform', () => {
                     captured = { user: r.user, tenant: r.tenant };
                     return new Response('ok', { status: 200 });
                 },
-            },
-            new Request('http://h/test')
+            }
         );
         expect(captured.user).toEqual({ id: 1, name: 'alice' });
         expect(captured.tenant).toBe('acme');
@@ -53,13 +52,12 @@ describe('transform', () => {
         const ctx = BurgerContext.create(new Request('http://h/test'), {
             route: { path: '/test', pattern: '/test' },
         });
-        const res = await executeHookPlan(
+        const res = await runPlan(
             ctx,
             plan,
             {
                 GET: () => new Response('ok', { status: 200 }),
-            },
-            new Request('http://h/test')
+            }
         );
         expect(res.status).toBe(403);
         // Transform runs BEFORE beforeRoute, so it executes even if beforeRoute blocks.
@@ -84,7 +82,7 @@ describe('transform', () => {
             route: { path: '/test', pattern: '/test' },
         });
         let total: unknown;
-        await executeHookPlan(
+        await runPlan(
             ctx,
             plan,
             {
@@ -93,8 +91,7 @@ describe('transform', () => {
                     total = r.total;
                     return new Response('ok', { status: 200 });
                 },
-            },
-            new Request('http://h/test')
+            }
         );
         expect(total).toBe(15);
     });
@@ -123,7 +120,7 @@ describe('transform', () => {
         const ctx = BurgerContext.create(new Request('http://h/test'), {
             route: { path: '/test', pattern: '/test' },
         });
-        await executeHookPlan(
+        await runPlan(
             ctx,
             plan,
             {
@@ -133,8 +130,7 @@ describe('transform', () => {
                     order.push('handler');
                     return new Response('ok', { status: 200 });
                 },
-            },
-            new Request('http://h/test')
+            }
         );
         expect(order).toEqual(['transform', 'beforeRoute', 'handler']);
     });
