@@ -33,6 +33,7 @@ describe('resolveExportName', () => {
             ['hooks', 'ip-filter', 'ipFilter'],
             ['hooks', 'server-timing', 'serverTiming'],
             ['hooks', 'body-size-limiter', 'bodySizeLimiter'],
+            ['hooks', 'health-check', 'healthCheck'],
             ['plugins', 'jwt-auth', 'jwtAuth'],
             ['plugins', 'api-key', 'apiKey'],
             ['plugins', 'basic-auth', 'basicAuth'],
@@ -84,6 +85,7 @@ describe('USAGE_HINTS', () => {
             'ip-filter',
             'server-timing',
             'compression',
+            'health-check',
         ]) {
             expect(USAGE_HINTS[name]?.stage, name).toBe('onRequest');
         }

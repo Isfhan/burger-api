@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `burger-api start` gives your app up to 30 seconds to stop, so its graceful
+  shutdown is not cut short.
+- `burger-api add health-check` prints an `onRequest` `healthCheck()` hint,
+  and `doctor` knows the hook's `0.1.0` version.
 - `add` copies the optional `redis-store.ts` and `sqlite-store.ts` files
   alongside `rate-limiter` and `session`; tests cover multi-file copies.
 - `doctor` knows `rate-limiter` 0.2.0 and `session` 0.3.0.

@@ -134,6 +134,9 @@ export const startCommand = new Command('start')
             let stopping = false;
             installChildSignalHandlers({
                 getChild: () => proc,
+                // Longer than the app's own graceful shutdown (10 s for requests,
+                // 10 s for services by default), so it is never cut short.
+                timeoutMs: 30_000,
                 onSignal: () => {
                     stopping = true;
                     newline();

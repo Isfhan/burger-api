@@ -27,6 +27,7 @@ separate middleware layer: hooks are the lifecycle.
 | [**CSRF**](./csrf/) `csrf(options)` | `onRequest` | CSRF protection for state-changing requests |
 | [**IP Filter**](./ip-filter/) `ipFilter(options)` | `onRequest` | IPv4/IPv6 allow and deny rules |
 | [**Server Timing**](./server-timing/) `serverTiming(options)` | `onRequest` | `Server-Timing` header with named spans |
+| [**Health Check**](./health-check/) `healthCheck(options)` | `onRequest` | Live and ready endpoints |
 
 The rate limiter defaults to an in-memory store and ships optional
 `redis-store.ts` and `sqlite-store.ts` files for shared limits across
@@ -103,6 +104,8 @@ Every hook receives `(ctx: BurgerContext)` (`onError` receives
   `onRequest`: it runs for every request, so their response mappers also cover
   404, 405, validation errors and `onError` responses, and see the final
   status.
+- `healthCheck()` belongs in `onRequest`, before rate limits and auth, so probes
+  always get an answer.
 - `csrf()` and `ipFilter()` belong in `onRequest` so rejected requests never
   reach a route. `ipFilter()` also works in `beforeRoute`.
 - Cache presets and `requestTimeout()` return response transforms. Wire them

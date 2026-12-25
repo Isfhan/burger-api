@@ -9,6 +9,7 @@ import { compress } from '../../../../../ecosystem/hooks/compression/compression
 import { securityHeaders } from '../../../../../ecosystem/hooks/security-headers/security-headers';
 import { requestTimeout } from '../../../../../ecosystem/hooks/timeout/timeout';
 import { bodySizeLimiter } from '../../../../../ecosystem/hooks/body-size-limiter/body-size-limiter';
+import { healthCheck } from '../../../../../ecosystem/hooks/health-check/health-check';
 import { noCache } from '../../../../../ecosystem/hooks/cache/cache';
 
 // All hooks applied globally.
@@ -20,6 +21,7 @@ import { noCache } from '../../../../../ecosystem/hooks/cache/cache';
 // user's project fails to compile.
 export const onRequest: GlobalHooks['onRequest'] = [
     cors({ origin: '*', debug: true }),
+    healthCheck(),
     csrf(),
     serverTiming(),
 ];

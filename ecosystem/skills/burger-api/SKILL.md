@@ -90,6 +90,17 @@ Other runtimes: `await app.fetchHandler()` or `toFetchHandler(app)` gives a
 Deno and Node 24+ (HTTP only). On plain Node, `serve(app)` from
 `@burger-api/node-server` runs an HTTP server with WebSocket support.
 
+`serve()` shuts down gracefully on SIGTERM/SIGINT by default: it stops
+accepting connections, lets running requests finish, closes WebSockets with
+code 1001, runs provider `onStop` cleanup, and exits 0. Set
+`shutdown: false` to install no signal handlers, or
+`shutdown: { timeout?: seconds, delay?: seconds }` (defaults 10 and 0). Call
+`await app.stop()` to do the same without exiting the process. A program with its
+own SIGTERM or SIGINT handler stays in charge: call `await app.stop()` there.
+`@burger-api/node-server` takes the same `shutdown` option in `serve(app, {
+shutdown })`. Server options for Bun: `idleTimeout` (seconds, 0 to 255),
+`reusePort`, and `http2`; they are ignored by `fetchHandler()` with a warning.
+
 ## Routing
 
 - Dynamic: `api/users/[id]/route.ts` → `/api/users/:id` → `ctx.params.id`
@@ -126,6 +137,7 @@ Handlers and hooks receive `ctx`:
 - `ctx.set`: response mutations
 - `ctx.env`: platform bindings on WinterCG targets
 - `ctx.services`: app services; app-scoped, shared and frozen (read only)
+- `ctx.isStopping`: true once the app is stopping (`app.stop()` or a signal)
 
 ## Validation (`schema.ts`)
 
@@ -187,7 +199,7 @@ Register `logger`, `security-headers`, `compression` and `server-timing` in
 `onRequest`: it runs for every request, so their response mappers also cover
 404, 405, validation errors and `onError` responses, and see the final status.
 Register `csrf` and `ip-filter` in `onRequest` so rejected requests never reach
-a route.
+a route, and `health-check` there too so probes skip routing.
 
 ## Plugins vs hooks
 
@@ -214,12 +226,19 @@ route compilation if called this early).
 import type { ProviderRegistrar } from 'burger-api';
 
 export default (burger: ProviderRegistrar) => {
-    burger.provide('db', db);
+    burger.provide('db', db, {
+        onStop: async (db) => {
+            await db.close();
+        },
+    });
 };
 
 // route
 const db = ctx.services.db;
 ```
+
+`onStop` runs once on graceful shutdown, in reverse registration order. A
+failing cleanup is logged and the remaining cleanups still run.
 
 Type `ctx.services.db` by augmenting `BurgerServices` in `src/types.ts`.
 

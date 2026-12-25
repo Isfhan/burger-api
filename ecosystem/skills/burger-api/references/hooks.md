@@ -128,6 +128,7 @@ Available via `burger-api add <name>`: these are **hook factories** wired into `
 | timeout | Request timeout |
 | cache | HTTP caching headers |
 | body-size-limiter | Request body size limits |
+| health-check | Live and ready endpoints |
 | csrf | CSRF protection for state-changing requests |
 | ip-filter | IPv4/IPv6 allow and deny rules |
 | server-timing | `Server-Timing` response header with named spans |
@@ -136,7 +137,7 @@ Register `logger`, `security-headers`, `compression` and `server-timing` in
 `onRequest`: it runs for every request, so their response mappers also cover
 404, 405, validation errors and `onError` responses, and see the final status.
 Register `csrf` and `ip-filter` in `onRequest` so rejected requests never reach
-a route.
+a route, and `health-check` there too so probes skip routing.
 
 `rateLimit()` defaults to an in-memory store. For several servers or processes,
 pass a shared store from `../ecosystem/hooks/rate-limiter/redis-store`

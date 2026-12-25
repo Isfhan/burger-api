@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Graceful shutdown.** On SIGTERM or SIGINT, `serve()` now lets running
+  requests finish, closes WebSockets and then exits. Tune it with
+  `shutdown: { timeout, delay }` in seconds, or turn it off with
+  `shutdown: false`. If your program handles these signals itself, nothing
+  changes: call `await burger.stop()` in your handler to get the same.
+- **Close services when the app stops.** `burger.provide(name, service,
+  { onStop })`, also in `providers.ts`.
+- **New server options on Bun:** `idleTimeout`, `reusePort` and `http2`.
+- **New `health-check` hook** with `/livez` and `/readyz`. Ready answers 503
+  while the app is stopping. Your own hooks can read `ctx.isStopping`.
 - `rate-limiter` 0.2.0 adds a shared store option (`store?: RateLimitStore`)
   with one atomic `hit(key, windowMs)` operation, plus `onStoreError`
   (`'allow'` default or `'deny'`, logged at most once a minute, never sent to

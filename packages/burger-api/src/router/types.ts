@@ -111,6 +111,8 @@ export interface RouterConfig {
     debug?: boolean;
     /** validation configuration (coercion / response / errors). */
     validation?: ValidatorConfig;
+    /** Per-app shutdown flag, shared with `BurgerContext.isStopping`. */
+    stopState?: { stopping: boolean };
     /**
      * Dynamic-route dispatch engine for the `fetch` fallback path.
      * - `'auto'` (default) and `'trie'`: the radix trie.

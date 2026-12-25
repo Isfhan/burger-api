@@ -64,6 +64,7 @@ export const USAGE_HINTS: Record<
     compression: { stage: 'onRequest', call: 'compress()' },
     logger: { stage: 'onRequest', call: 'logger()' },
     'security-headers': { stage: 'onRequest', call: 'securityHeaders()' },
+    'health-check': { stage: 'onRequest', call: 'healthCheck()' },
     'ip-filter': { stage: 'onRequest', call: 'ipFilter()' },
     'server-timing': { stage: 'onRequest', call: 'serverTiming()' },
     timeout: { stage: 'beforeRoute', call: 'requestTimeout()' },

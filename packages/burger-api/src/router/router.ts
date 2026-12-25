@@ -135,6 +135,7 @@ export class Router {
         this.debug = resolveDebug(config.debug);
         this.ipHolder.debug = this.debug;
         this.engine = config.engine;
+        if (config.stopState) this.ipHolder.stopState = config.stopState;
         this.compiler = new RouterCompiler(
             this.debug,
             config.validation ?? {}

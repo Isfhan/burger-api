@@ -13,6 +13,7 @@ export const ECOSYSTEM_VERSIONS: Record<string, string> = {
     logger: '0.1.0',
     'rate-limiter': '0.2.0',
     'security-headers': '0.1.0',
+    'health-check': '0.1.0',
     'server-timing': '0.1.0',
     timeout: '0.1.0',
     'api-key': '0.2.0',

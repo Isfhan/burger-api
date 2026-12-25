@@ -56,6 +56,15 @@ export class BunAdapter implements RuntimeAdapter {
         if (opts.tls) {
             serverOptions.tls = opts.tls;
         }
+        if (opts.idleTimeout !== undefined) {
+            serverOptions.idleTimeout = opts.idleTimeout;
+        }
+        if (opts.reusePort !== undefined) {
+            serverOptions.reusePort = opts.reusePort;
+        }
+        if (opts.http2 !== undefined) {
+            serverOptions.http2 = opts.http2;
+        }
 
         // Add WebSocket handlers if provided
         if (opts.websocket) {
@@ -93,7 +102,7 @@ export class BunAdapter implements RuntimeAdapter {
         }
 
         return {
-            stop: () => server.stop(),
+            stop: (force = false) => server.stop(force),
             port: server.port,
         };
     }

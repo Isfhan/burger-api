@@ -36,6 +36,12 @@ export interface AdapterStartOptions {
     maxRequestBodySize?: number;
     /** TLS certificate and key; the server speaks HTTPS when set. */
     tls?: TLSOptions;
+    /** Idle connection timeout in seconds (Bun, 0 to 255). */
+    idleTimeout?: number;
+    /** Allow multiple processes to bind the same port (Bun). */
+    reusePort?: boolean;
+    /** Serve HTTP/2 (Bun). */
+    http2?: boolean;
     /** Optional callback invoked once the server is listening. */
     onListen?: () => void;
     /**
@@ -50,7 +56,12 @@ export interface AdapterStartOptions {
  * shutdown).
  */
 export interface ServerHandle {
-    stop(): void;
+    /**
+     * Stops the server. `force` closes active connections immediately;
+     * otherwise in-flight requests finish and idle keep-alive connections
+     * close at once. May return a promise that settles when connections close.
+     */
+    stop(force?: boolean): void | Promise<void>;
     /** The port the server bound (the real port when asked for port 0). */
     port?: number;
 }
