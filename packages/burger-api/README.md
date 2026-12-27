@@ -5,9 +5,9 @@
 </div>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/burger-api"><img src="https://img.shields.io/npm/v/burger-api?color=orange&label=version" alt="npm version" /></a>
-  <a href="https://github.com/isfhan/burger-api/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
-  <a href="https://bun.sh"><img src="https://img.shields.io/badge/Bun-1.4.4%2B-black?logo=bun" alt="Bun 1.4.4+" /></a>
+  <a href="https://www.npmjs.com/package/burger-api"><img src="https://badgen.net/npm/v/burger-api?label=version&color=orange" alt="npm version" /></a>
+  <a href="https://github.com/isfhan/burger-api/blob/main/LICENSE"><img src="https://badgen.net/badge/license/MIT/blue" alt="MIT License" /></a>
+  <a href="https://bun.sh"><img src="https://badgen.net/badge/Bun/1.4.4%2B/black?icon=bun" alt="Bun 1.4.4+" /></a>
 </p>
 
 **AI-native. Bun-first. Type-safe.**
