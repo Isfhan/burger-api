@@ -10,7 +10,7 @@
   <a href="https://bun.sh"><img src="https://img.shields.io/badge/Bun-1.4.4%2B-black?logo=bun" alt="Bun 1.4.4+" /></a>
 </p>
 
-**AI-native. Bun-fast. Type-safe.**
+**AI-native. Bun-first. Type-safe.**
 
 **burger-api** is a file-based API framework for Bun, for TypeScript and
 JavaScript, built for you and your coding agent. Write routes as files,
