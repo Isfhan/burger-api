@@ -26,6 +26,28 @@ describe('BurgerContext (prototype-based request)', () => {
         expect(ctx.route).toEqual({ path: '/', pattern: '/' });
     });
 
+    it('reads unused fields as undefined and treats null bindings as none', () => {
+        const ctx = BurgerContext.create(
+            new Request('http://h/'),
+            undefined,
+            undefined,
+            undefined,
+            null as never,
+            null as never
+        );
+        expect(ctx.validated).toBeUndefined();
+        expect(ctx.ip).toBeUndefined();
+        expect(ctx.env).toBeUndefined();
+        expect(ctx.executionCtx).toBeUndefined();
+        expect(ctx.hasSet()).toBe(false);
+        // First use fills the field on this context only.
+        ctx.set.status = 201;
+        expect(ctx.hasSet()).toBe(true);
+        expect(BurgerContext.create(new Request('http://h/')).hasSet()).toBe(
+            false
+        );
+    });
+
     it('parses query lazily and caches it (single parse)', () => {
         const raw = new Request('http://h/?q=hello+world&a=1&a=2');
         const ctx = BurgerContext.create(raw, {
