@@ -160,11 +160,11 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for the details.
 
 [MIT](./LICENSE) © [Isfhan Ahmed](https://github.com/isfhan)
 
-[ci-badge]: https://img.shields.io/github/actions/workflow/status/Isfhan/burger-api/ci.yml?branch=main&label=CI&labelColor=1f2937
+[ci-badge]: https://github.com/Isfhan/burger-api/actions/workflows/ci.yml/badge.svg?branch=main
 [ci]: https://github.com/Isfhan/burger-api/actions/workflows/ci.yml
-[npm-badge]: https://img.shields.io/npm/v/burger-api?label=npm&color=f97316&labelColor=1f2937
+[npm-badge]: https://badgen.net/npm/v/burger-api?label=npm&color=f97316&labelColor=1f2937
 [npm]: https://www.npmjs.com/package/burger-api
-[dl-badge]: https://img.shields.io/npm/dm/burger-api?color=f97316&labelColor=1f2937
-[bun-badge]: https://img.shields.io/badge/Bun-1.4.4%2B-f97316?logo=bun&logoColor=white&labelColor=1f2937
+[dl-badge]: https://badgen.net/npm/dm/burger-api?label=downloads&color=f97316&labelColor=1f2937
+[bun-badge]: https://badgen.net/badge/Bun/1.4.4%2B/f97316?labelColor=1f2937&icon=bun
 [bun]: https://bun.sh
-[license-badge]: https://img.shields.io/badge/license-MIT-f97316?labelColor=1f2937
+[license-badge]: https://badgen.net/badge/license/MIT/f97316?labelColor=1f2937
