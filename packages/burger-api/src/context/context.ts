@@ -232,9 +232,8 @@ export interface BurgerContext {
  * back to `unknown`, `BurgerValidated` augmentation applies).
  *
  * One shared frozen prototype carries every lazy getter and delegated
- * `Request` member; instances hold only mutable state, so every instance has
- * the same shape. Fields are parsed lazily and at most once — a field a route
- * never reads is never parsed.
+ * `Request` member; instances hold only mutable state. Fields are parsed
+ * lazily and at most once — a field a route never reads is never parsed.
  */
 export class BurgerContext<TRoute = unknown> {
     /**
@@ -347,9 +346,9 @@ export class BurgerContext<TRoute = unknown> {
     declare private _ip: string | null | undefined;
 
     /**
-     * @internal Use `BurgerContext.create`. Every field is set here, in the
-     * constructor, so the engine sizes the object once instead of growing it
-     * field by field on each request.
+     * @internal Use `BurgerContext.create`. Sets only what every request
+     * needs. The other fields (`_query`, `_set`, `validated`, ...) stay unset
+     * and read as `undefined` until first use, so creating a context is cheap.
      */
     constructor(
         raw?: Request,
@@ -360,16 +359,8 @@ export class BurgerContext<TRoute = unknown> {
         executionCtx?: BurgerExecutionContext,
         ipHolder?: RequestIPHolder
     ) {
-        // Same order on every instance, so all contexts share one shape.
         this._raw = raw as Request;
         this._ctxInit = ctxInit ?? {};
-        this._query = undefined;
-        this._cookies = undefined;
-        this._json = undefined;
-        this._bodyBuffer = undefined;
-        this._bodyText = undefined;
-        this.validated = undefined as never;
-        this._set = undefined;
         // A Map (direct callers, e.g. the WS adapter) is copied per context;
         // a prebuilt services object (the compiled route path) is shared.
         this.services =
@@ -380,10 +371,10 @@ export class BurgerContext<TRoute = unknown> {
                   : (services as BurgerServices);
         // Route config is opaque user data until `RouteConfig` is augmented.
         this._config = config as RouteConfig;
-        this._env = env ?? undefined;
-        this._executionCtx = executionCtx ?? undefined;
         this._ipHolder = ipHolder;
-        this._ip = undefined;
+        // Only some platforms pass these. `null` counts as not given.
+        if (env != null) this._env = env;
+        if (executionCtx != null) this._executionCtx = executionCtx;
     }
 
     /** The single context creation entry point. */
