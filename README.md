@@ -2,7 +2,7 @@
 
 <img src="https://github.com/user-attachments/assets/0d9b376e-1d89-479a-aa7f-e7ee3c6b2342" alt="BurgerAPI" width="420" />
 
-### AI-native. Bun-fast. Type-safe.
+### AI-native. Bun-first. Type-safe.
 
 A file-based API framework for Bun, built for you and your coding agent.
 
